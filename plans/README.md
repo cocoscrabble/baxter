@@ -115,7 +115,16 @@ Current plans:
 - `PLAN_PUBLIC_API.md` — a read-only public JSON API (`/api/v1/`) for the CoCo
   site: a tournament index filterable by date and `modified_since` (last-modified
   derived from the event log), a per-tournament document with standings, every
-  game, and pre/projected-post ratings, and a player list. Plain Django views
-  over explicit-field builders, visibility identical to a logged-out visitor's.
-  **Not started**; open questions on player location (private in `../ratings`)
-  and the performance-rating definition.
+  game, and pre/post/performance ratings (official once cocodb has rated it,
+  projected until then), and a player list from the roster mirror. Plain Django
+  views over explicit-field builders, visibility identical to a logged-out
+  visitor's. **Not started.**
+- `PLAN_RATINGS_INTERCHANGE.md` — **program-level, both repos**: automate the
+  push half of the Baxter ↔ cocodb interchange, which today is hand-uploaded
+  CSVs and hand-written `tournaments.csv` rows. Baxter posts a structured
+  submission; cocodb validates and dry-run rates it on the spot, staff resolve
+  guests once at review, and approval opens a PR into the ratings repo (files in
+  git stay the source of truth). Back the other way, an hourly sync mirrors
+  official per-tournament ratings and applies exact `T-` → number maps.
+  Supersedes `PLAN_COCO_PROGRAM.md` decision 8. **Not started**; needs the
+  ratings owner's sign-off.
