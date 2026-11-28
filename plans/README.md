@@ -112,3 +112,10 @@ Current plans:
   Spans this repo (export every slip) and `../ratings` (reader + calculator),
   plus a backfill of `results/`. **Implemented** except the pre-2026
   legacy gaps (6b).
+- `PLAN_PUBLIC_API.md` — a read-only public JSON API (`/api/v1/`) for the CoCo
+  site: a tournament index filterable by date and `modified_since` (last-modified
+  derived from the event log), a per-tournament document with standings, every
+  game, and pre/projected-post ratings, and a player list. Plain Django views
+  over explicit-field builders, visibility identical to a logged-out visitor's.
+  **Not started**; open questions on player location (private in `../ratings`)
+  and the performance-rating definition.
