@@ -3,7 +3,7 @@
 The central database (cocodb, ``../ratings``) publishes ``coco.ratings/1``:
 every rated tournament, each player's before/after rating and record, and —
 for a tournament Baxter ran — a ``source`` naming the division it came from
-(``baxter:<tournament pk>:<division pk>``). This module fetches that feed,
+(``baxter:<division public id>``, e.g. ``baxter:d_3hf7wa1c``). This module fetches that feed,
 links each entry to its division, and keeps :class:`OfficialRatings` /
 :class:`OfficialResult` in step with it. See
 plans/PLAN_RATINGS_INTERCHANGE.md §4.
@@ -16,12 +16,13 @@ hold, and only then does its ``updated_at`` move — which is what the public
 API's last-modified time reads. A conditional GET (ETag) makes the usual poll,
 where nothing changed, a bodiless 304.
 
-**A link has to be believable.** A source names *this* database's primary
-keys, so a feed read by any other database — a laptop, a staging copy — would
-otherwise attach production's results to whatever local division happens to
-have that pk. A link is accepted only when the division exists, belongs to the
-named tournament, is not a sandbox, and its tournament started within a fortnight
-before the feed's date. Anything else is reported, never applied.
+**A source names a division by its public id, never its pk.** Public ids are
+minted randomly and kept across replays (``models.claim_public_id``), so a feed
+read by another database — a laptop, a fresh replay — finds nothing to attach
+to rather than whichever local division happens to share a pk. A database
+restored from production shares the ids, legitimately: it is the same data.
+An entry is still refused, and reported, if it names a test division or a
+sandbox tournament, which can never have been rated.
 
 Like the roster pull, this writes no event: the mirror is the central
 database's account, not tournament state, and is in no digest.
@@ -32,7 +33,7 @@ import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
 from django.conf import settings
 from django.db import transaction
@@ -42,12 +43,7 @@ from .models import Division, OfficialRatings, OfficialResult
 from .roster_import import FETCH_TIMEOUT
 
 SCHEMA = "coco.ratings/1"
-SOURCE = re.compile(r"^baxter:(?P<tournament>[1-9]\d*):(?P<division>[1-9]\d*)$")
-# How far after a Baxter tournament's start date a rated division may be dated.
-# Long enough for a multi-day event (the feed dates each division by its own
-# day: NACC's playoff divisions are a day after the main ones), short enough
-# that a colliding pk in another database is caught.
-DATE_WINDOW = timedelta(days=14)
+SOURCE = re.compile(r"^baxter:(?P<division>d_[0-9a-z]{8})$")
 
 RESULT_KEYS = (
     "player_number",
@@ -197,7 +193,7 @@ def link(entries):
             continue
         division = (
             Division.objects.select_related("tournament")
-            .filter(pk=int(m["division"]), tournament_id=int(m["tournament"]))
+            .filter(public_id=m["division"])
             .first()
         )
         if division is None:
@@ -208,14 +204,6 @@ def link(entries):
             unlinked.append(
                 f"{entry.filename}: {entry.source} is a test division here "
                 f"({_label(division)})"
-            )
-            continue
-        if not (
-            tournament.start_date <= entry.date <= tournament.start_date + DATE_WINDOW
-        ):
-            unlinked.append(
-                f"{entry.filename}: dated {entry.date}, but {_label(division)} "
-                f"started {tournament.start_date}"
             )
             continue
         if division in linked:

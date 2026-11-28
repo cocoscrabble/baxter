@@ -20,10 +20,13 @@ from django.db.models import Q
 from tournaments.events import EventResult, command_context, records_event
 from tournaments.models import (
     DEFAULT_TIME_ZONE,
+    DIVISION_ID_PREFIX,
+    TOURNAMENT_ID_PREFIX,
     Division,
     DivisionSettings,
     ResultSlip,
     Tournament,
+    claim_public_id,
     default_cop_config,
 )
 from tournaments.playoff import refresh_after_results
@@ -66,9 +69,17 @@ def _apply_seed(division, payload):
 @records_event("tournament_created")
 def create_tournament(tournament, actor, payload):
     """payload: {name, location, start_date (ISO), time_zone, editors: [username],
-    is_fake, default_division: {name, pairing_seed}}. ``actor`` becomes the
-    owner. ``is_fake`` marks a sandbox tournament (e.g. a what-if import)."""
+    is_fake, public_id, default_division: {name, pairing_seed, public_id}}.
+    ``actor`` becomes the owner. ``is_fake`` marks a sandbox tournament (e.g. a
+    what-if import).
+
+    The public ids are minted here when the caller gives none and written back
+    into the payload, like the pairing seed, so replay recreates the same ids.
+    Payloads logged before ids existed mint fresh ones on replay."""
     t = Tournament.objects.create(
+        public_id=claim_public_id(
+            Tournament, TOURNAMENT_ID_PREFIX, payload.get("public_id")
+        ),
         name=payload["name"],
         location=payload["location"],
         start_date=date.fromisoformat(payload["start_date"]),
@@ -84,9 +95,20 @@ def create_tournament(tournament, actor, payload):
     # Every tournament starts with one division. Record its name + seed so a
     # replay reproduces it identically.
     default = dict(payload.get("default_division") or {})
-    div = Division.objects.create(tournament=t, name=default.get("name", "Division 1"))
-    default = {**default, "name": div.name, **_apply_seed(div, default)}
-    out_payload = {**payload, "default_division": default}
+    div = Division.objects.create(
+        tournament=t,
+        name=default.get("name", "Division 1"),
+        public_id=claim_public_id(
+            Division, DIVISION_ID_PREFIX, default.get("public_id")
+        ),
+    )
+    default = {
+        **default,
+        "name": div.name,
+        "public_id": div.public_id,
+        **_apply_seed(div, default),
+    }
+    out_payload = {**payload, "public_id": t.public_id, "default_division": default}
     return EventResult(payload=out_payload, tournament=t, result=t)
 
 
@@ -147,13 +169,17 @@ def delete_tournament(tournament, actor, payload):
 
 @records_event("division_created")
 def create_division(tournament, actor, payload):
-    """payload: {name, is_test, pairing_seed}."""
+    """payload: {name, is_test, pairing_seed, public_id}. The public id is
+    minted when absent and written back, as in ``create_tournament``."""
     div = Division.objects.create(
         tournament=tournament,
         name=payload["name"],
         is_test=payload.get("is_test", False),
+        public_id=claim_public_id(
+            Division, DIVISION_ID_PREFIX, payload.get("public_id")
+        ),
     )
-    out_payload = _apply_seed(div, payload)
+    out_payload = {**_apply_seed(div, payload), "public_id": div.public_id}
     return EventResult(payload=out_payload, division=div, result=div)
 
 

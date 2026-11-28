@@ -7,6 +7,15 @@
 <a href="{% url 'division_standings' division.tournament.slug division.slug %}">{{ division.name }}</a>
 {% endblock %}
 
+{% comment %}
+The division's permanent public id, on every division page so it can be read
+off without database access: it is how the CoCo ratings database names the
+division it rated (sources.csv, baxter:d_…), and the id the public API uses.
+{% endcomment %}
+{% block page_footer %}
+<p class="page-id">Division ID <code>{{ division.public_id }}</code></p>
+{% endblock %}
+
 {% block nav_tabs_row %}
 <div class="nav-tabs">
 <a href="{% url 'division_entrants' division.tournament.slug division.slug %}" class="nav-tab{% if active_tab == 'entrants' %} active{% endif %}">Entrants</a>

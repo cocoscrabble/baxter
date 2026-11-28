@@ -637,6 +637,7 @@ def build_snapshot(tournament) -> dict:
             {
                 "name": division.name,
                 "is_test": division.is_test,
+                "public_id": division.public_id,
                 "pairing_seed": seed,
                 "pairing_blocks": blocks,
                 "round_pairings": round_pairings,
@@ -657,6 +658,7 @@ def build_snapshot(tournament) -> dict:
                 u.username for u in tournament.editors.exclude(pk=tournament.owner.pk)
             ],
             "is_fake": tournament.is_fake,
+            "public_id": tournament.public_id,
         },
         "divisions": divisions,
     }

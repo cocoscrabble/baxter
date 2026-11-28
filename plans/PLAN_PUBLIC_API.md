@@ -25,7 +25,7 @@ Code references are pinned to `6af3405`.
 
 | Need | Have | Gap |
 |---|---|---|
-| Permanent tournament ID | `Tournament.pk` (slug changes on rename; aliases exist) | none — use the pk |
+| Permanent tournament ID | `Tournament.public_id` (`t_…`; slug changes on rename, pk is per-database) | none — use the public id |
 | Last-modified | `Tournament.updated_at` only moves when the tournament *row* is saved — not on a result. Every mutation is a `TournamentEvent`, though | derive it as `Max(events.created_at)` |
 | Name, location, start date | `Tournament.name/location/start_date` | **no end date** |
 | Director name | `Tournament.owner` is a login account | **no public director name** (see decision 4) |
@@ -222,20 +222,20 @@ Rate limiting is left to nginx if it is ever needed.
 {"schema": "baxter.tournaments/1",
  "generated_at": "2026-11-28T17:00:00Z",
  "tournaments": [
-   {"id": 42, "name": "…", "start_date": "2026-10-03", "end_date": "2026-10-04",
+   {"id": "t_8k2m9q4x", "name": "…", "start_date": "2026-10-03", "end_date": "2026-10-04",
     "location": "…", "last_modified": "2026-10-05T02:11:09Z",
     "status": "finished",
-    "url": "https://…/api/v1/tournaments/42/",
+    "url": "https://…/api/v1/tournaments/t_8k2m9q4x/",
     "html_url": "https://…/tournaments/<slug>/"}]}
 ```
 
 `status` is derived: `upcoming` (no published round), `in_progress`,
 `finished` (every public division has results for its last scheduled round).
 
-`GET /api/v1/tournaments/42/`
+`GET /api/v1/tournaments/t_8k2m9q4x/`
 
 ```json
-{"schema": "baxter.tournament/1", "id": 42, "name": "…", "location": "…",
+{"schema": "baxter.tournament/1", "id": "t_8k2m9q4x", "name": "…", "location": "…",
  "start_date": "…", "end_date": "…", "director": "…", "status": "…",
  "last_modified": "…", "entrant_count": 37, "division_count": 2,
  "divisions": [

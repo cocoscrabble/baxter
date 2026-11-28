@@ -104,12 +104,12 @@ tournament:
 ```json
 {
   "schema": "coco.submission/1",
-  "source": {"system": "baxter", "tournament_id": 42},
+  "source": {"system": "baxter", "tournament": "t_8k2m9q4x"},
   "supersedes": null,
   "tournament": {"name": "…", "location": "Seattle", "start_date": "2026-11-07",
                  "end_date": "2026-11-09", "director": "…"},
   "divisions": [
-    {"division_id": 118, "name": "D1", "digest": "…",
+    {"division": "d_3hf7wa1c", "name": "D1", "digest": "…",
      "entrants": [{"player_number": "0263", "name": "Timothy Adamson",
                    "rating": 1702, "rating_source": "coco"},
                   {"player_number": "T-7", "name": "New Person",
@@ -398,8 +398,14 @@ The real cost of a move would be elsewhere and exists regardless of this plan:
 ### 3. The link: which cocodb tournament is which Baxter division
 
 **`data/sources.csv`** (`Filename,Source`), one row per linked tournament:
-`nacc2026-d1,baxter:42:118` (tournament id : division id). Both are Baxter pks,
-which are stable (`PLAN_PUBLIC_API.md` uses the tournament pk as the public id).
+`nacc2026-d1,baxter:d_3hf7wa1c`: the division's **public id**, never a
+database key. *Changed 2026-11-28:* the first cut used Baxter pks
+(`baxter:42:118`), which broke Baxter's rule that nothing outside the database
+holds a pk. The event log replays into fresh databases with fresh pks, and a
+pk-based link needed a date-window heuristic to stop a laptop's pks matching
+production's. Public ids (`t_…`/`d_…`, minted at creation, carried in the
+creating event so replay restores them; see Baxter's `CLAUDE.md`, "Public ids")
+remove both problems. The public API uses the same ids.
 
 *Changed from an appended `tournaments.csv` column while implementing:*
 `TournamentEntry` (and `paths`) are part of the rating-engine fingerprint
@@ -409,19 +415,17 @@ would freeze every tournament rated since the last one, for a column the
 replay never reads. Provenance isn't a rating input, so it gets its own file,
 read only by code outside the fingerprint: `validate.read_sources` /
 `_check_sources` (the file is optional; each row must name a listed tournament,
-match `baxter:<id>:<id>`, and be the only row for its filename and for its
+match `baxter:d_<8 chars>`, and be the only row for its filename and for its
 source) and `build_db`, which copies it onto `ratings.Tournament.source`.
 
 cocodb writes a row on every submission. The Baxter tournaments already in the
 corpus (Seattle Oct 2026, NACC 2026, any others with number columns) get theirs
-added by hand once, with the production pks. **Not yet done**: it needs the pks
-from production Baxter.
+added by hand once, reading each division's id off the foot of its Baxter
+page. **Not yet done**: it needs the public-id migration deployed to
+production Baxter first.
 
-Since a source names *Baxter's* pks, Baxter only believes a link whose division
-belongs to the named tournament, isn't a sandbox, and started within a
-fortnight before the feed's date (`official_ratings.link`). Otherwise a laptop
-or staging copy reading the production feed would attach production's results
-to whatever local division shares the pk.
+Baxter refuses a link to a test division or a sandbox, which can never have
+been rated, and reports anything it cannot link (`official_ratings.link`).
 
 ### 4. Official ratings: cocodb → Baxter
 
@@ -434,7 +438,7 @@ result rows), and is built from an explicit field whitelist like `roster.py`:
  "code_rev": "…", "milestone": "charlottesville-2026",
  "tournaments": [
    {"filename": "nacc2026-d1", "name": "…", "division": "D1",
-    "date": "2026-11-08", "source": "baxter:42:118",
+    "date": "2026-11-08", "source": "baxter:d_3hf7wa1c",
     "results_sha256": "…",
     "results": [{"player_number": "0263", "old_rating": 1702,
                  "new_rating": 1731, "old_deviation": 81.2,
@@ -582,8 +586,11 @@ ratings into Baxter without changing the push at all.
   - A bad token was recorded on the sync row and flagged in the admin log, and
     the mirror and the last good ETag were kept.
   - The page renders logged out.
-- *Remaining:* push the ratings commit, then backfill `sources.csv` for the
-  Baxter tournaments already rated, using production pks.
+- *Pushed:* ratings `ad4cb9c` (deployed 2026-11-28). Then the switch to
+  public ids: ratings `92bef47` (local) and Baxter's public-id change.
+- *Remaining:* deploy Baxter and push `92bef47`, then backfill `sources.csv`
+  for the Baxter tournaments already rated, using the ids shown on their
+  division pages.
 
 ### Phase 2 — performance rating
 

@@ -358,6 +358,8 @@ def _replay_snapshot(ctx, payload):
     from tournaments.grids import resolve_player
     from tournaments.models import (
         BYE_PLAYER_NUMBER,
+        DIVISION_ID_PREFIX,
+        TOURNAMENT_ID_PREFIX,
         Division,
         DivisionSettings,
         Entrant,
@@ -365,11 +367,15 @@ def _replay_snapshot(ctx, payload):
         ResultSlip,
         RoundPairings,
         Tournament,
+        claim_public_id,
     )
 
     t = payload["tournament"]
     owner = ctx.actor(t["owner"])
     tournament = Tournament.objects.create(
+        # Reinstated when free; see claim_public_id. A snapshot taken before
+        # public ids existed has none, and mints one.
+        public_id=claim_public_id(Tournament, TOURNAMENT_ID_PREFIX, t.get("public_id")),
         name=t["name"],
         location=t["location"],
         start_date=date.fromisoformat(t["start_date"]),
@@ -384,7 +390,12 @@ def _replay_snapshot(ctx, payload):
     with command_context():
         for d in payload["divisions"]:
             division = Division.objects.create(
-                tournament=tournament, name=d["name"], is_test=d["is_test"]
+                tournament=tournament,
+                name=d["name"],
+                is_test=d["is_test"],
+                public_id=claim_public_id(
+                    Division, DIVISION_ID_PREFIX, d.get("public_id")
+                ),
             )
             settings_obj, _ = DivisionSettings.objects.get_or_create(division=division)
             settings_obj.pairing_seed = d.get("pairing_seed", 0)

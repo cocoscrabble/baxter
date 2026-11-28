@@ -1891,6 +1891,13 @@ dd {
     max-width: 62rem;
 }
 
+/* A page's permanent public id (division pages): there to be copied, not read. */
+.page-id {
+    margin-top: 2.5rem;
+    font-size: 0.8rem;
+    color: var(--color-muted);
+}
+
 /* Tightened only when the note actually introduces something. A plain <p>
    carries 16px top and bottom, and a heading already provides the separation —
    but a footnote under a table or a status line mid-page needs that top margin

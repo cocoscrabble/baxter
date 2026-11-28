@@ -245,22 +245,40 @@ which leaves the same digest.
 Baxter only *projects* ratings (`live_ratings.py`); the official run is the
 central database's. Once cocodb has rated one of Baxter's divisions, its
 `coco.ratings/1` feed (`/api/ratings/`, same token as the roster) carries the
-result with a `source` of `baxter:<tournament pk>:<division pk>`, and the
+result with a `source` of `baxter:<division public id>`, and the
 roster sync mirrors it into `OfficialRatings` / `OfficialResult`
 (`tournaments/official_ratings.py`). See `plans/PLAN_RATINGS_INTERCHANGE.md`.
 
 - **A mirror, not tournament state.** No event, no digest, never written by
   replay; the next sync refills it. Only `official_ratings.apply_feed` writes it.
-- **A link must be believable.** Sources name *this* database's pks, so a feed
-  read by a laptop or staging copy would otherwise attach production's results
-  to whatever local division shares the pk. `link()` requires the division to
-  belong to the named tournament, not be a sandbox, and to have started within
-  `DATE_WINDOW` before the feed's date; anything else is reported on the sync
-  record (`feed_unlinked`), never applied.
+- **Linked by public id, never pk** (see "Public ids" below). A feed read by a
+  laptop finds nothing to attach to rather than whichever local division
+  shares a pk. A link to a test division or a sandbox is still refused, and
+  anything not linked is reported on the sync record (`feed_unlinked`), never
+  applied.
 - **`OfficialRatings.updated_at` moves only when the results change**, and a
   division that leaves the feed keeps its row (results deleted, `filename`
   blank). Both are so "when did the official ratings last change" stays
   answerable for the public API's last-modified time.
+
+## Public ids (never let anything outside hold a pk)
+
+Every tournament and division has a permanent `public_id` (`t_8k2m9q4x` /
+`d_3hf7wa1c`, 8 chars of lowercase Crockford base32). **It is the only id
+anything outside this database may hold**: cocodb's `sources.csv` links
+(`baxter:d_…`), the public API. A pk belongs to one database, and the event log
+replays into fresh databases with fresh pks; a slug follows renames.
+
+- **Minted at creation and carried in the creating event's payload**
+  (`tournament_created`, its `default_division`, `division_created`, and
+  `state_snapshot`), like the pairing seed, so a replay into a fresh database
+  recreates the same ids. `Tournament`/`Division.save()` mints one for paths
+  that bypass commands (the fake-tournament tool).
+- **A replay into the database it came from is a copy and gets new ids**
+  (`claim_public_id` takes the recorded id only if it is free); the fuzzer and
+  `replay_tournament --from-slug` do this. So the id is **outside the digest**.
+- Shown at the foot of every division page (`base_division.html`) so it can be
+  read without database access.
 
 ## WESPA ratings (the other rating list)
 

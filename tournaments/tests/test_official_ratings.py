@@ -69,9 +69,7 @@ def feed_entry(
         "city": "Seattle",
         "date": day.isoformat(),
         "order": 0,
-        "source": source
-        if source is not None
-        else f"baxter:{division.tournament_id}:{division.pk}",
+        "source": source if source is not None else f"baxter:{division.public_id}",
         "results_sha256": sha,
         "results": results
         if results is not None
@@ -129,27 +127,21 @@ class LinkTests(FeedFixture):
     def test_a_tournament_with_no_source_is_not_ours_and_not_mentioned(self):
         self.assertEqual(self.linked(source=""), ({}, []))
 
-    def test_an_unknown_division(self):
-        _, unlinked = self.linked(source=f"baxter:{self.tournament.pk}:99999")
+    def test_another_databases_division_finds_nothing_here(self):
+        """A laptop reading production's feed: the ids are not its own."""
+        _, unlinked = self.linked(source="baxter:d_00000000")
         self.assertIn("names no division here", unlinked[0])
 
-    def test_a_division_of_another_tournament(self):
-        other = Tournament.objects.create(
-            name="Other", location="X", start_date=START, owner=self.owner
+    def test_a_pk_is_not_a_source(self):
+        """Sources name public ids, which survive replay; pks do not."""
+        _, unlinked = self.linked(
+            source=f"baxter:{self.tournament.pk}:{self.division.pk}"
         )
-        _, unlinked = self.linked(source=f"baxter:{other.pk}:{self.division.pk}")
-        self.assertIn("names no division here", unlinked[0])
+        self.assertIn("unrecognised source", unlinked[0])
 
-    def test_a_date_far_from_the_tournament_is_another_database(self):
-        """The guard against a laptop's pks colliding with production's."""
-        linked, unlinked = self.linked(day=START + timedelta(days=60))
-        self.assertEqual(linked, {})
-        self.assertIn("started 2026-11-07", unlinked[0])
-        linked, _ = self.linked(day=START - timedelta(days=1))
-        self.assertEqual(linked, {})
-
-    def test_a_later_day_of_a_multi_day_event_links(self):
-        linked, _ = self.linked(day=START + timedelta(days=2))
+    def test_the_date_does_not_matter(self):
+        """No date heuristic: the public id alone identifies the division."""
+        linked, _ = self.linked(day=START + timedelta(days=60))
         self.assertEqual(list(linked), [self.division])
 
     def test_a_test_division_or_sandbox_is_never_linked(self):

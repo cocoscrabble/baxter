@@ -17,6 +17,44 @@ def random_pairing_seed():
     return secrets.randbelow(2**63)
 
 
+# Public ids: the permanent, database-independent name of a tournament or a
+# division, for anything outside this database to hold on to — the central
+# ratings database's link to the division it rated (``baxter:d_…``), the public
+# API's ids. Never the pk: a pk is this database's, and the event log replays
+# into fresh databases with fresh pks. Never the slug: slugs follow renames.
+#
+# Minted once at creation, carried in the creating event's payload, and
+# reinstated by replay (``claim_public_id``). Lowercase Crockford base32 (no
+# i, l, o, u), so an id read aloud or retyped from a page survives.
+PUBLIC_ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
+PUBLIC_ID_LENGTH = 8
+TOURNAMENT_ID_PREFIX = "t_"
+DIVISION_ID_PREFIX = "d_"
+
+
+def new_public_id(prefix):
+    """A fresh random id: ``t_8k2m9q4x``. 40 bits, so a collision is a
+    curiosity rather than a risk; ``claim_public_id`` handles it anyway."""
+    body = "".join(secrets.choice(PUBLIC_ID_ALPHABET) for _ in range(PUBLIC_ID_LENGTH))
+    return prefix + body
+
+
+def claim_public_id(model, prefix, wanted=None):
+    """``wanted`` if it is free in this database, otherwise a fresh id.
+
+    Replay passes the id the creating event recorded, so a log replayed into a
+    fresh database recreates the same public ids. A log replayed into the
+    database it came from (the fuzzer, ``replay_tournament --from-slug``) makes a
+    *copy*, which must not take the original's id — so it gets a new one. The id
+    is outside the digest for exactly this reason.
+    """
+    manager = getattr(model, "all_objects", model.objects)
+    candidate = wanted or new_public_id(prefix)
+    while manager.filter(public_id=candidate).exists():
+        candidate = new_public_id(prefix)
+    return candidate
+
+
 # Slugs that would shadow a sibling static route's own detail page (the static
 # routes themselves always win at request time thanks to URL ordering; this set
 # only stops a generated slug from making an object's own page unreachable).
@@ -81,6 +119,8 @@ class Tournament(models.Model):
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True, editable=False)
+    # Permanent and database-independent; see PUBLIC_ID_ALPHABET.
+    public_id = models.CharField(max_length=16, unique=True, editable=False)
     location = models.CharField(max_length=200)
     start_date = models.DateField()
     owner = models.ForeignKey(
@@ -117,6 +157,8 @@ class Tournament(models.Model):
         return {"tournament_slug": self.slug}
 
     def save(self, *args, **kwargs):
+        if not self.public_id:
+            self.public_id = claim_public_id(Tournament, TOURNAMENT_ID_PREFIX)
         old_slug = self.slug if self.pk else None
         self.slug = unique_slug(
             self.name, Tournament.objects.exclude(pk=self.pk), 220, "tournament"
@@ -194,6 +236,9 @@ class Division(models.Model):
 
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=120, editable=False)
+    # Permanent and database-independent; see PUBLIC_ID_ALPHABET. Unique across
+    # every tournament, so ``baxter:d_…`` alone names a division.
+    public_id = models.CharField(max_length=16, unique=True, editable=False)
     tournament = models.ForeignKey(
         Tournament,
         on_delete=models.CASCADE,
@@ -230,6 +275,8 @@ class Division(models.Model):
         return {"tournament_slug": self.tournament.slug, "division_slug": self.slug}
 
     def save(self, *args, **kwargs):
+        if not self.public_id:
+            self.public_id = claim_public_id(Division, DIVISION_ID_PREFIX)
         old_slug = self.slug if self.pk else None
         self.slug = unique_slug(
             self.name,
