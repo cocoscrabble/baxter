@@ -7,7 +7,9 @@ Everything else in that plan — the governing principles, the roster contract,
 the live projection — stands, and this document assumes it.
 
 The goal: once a tournament is over, getting it rated takes one click in Baxter
-and one review in cocodb. Baxter then serves the **official** ratings, and
+and, in the common case, nothing else. A clean submission is committed and
+merged automatically; a human is asked only about genuinely ambiguous
+identities or rating order. Baxter then serves the **official** ratings, and
 anything else cocodb publishes about players, from its own public API
 (`PLAN_PUBLIC_API.md`), with its mirror kept current on its own.
 
@@ -43,7 +45,7 @@ result even if it fetched one.
 The five principles in `PLAN_COCO_PROGRAM.md` stand. In particular, **Baxter
 never needs cocodb while a tournament is live**: everything here happens after
 the event, and an unreachable cocodb leaves a submission queued, never a
-tournament blocked. Three more:
+tournament blocked. Four more:
 
 6. **Files in git stay the ratings source of truth.** The milestone machinery
    (sha-pinned frozen files, amendments, `engine_sha256`), the corpus checks,
@@ -56,12 +58,17 @@ tournament blocked. Three more:
    `tournaments.csv` row and any `players.csv` lines. No Baxter code ever learns
    a ratings file layout again. `results_export.py`'s byte-compatibility promise
    becomes a legacy path, not the contract.
-8. **Identity decisions are made once, by cocodb staff, at review.** Matching a
-   guest by name is a guess. Today it is made twice: by whoever edits
-   `players.csv`, and again by a Baxter director confirming the pull's
-   suggestion. Under this plan it is made once, at the authority, and the
-   answer goes back to Baxter as an exact mapping (`T-7 → 0266`), which Baxter
-   applies without asking anyone again.
+8. **Identity decisions are made once, at the authority.** Matching a guest by
+   name is a guess. Today it is made twice: by whoever edits `players.csv`, and
+   again by a Baxter director confirming the pull's suggestion. Under this plan
+   cocodb makes it once. It assigns a number itself when the name resembles
+   nobody on file, and holds the submission for staff when there is a plausible
+   match. The answer goes back to Baxter as an exact mapping (`T-7 → 0266`),
+   which Baxter applies without asking anyone again.
+9. **Automatic by default; a human only where a fix after the fact isn't
+   cheap.** Files in git can be read, edited and reverted, so a clean
+   submission merges itself (§2). Review is reserved for identity ambiguity,
+   rating-order ambiguity and frozen records.
 
 ## The design
 
@@ -71,11 +78,10 @@ tournament blocked. Three more:
  director: "Submit for rating"
    POST /api/submissions/  ──────────▶ validate + dry-run rate
    ◀── 201 {id, problems, preview} ─── (Submission row, persistent)
-                                        staff review at /manage:
-                                         resolve guests, set Order
-                                         "Approve"  ───────────────▶ branch + PR
-                                                                     CI: coco-rate check
-                                                                     merge → deploy
+                                        clean? ─────────────────────▶ branch + PR
+                                        held? staff review at           (auto-merge on)
+                                         /manage, then "Approve" ──▶  CI: test (required)
+                                                                     squash-merge → deploy
                                         build_db (release phase)
  hourly sync:                           
    GET /api/roster/        ◀────────── players + current ratings
@@ -135,34 +141,109 @@ tournament:
   same PR, since the ratings repo is the only side that knows what freezing
   requires.
 
-### 2. Review and commit: cocodb → GitHub
+### 2. Commit and merge: cocodb → GitHub, merged automatically
 
-`/manage/submissions/<id>/` (staff, `is_staff`, already gated by
-`ManageAccessTest`):
+**Settled 2026-11-28: a clean submission merges itself.** Git as the source
+of truth is what makes this safe. The files are human-readable and editable,
+and every change has history. So the common case (everything checks out) needs
+no human, and the uncommon case (something was wrong) is fixed afterwards the
+same way any corpus mistake is fixed today: edit the file, or revert the
+commit.
 
-- **Guests.** Each `T-` entrant shows its likely matches (name similarity over
-  `players.Player`). Staff choose *existing player 0123* or *new player*. A new
-  player gets the next number at approval, recorded on the submission. That
-  makes it a reservation, so two submissions approved together cannot collide.
-- **Order and filename.** The `Filename` slug and `Order` are suggested
-  (same-day tournaments sharing players get flagged, since order changes
-  ratings) and editable.
-- **Approve** commits to a branch with the GitHub API and opens a PR against
-  `main` containing: the results and ratings files per division, the
-  `tournaments.csv` rows, any `players.csv` lines, any milestone amendment. The
-  ruleset's required CI check runs `coco-rate check` and the full build, so a
-  bad file still cannot reach production. Merging deploys, as it does today.
-- The commit is made by a **GitHub App** owned by the `cocoscrabble` org
-  (§2a). Its credential lives **only in cocodb**. Baxter never writes to the
-  ratings repo.
-- A submission is `rated` once the deployed ratings feed (§4) contains its
-  filenames at the submitted results' sha256. cocodb notices that itself on its
-  next request, so nothing has to be told about a deploy.
+A human is held in the loop **only where a fix after the fact is not cheap**:
 
-Merging stays a human click in v1. Once a few submissions have gone through
-clean, **auto-merge on green CI** for submissions with no new players and no
-amendments is a small, optional final step (phase 6). It's left out of v1
-because the review is where identity gets decided.
+| Held for staff review | Why it is not a "fix it later" case |
+|---|---|
+| A `T-` guest with a **plausible match** among existing players (name similarity over `players.Player`) | Choosing wrongly either splits one career in two or merges two people's histories. Undoing that means editing results files *and* merging or renaming in Baxter, in two systems. A guest with **no** plausible match is assigned the next number automatically (see below). |
+| **Order ambiguity**: another tournament on the same date shares players, and the order isn't implied by Baxter | Order changes ratings, and a wrong guess shows up silently as slightly wrong numbers rather than as a failure. (Divisions *within* one Baxter tournament take their order from Baxter: a playoff division after the division it qualifies from, as with NACC 2026's D1/D1P.) |
+| A correction to a **frozen** (milestoned) tournament | It needs a `manifest.json` amendment with a reason, which is a deliberate act on a published record. |
+| The dry run reported **problems** | Nothing to merge until they are fixed, in Baxter (resubmit) or by staff. |
+
+Everything else goes straight through:
+
+1. On a clean submission, cocodb commits to a `submission/<id>` branch and opens
+   a PR (§2a) containing the results and ratings files per division, the
+   `tournaments.csv` rows, and any `players.csv` lines. It is opened with
+   **auto-merge (squash) enabled**, so it merges the moment the required check
+   passes. Squashing leaves **one commit on `main` per submission**, which is
+   what makes "revert it" a single action.
+2. The required `test` check is the same CI that gates deploy today
+   (`coco-rate check` + the full build + both test suites). Merging deploys
+   through the existing `deploy` job.
+3. A held submission waits at `/manage/submissions/<id>/` (staff, `is_staff`,
+   already gated by `ManageAccessTest`). Staff resolve the guests, set Order, or
+   write the amendment reason, then **Approve**, which takes the same path as
+   step 1, auto-merge included. A held submission never opens a PR, so no
+   half-decided files sit on GitHub.
+
+**Guests with no plausible match** get the next free number automatically. That
+is a guess the system can make well: the cost of being wrong (a real existing
+player wasn't recognized) is the same split career, but the case only arises
+when the name resembles nobody on file. So it is rare, and the fix is ordinary
+file editing plus a `player_merged` in Baxter. The similarity threshold should
+be generous, so that "hold" is the default whenever there is doubt; it can be
+tuned from the review queue. A reservation table on cocodb hands out numbers,
+so two submissions in flight can't collide.
+
+**One PR at a time.** Submissions are queued on cocodb, and the next PR is opened
+only once the previous one has merged (or failed). Two open PRs would both edit
+`tournaments.csv` and conflict; serializing them costs nothing at a handful of
+tournaments a month and needs no merge queue. Every PR is built from the
+**current** head of `main`, never from cocodb's image. If a hand commit lands
+in between and the PR goes `dirty`, cocodb rebuilds it on the new head itself.
+
+**When it goes wrong:**
+- **A failing check** leaves the PR open and unmerged, which is the point of
+  requiring it. The submission becomes `needs_attention` on both sides (cocodb's
+  queue, Baxter's status line) with a link to the failed run. Fix it in Baxter
+  and resubmit (the new PR replaces the old one), or push a fix to the branch.
+- **A mistake found after merge** is fixed in the files: edit them by hand, or
+  correct the result in Baxter and resubmit (§1, `supersedes`). To withdraw a
+  whole tournament, `git revert` its one commit. cocodb notices that the
+  submission's results have left the deployed feed and marks it `reverted`.
+  Baxter's mirror drops the official numbers and the division goes back to
+  `projected`.
+- **The freeze window.** A fix takes full effect only until the tournament is
+  frozen in a milestone (after that its *ratings* are fixed for good, and only
+  its record follows the file). So "fix it after the fact" really means "before
+  the next milestone cut". `coco-rate milestone` should warn when it would freeze
+  a tournament merged automatically in the last few weeks, so cuts don't race
+  fresh submissions. Before the freeze, a fix re-rates every later tournament.
+  Published ratings move, which is the normal consequence of a corpus fix, and
+  Baxter's feed diff and `last_modified` pass it on to consumers.
+- **Knowing it happened.** Auto-merged PRs notify repo watchers like any other
+  PR. cocodb's `/manage/submissions/` lists every submission with how it got in
+  (auto / approved by whom), so there is one place to look.
+
+A submission is `rated` once the deployed ratings feed (§4) contains its
+filenames at the submitted results' sha256. cocodb notices that itself on its
+next request, so nothing has to be told about a deploy.
+
+The commit is made by a **GitHub App** owned by the `cocoscrabble` org (§2a).
+Its credential lives **only in cocodb**. Baxter never writes to the ratings
+repo.
+
+### 2b. Prerequisite: protect the ratings repo's `main`
+
+**Today it has no protection at all** (checked 2026-11-28: no rulesets, no
+branch protection, auto-merge disabled). CI runs, and `deploy` waits on
+`test`, but nothing stops a failing commit landing on `main`. It just doesn't
+deploy. Auto-merge is meaningless without a required check: GitHub merges as
+soon as it is enabled. So, before phase 4:
+
+- **Ruleset on `main`:** require the `test` status check to pass; block
+  force-pushes and deletion. No required reviews. The App cannot approve its own
+  PRs, and requiring one would bring the human click back.
+- **Bypass list: repo admins (people), not the App.** Admins can still commit
+  straight to `main` for hand fixes and the Google Form path, as they do
+  today. If that bypass is not wanted, the GitHub web editor offers "create a
+  branch and open a PR" on a protected branch, which is little extra friction.
+  *(Owner's call.)*
+- **Repo settings:** `allow_auto_merge` on, `delete_branch_on_merge` on, squash
+  merge allowed.
+
+This is worth doing on its own merits, since today a bad hand commit breaks
+`main` silently. It costs nothing to do first.
 
 ### 2a. How cocodb writes to the repo: a GitHub App behind a host-neutral seam
 
@@ -192,8 +273,9 @@ What the App gives instead:
 3. Install it on **only** `cocoscrabble/ratings`.
 4. Record the **App ID** and **installation ID**, and generate a **private key**
    (PEM).
-5. Do **not** add the App to the `main` ruleset's bypass list. It must go
-   through required checks like anyone else.
+5. Do **not** add the App to the `main` ruleset's bypass list (§2b). It must
+   go through the required check like anyone else, and auto-merge is how it
+   waits for that check.
 
 The three values go to cocodb only, through `../vps` `cocodb_extra_config`:
 `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY` (the
@@ -202,7 +284,7 @@ value disables approval-to-PR, and approval falls back to the phase 3 download.
 It never fails open. Rotation: generate a new key in the App settings, update
 the vault, deploy, then delete the old key. Both keys are valid in between.
 
-**Per approval:**
+**Per submission (clean, or approved after hold):**
 
 1. Sign a JWT (RS256; `iss` = App ID, `iat` backdated 60 s for clock skew, `exp`
    ≤ 10 min) with the private key.
@@ -217,16 +299,20 @@ the vault, deploy, then delete the old key. Both keys are valid in between.
    - `POST /git/commits` (parent = base);
    - `POST /git/refs` → `refs/heads/submission/<id>`;
    - `POST /pulls` (title from the tournament, body = submission summary, link
-     back to `/manage/submissions/<id>/`).
-4. Store the PR url on the `Submission`.
+     back to `/manage/submissions/<id>/`);
+   - enable auto-merge, which is GraphQL-only on GitHub:
+     `enablePullRequestAutoMerge(pullRequestId, mergeMethod: SQUASH)`. This is
+     covered by the same two permissions. GitHub then merges once `test`
+     passes, and never earlier.
+4. Store the PR url on the `Submission`. Later syncs read the PR's state
+   (merged, open with failing check, `dirty`) to drive `needs_attention` and
+   the automatic rebuild.
 
 The read-modify-write of `tournaments.csv` and `players.csv` races against any
-other commit to `main` (a hand edit, a second approval). cocodb reads those
-files **from the base commit it just fetched**, not from its own image. If
-`main` moves before merge, the PR shows a conflict like any other, and a
-"rebuild PR" action on the submission regenerates it on the new head.
-Approvals are serialized on cocodb (a row lock on a single sync row), so two
-approvals never race each other.
+other commit to `main`. cocodb reads those files **from the base commit it just
+fetched**, not from its own image. Submissions are serialized, one open PR at a
+time (§2), so they never race each other. A hand commit that lands in between
+turns the PR `dirty`, and cocodb rebuilds it on the new head.
 
 **The seam.** Only this step knows about GitHub. Baxter talks to cocodb alone;
 cocodb learns that a submission is `rated` from its own deployed feed (§2),
@@ -236,8 +322,10 @@ wherever git lives. So the GitHub code sits behind one interface in cocodb:
 ```python
 class RepoWriter(Protocol):
     def propose_change(self, branch: str, files: dict[str, bytes],
-                       title: str, body: str) -> str:   # -> review URL
-        ...
+                       title: str, body: str, auto_merge: bool) -> str:
+        """Open a change for review; with auto_merge, merge (squashed) once
+        the required checks pass. Returns the review URL."""
+    def change_state(self, url: str) -> ChangeState: ...  # open/merged/failing/dirty
     def read_file(self, path: str, ref: str = "main") -> bytes: ...
 ```
 
@@ -250,8 +338,10 @@ Implementations:
 
 Leaving GitHub would cost the interchange **one new adapter**, about a day's
 work:
-- **Forgejo/Gitea** (e.g. Codeberg): its API is close to GitHub's.
-- **GitLab:** a project access token plus the merge-requests API.
+- **Forgejo/Gitea** (e.g. Codeberg): its API is close to GitHub's, and it
+  has "auto merge when checks succeed".
+- **GitLab:** a project access token plus the merge-requests API, where
+  auto-merge is "merge when pipeline succeeds".
 
 The real cost of a move would be elsewhere and exists regardless of this plan:
 - both repos' CI workflows (Forgejo Actions is largely GitHub-compatible;
@@ -389,7 +479,8 @@ roster token, an unset token disables its endpoint rather than opening it.
 
 - **Tournament page (editors):** "Submit for rating" once every public division
   is finished. It shows the dry-run problems and preview ratings, then the
-  status, the PR link and "rated". If a division's digest has moved since
+  status (`held for review`, `needs attention`, `rated`, `reverted`), the PR
+  link and any failing check. If a division's digest has moved since
   submission: "changed since submitted — resubmit".
 - **`RatingSubmission`** (tournament FK, document sent, digests, cocodb id,
   status, problems, id map, timestamps). Like `RosterSync`, it's a record of an
@@ -439,34 +530,50 @@ ratings into Baxter without changing the push at all.
 - This alone removes steps 1–4 of today's process: no hand-assembled files, no
   hand-written `tournaments.csv` rows, every error caught at submit time.
 
-### Phase 4 — review and the pull request
+### Phase 4 — automatic commit and merge
 
+- *ratings repo admin, first:* the §2b ruleset (`test` required, admins
+  bypass or not, per the owner) and repo settings (`allow_auto_merge`,
+  `delete_branch_on_merge`). This is worth doing even before the rest.
 - *org owner:* create and install the `coco-ratings` App (§2a setup); the
   three values go in the `../vps` vault for cocodb.
-- *ratings:* guest resolution and number reservation in the review page,
-  filename/Order suggestion, `RepoWriter` + `GitHubAppWriter` (one commit via
-  the Git Data API, then the PR), "rebuild PR" for a moved `main`, `rated`
-  detection from the feed. With the App unconfigured, approval falls back to
-  `DownloadWriter`.
+- *ratings:*
+  - the hold rules (§2 table), the plausible-match threshold and automatic
+    number assignment with reservations;
+  - the review page for held submissions;
+  - filename/Order suggestion (Order inside one Baxter tournament taken from
+    Baxter);
+  - `RepoWriter` + `GitHubAppWriter`: one commit via the Git Data API, a PR
+    with squash auto-merge;
+  - the one-open-PR queue, automatic rebuild of a `dirty` PR, and
+    `needs_attention` on a failing check;
+  - `rated` / `reverted` detection from the feed;
+  - the milestone-cut warning for recent auto-merges.
+  
+  With the App unconfigured, everything falls back to `DownloadWriter`.
 - *Baxter:* apply id maps automatically (`player_number_changed` /
   `player_merged`).
 - *Verify:* end to end against a scratch repo first, with a second
   installation of the same App on a throwaway repo, so production config only
-  swaps the installation ID. Check that the PR triggers CI and that the App
-  cannot merge past a failing check. Then: a tournament with one new guest goes from submit to
-  rated, the guest becomes `0266` in Baxter with no confirmation, and a replay
-  of the Baxter log still verifies.
+  swaps the installation ID. Check that:
+  - the PR triggers CI;
+  - auto-merge waits for it and **never merges past a failing check** (submit
+    a deliberately bad file);
+  - a hand commit in between gets the PR rebuilt;
+  - reverting the squash commit marks the submission `reverted` and drops
+    Baxter back to `projected`.
+
+  Then, against the real repo: a clean tournament goes from submit to rated
+  with nobody touching it; a tournament with an unmatched guest does the same,
+  and the guest becomes `0266` in Baxter with no confirmation; a guest who
+  resembles an existing player is held; and a replay of the Baxter log still
+  verifies.
 
 ### Phase 5 — corrections
 
 - Resubmission with `supersedes`; cocodb writes the follow-up PR, including a
   milestone amendment when the tournament is frozen. Baxter's "changed since
   submitted" detection by digest.
-
-### Phase 6 (optional) — auto-merge
-
-- Auto-merge on green for submissions with no new players and no amendment,
-  once there's a track record. Driven by use, like the ratings plan's phase 4.
 
 ## Changes to existing plans
 
@@ -475,8 +582,12 @@ ratings into Baxter without changing the push at all.
   Mark both there, with a pointer here, when phase 3 lands. The roster contract
   is unchanged.
 - `../ratings/plans/baxter-integration.md` "Out of scope: any ingest endpoint"
-  is reversed, with the reason: the endpoint ingests into a *review queue*
-  that ends in a PR, so the committed-files model it was protecting survives.
+  is reversed, with the reason: every submission still ends as a commit
+  of ordinary files that CI has checked, so the committed-files model it was
+  protecting survives. The same plan's phase 4 ("number assignment stays a
+  human decision", "deliberately not an API") is relaxed: cocodb assigns a
+  number itself when a guest resembles nobody on file, and holds for staff
+  otherwise (principle 8).
   That repo needs its own phase plan for §1–§4. **Not yet written there.**
 - `PLAN_PUBLIC_API.md` takes its ratings and players from this plan.
 
@@ -486,8 +597,12 @@ ratings into Baxter without changing the push at all.
    repo; the `Source` column; the performance-rating definition.
 2. ~~**GitHub App or fine-grained token**~~ — **settled 2026-11-28: a GitHub
    App** owned by `cocoscrabble`, behind the `RepoWriter` seam (§2a).
-3. **Who reviews in cocodb:** any staff account, or a narrower role? Approving
-   assigns player numbers.
-4. **Non-Baxter tournaments** (the Google Form path) stay manual here. Should
+3. **Who reviews held submissions in cocodb:** any staff account, or a
+   narrower role? Approving decides identities.
+4. **Ruleset bypass for admins** on the ratings repo's `main` (§2b): keep
+   direct hand commits for admins, or require PRs from everyone?
+5. **The plausible-match threshold** for holding a guest. Start generous and
+   tune from the queue.
+6. **Non-Baxter tournaments** (the Google Form path) stay manual here. Should
    `coco.submission/1` later accept a name-keyed form, so every tournament
    goes through the same review? Out of scope for now.
