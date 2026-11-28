@@ -257,28 +257,35 @@ The commit is made by a **GitHub App** owned by the `cocoscrabble` org (§2a).
 Its credential lives **only in cocodb**. Baxter never writes to the ratings
 repo.
 
-### 2b. Prerequisite: protect the ratings repo's `main`
+### 2b. Prerequisite: protect the ratings repo's `main` — **DONE 2026-11-28**
 
-**Today it has no protection at all** (checked 2026-11-28: no rulesets, no
-branch protection, auto-merge disabled). CI runs, and `deploy` waits on
-`test`, but nothing stops a failing commit landing on `main`. It just doesn't
-deploy. Auto-merge is meaningless without a required check: GitHub merges as
-soon as it is enabled. So, before phase 4:
+Until now it had no protection at all: no rulesets, no branch protection, and
+auto-merge disabled. CI ran, and `deploy` waited on `test`, but nothing stopped
+a failing commit landing on `main`; it just didn't deploy. Auto-merge is
+meaningless without a required check, since GitHub merges as soon as it is
+enabled. So, mirroring Baxter's split between an integrity ruleset and an
+access ruleset:
 
-- **Ruleset on `main`:** require the `test` status check to pass; block
-  force-pushes and deletion. No required reviews: the sign-off already happened
-  in cocodb, a GitHub review would duplicate it and put staff in GitHub, and
-  the App cannot approve its own PRs anyway.
-- **Bypass list: repo admins (people), not the App.** *Settled 2026-11-28.*
-  Admins keep committing straight to `main`, which is what lets the GitHub web
-  editor keep working for hand fixes and the Google Form path. The App goes
-  through the required check; a hand commit that lands while a submission PR is
-  open is absorbed by cocodb's rebuild (§2).
-- **Repo settings:** `allow_auto_merge` on, `delete_branch_on_merge` on, squash
-  merge allowed.
+- **`main: integrity`** (ruleset 28309751): blocks deletion and force-pushes.
+  **No bypass**, for anyone.
+- **`main: required checks`** (ruleset 28309753): the `test` check (GitHub
+  Actions, integration 15368) must pass. It is not strict, so a PR need not be
+  up to date with `main`, and no reviews are required: the sign-off already
+  happened in cocodb, a GitHub review would duplicate it and put staff in
+  GitHub, and the App cannot approve its own PRs anyway.
+  - **Bypass: the admin, maintain and write repository roles.** That is
+    everyone who commits today: admins, `spherulitic` (maintain) and
+    `davidwaynedyer` (write, who does most web-editor result uploads). The
+    GitHub web editor and hand fixes keep working unchanged. **The App is not
+    on the list.** An App is not a repository role, so the role bypasses don't
+    cover it, and it goes through the check. Phase 4 verifies that against a
+    deliberately failing submission. A hand commit that lands while a
+    submission PR is open is absorbed by cocodb's rebuild (§2).
+- **Repo settings:** `allow_auto_merge` and `delete_branch_on_merge` on; squash
+  merge was already allowed.
 
-This is worth doing on its own merits, since today a bad hand commit breaks
-`main` silently. It costs nothing to do first.
+What this changes for people today is only the integrity rules. Required checks
+bind only non-bypass actors, which until phase 4 is nobody.
 
 ### 2a. How cocodb writes to the repo: a GitHub App behind a host-neutral seam
 
@@ -577,9 +584,7 @@ ratings into Baxter without changing the push at all.
 
 ### Phase 4 — automatic commit and merge
 
-- *ratings repo, first:* the §2b ruleset (`test` required, admins in the
-  bypass list, the App not) and repo settings (`allow_auto_merge`,
-  `delete_branch_on_merge`). This is worth doing even before the rest.
+- *ratings repo:* the §2b rulesets and settings. **Done 2026-11-28.**
 - *org owner:* create and install the `coco-ratings` App (§2a setup); the
   three values go in the `../vps` vault for cocodb.
 - *ratings:*
@@ -641,8 +646,8 @@ ratings into Baxter without changing the push at all.
 3. ~~**Who signs off in cocodb**~~ — **settled 2026-11-28:** any staff
    account (`is_staff`), on the existing `/manage` gate.
 4. ~~**Ruleset bypass for admins**~~ — **settled 2026-11-28:** admins keep
-   committing directly to `main`, so the GitHub web editor keeps working
-   (§2b).
+   committing directly to `main`, and so do maintainers and writers, since
+   the main web-editor user has write (§2b). Applied.
 5. ~~**How staff hear about a pending submission**~~ — **deferred
    2026-11-28:** the director tells the staff themselves for the first pass
    (§2). Designing real notification comes later; cocodb has no outbound mail
