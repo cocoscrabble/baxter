@@ -48,6 +48,18 @@ PAIRING_ENGINE = env("PAIRING_ENGINE", default="rust")
 # is running.
 ROSTER_API_URL = env("ROSTER_API_URL", default="")
 ROSTER_API_TOKEN = env("ROSTER_API_TOKEN", default="")
+# The same database's official-ratings feed (coco.ratings/1), mirrored by the
+# same sync on the same token (tournaments/official_ratings.py). It lives beside
+# the roster endpoint, so by default it is derived from ROSTER_API_URL and a
+# deploy needs no new config.
+RATINGS_API_URL = env(
+    "RATINGS_API_URL",
+    default=(
+        ROSTER_API_URL.removesuffix("roster/") + "ratings/"
+        if ROSTER_API_URL.endswith("/roster/")
+        else ""
+    ),
+)
 # The same database's public player pages, which the embeddable standings link
 # each CoCo player to (/player/<bare number>/<slug>/).
 PLAYERDB_URL = env("PLAYERDB_URL", default="https://playerdb.cocoscrabble.org")

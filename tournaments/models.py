@@ -1465,7 +1465,7 @@ class RosterSync(models.Model):
     A scheduled pull has nobody watching it. Without a record, two things go
     silent: rows the pull holds back for a human to confirm would evaporate
     (they used to live in the puller's session, which a cron run does not have),
-    and a rotated ``ROSTER_API_TOKEN`` would 401 every six hours with no symptom
+    and a rotated ``ROSTER_API_TOKEN`` would 401 every hour with no symptom
     anywhere. So every pull — scheduled, manual or uploaded — lands a row here,
     and ``/players/roster/`` reads the latest.
 
@@ -1503,12 +1503,41 @@ class RosterSync(models.Model):
     # entrants were re-pinned to the ratings this pull wrote (player_ratings).
     repinned = models.JSONField(default=list, blank=True)
 
+    # The official-ratings feed (coco.ratings/1), fetched in the same run
+    # (official_ratings.py). False when it wasn't attempted (an uploaded
+    # snapshot is an offline import, so it fetches nothing).
+    feed_checked = models.BooleanField(default=False)
+    # Empty when the feed was read, or not attempted.
+    feed_error = models.TextField(blank=True)
+    # The ETag the feed was served with, sent back next time so an unchanged
+    # feed is a 304.
+    feed_etag = models.CharField(max_length=80, blank=True)
+    # True when the server answered 304: nothing to compare, nothing changed.
+    feed_unchanged = models.BooleanField(default=False)
+    # "Tournament / Division" for each division whose official ratings this
+    # run added, revised or removed.
+    feed_changed = models.JSONField(default=list, blank=True)
+    # Feed entries naming a Baxter division that could not be linked, with why.
+    feed_unlinked = models.JSONField(default=list, blank=True)
+
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
         outcome = "ok" if self.ok else "failed"
         return f"{self.get_source_display()} roster pull ({outcome})"
+
+    @classmethod
+    def last_feed_etag(cls):
+        """The ETag of the last feed actually read, for the next conditional
+        fetch. Only a run that read the feed (or was told it still had it)
+        counts; a failure says nothing about what we hold."""
+        record = (
+            cls.objects.filter(feed_checked=True, feed_error="")
+            .exclude(feed_etag="")
+            .first()
+        )
+        return record.feed_etag if record else ""
 
     @classmethod
     def latest(cls):
@@ -1539,7 +1568,102 @@ class RosterSync(models.Model):
         )
         if self.pending:
             line += f", {len(self.pending)} awaiting confirmation"
-        return line + repinned_clause(self.repinned) + "."
+        return line + repinned_clause(self.repinned) + "." + self.feed_summary()
+
+    def feed_summary(self):
+        """`` Official ratings: …`` for the feed half of the run, or nothing."""
+        if not self.feed_checked:
+            return ""
+        if self.feed_error:
+            return f" Official ratings failed: {self.feed_error}"
+        if self.feed_unchanged:
+            return " Official ratings: unchanged."
+        changed = len(self.feed_changed)
+        line = f" Official ratings: {changed} division{'s' if changed != 1 else ''} changed"
+        unlinked = len(self.feed_unlinked)
+        if unlinked:
+            line += (
+                f", {unlinked} feed entr{'ies' if unlinked != 1 else 'y'} not linked"
+            )
+        return line + "."
+
+
+class OfficialRatings(models.Model):
+    """A division's official result, mirrored from the central ratings feed.
+
+    The central database (cocodb, ``coco.ratings/1``) rates tournaments; Baxter
+    only projects. Once a division has been rated there, this holds what the
+    official run said, so Baxter can show and serve it instead of its
+    projection (plans/PLAN_RATINGS_INTERCHANGE.md §4).
+
+    **A mirror, not tournament state.** It is in no event payload and no
+    digest, and replay never writes it: it is the central database's answer,
+    refetched by the next sync. Written only by ``official_ratings.apply_feed``.
+
+    The row outlives its results. When the feed stops carrying the division (a
+    tournament withdrawn, a source link removed) the results are deleted but
+    this row stays, with ``filename`` blank and ``updated_at`` moved, so "the
+    official ratings changed" stays answerable for the public API's
+    last-modified time.
+    """
+
+    division = models.OneToOneField(
+        Division, on_delete=models.CASCADE, related_name="official_ratings"
+    )
+    # cocodb's name for it (``nacc2026-d1``); blank once it has left the feed.
+    filename = models.CharField(max_length=200, blank=True)
+    # sha256 of the results file cocodb rated, as the feed reports it. How a
+    # submission will recognise that *its* version was the one rated.
+    results_sha256 = models.CharField(max_length=64, blank=True)
+    # When the mirrored results last changed. Not when they were last checked:
+    # an unchanged sync leaves it alone.
+    updated_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"Official ratings for {self.division}"
+
+    @property
+    def is_rated(self):
+        return bool(self.filename)
+
+
+class OfficialResult(models.Model):
+    """One player's official before/after numbers in a division.
+
+    Keyed by player number rather than a ``Player`` FK: the feed is the central
+    database's account, and a number Baxter has since renumbered or merged
+    should not make the row disappear. Joined to entrants on number for
+    display, which is the identity both systems share.
+    """
+
+    official = models.ForeignKey(
+        OfficialRatings, on_delete=models.CASCADE, related_name="results"
+    )
+    player_number = models.CharField(max_length=16)
+    name = models.CharField(max_length=200)
+    old_rating = models.IntegerField()
+    new_rating = models.IntegerField()
+    old_deviation = models.FloatField()
+    new_deviation = models.FloatField()
+    games = models.IntegerField()
+    wins = models.FloatField()
+    losses = models.FloatField()
+    spread = models.IntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["official", "player_number"],
+                name="unique_official_result_player",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.name}: {self.old_rating} -> {self.new_rating}"
+
+    @property
+    def delta(self):
+        return self.new_rating - self.old_rating
 
 
 class WespaPlayer(models.Model):

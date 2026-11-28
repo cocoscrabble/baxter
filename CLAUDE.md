@@ -204,7 +204,8 @@ upserts a `coco.roster/1` document; `tournaments/roster_sync.py` runs that and
 records the outcome. See `plans/PLAN_COCO_PROGRAM.md` (W4).
 
 **It runs unattended.** `app.json` declares a Dokku cron entry that runs
-`manage.py pull_roster` every six hours, so the player table keeps up on its own;
+`manage.py pull_roster` every hour, so the player table keeps up on its own (the
+same run mirrors the official-ratings feed; see "Official ratings" below);
 it is `uv run --no-sync` because a plain `uv run` rebuilds the Rust extension
 inside every one-off container (the Dockerfile's `COPY . .` lands fresh mtimes on
 the crate sources after `uv sync`);
@@ -238,6 +239,28 @@ command) offers every guest whose name matches a CoCo player's, and moves the
 guest's entrants onto that player. It is logged in every tournament the guest
 played; replayed into a database without the CoCo player, it renumbers instead,
 which leaves the same digest.
+
+## Official ratings (the central database's verdict)
+
+Baxter only *projects* ratings (`live_ratings.py`); the official run is the
+central database's. Once cocodb has rated one of Baxter's divisions, its
+`coco.ratings/1` feed (`/api/ratings/`, same token as the roster) carries the
+result with a `source` of `baxter:<tournament pk>:<division pk>`, and the
+roster sync mirrors it into `OfficialRatings` / `OfficialResult`
+(`tournaments/official_ratings.py`). See `plans/PLAN_RATINGS_INTERCHANGE.md`.
+
+- **A mirror, not tournament state.** No event, no digest, never written by
+  replay; the next sync refills it. Only `official_ratings.apply_feed` writes it.
+- **A link must be believable.** Sources name *this* database's pks, so a feed
+  read by a laptop or staging copy would otherwise attach production's results
+  to whatever local division shares the pk. `link()` requires the division to
+  belong to the named tournament, not be a sandbox, and to have started within
+  `DATE_WINDOW` before the feed's date; anything else is reported on the sync
+  record (`feed_unlinked`), never applied.
+- **`OfficialRatings.updated_at` moves only when the results change**, and a
+  division that leaves the feed keeps its row (results deleted, `filename`
+  blank). Both are so "when did the official ratings last change" stays
+  answerable for the public API's last-modified time.
 
 ## WESPA ratings (the other rating list)
 
@@ -329,7 +352,7 @@ event early, and the rating they registered with is not the one they bring
   pull records them with no actor. Re-pinning or renumbering drops draft rounds.
 
 Once under way, the roster pull cannot move a seed — that is what makes the
-six-hourly sync safe mid-tournament. The exception is deliberate and
+hourly sync safe mid-tournament. The exception is deliberate and
 per-entrant: `/entrants/refresh-ratings/` re-pins the ticked entrants from the
 player table. The entrants page shows the drift for editors, with checkboxes,
 and warns if a round has already left draft.

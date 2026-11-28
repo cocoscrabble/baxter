@@ -1322,7 +1322,30 @@ class DivisionLiveRatingsView(DivisionNavMixin, VisibleDivisionMixin, DetailView
         )
         context["rows"] = rows
         context["has_unrated"] = any(r["projection"].was_unrated for r in rows)
+        context["official"] = self._official_rows(division, projections, labels)
         return context
+
+    @staticmethod
+    def _official_rows(division, projections, labels):
+        """The central database's ratings for this division, or None.
+
+        Once the division has been rated there (official_ratings.py), those
+        numbers lead and the projection stays beside them as a check on it.
+        Ordered like the projection, by the new rating.
+        """
+        official = getattr(division, "official_ratings", None)
+        if official is None or not official.is_rated:
+            return None
+        rows = [
+            {
+                "result": result,
+                "entrant": labels.get(result.player_number),
+                "projection": projections.get(result.player_number),
+            }
+            for result in official.results.all()
+        ]
+        rows.sort(key=lambda r: -r["result"].new_rating)
+        return {"ratings": official, "rows": rows}
 
 
 class DivisionStandingsView(DivisionNavMixin, VisibleDivisionMixin, DetailView):

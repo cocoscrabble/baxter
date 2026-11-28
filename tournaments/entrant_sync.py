@@ -11,7 +11,7 @@ publishing the first round catches up anything still behind first
 off the ratings current when play begins, not when the form came in.
 
 Once a division is under way, the freeze is what lets the roster pull run on a
-six-hourly cron without reshuffling a tournament in progress, and nothing here
+hourly cron without reshuffling a tournament in progress, and nothing here
 weakens it. What remains after that is the deliberate gesture: a director
 looking at a division whose seeds have gone stale and choosing, entrant by
 entrant, to take the new ones.

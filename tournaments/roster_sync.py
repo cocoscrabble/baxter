@@ -20,6 +20,7 @@ import logging
 
 from .admin_log import logged
 from .models import AdminAction, RosterSync
+from .official_ratings import feed_configured, sync_feed
 from .roster_import import (
     PendingResolution,
     RosterFetchError,
@@ -46,21 +47,34 @@ def run_sync(source, raw=None, actor=None) -> RosterSync:
         if record.ok:
             entry.summary = f"{record.get_source_display()}: {record.summary()}"
         else:
-            entry.summary = record.get_source_display()
-            entry.fail(record.error)
+            entry.summary = record.get_source_display() + record.feed_summary()
+        errors = [e for e in (record.error, record.feed_error) if e]
+        if errors:
+            # Each message is already a sentence, so they are joined as sentences.
+            entry.fail(" ".join(errors))
     return record
 
 
 def _run_sync(source, raw):
+    """The roster, then the official-ratings feed, on one record.
+
+    The feed goes second so that any number it names is one the roster has
+    just given us. It is fetched only when the roster was too (not for an
+    uploaded snapshot, which is the offline path) and is attempted even if the
+    roster failed: the two are independent documents, and an error in one is
+    no reason to leave the other stale.
+    """
     record = RosterSync(source=source)
+    fetching = raw is None
     try:
-        if raw is None:
+        if fetching:
             raw = fetch_roster()
         result = import_roster(raw)
     except (RosterFetchError, RosterParseError) as exc:
         record.error = str(exc)
-        record.save()
         logger.warning("Roster pull failed (%s): %s", source, exc)
+        _sync_feed(record, fetching)
+        record.save()
         return record
 
     record.ok = True
@@ -70,9 +84,17 @@ def _run_sync(source, raw):
     record.unchanged = len(result.unchanged)
     record.pending = [p.to_json() for p in result.pending]
     record.repinned = result.repinned
+    _sync_feed(record, fetching)
     record.save()
     logger.info("Roster pull (%s): %s", source, record.summary())
     return record
+
+
+def _sync_feed(record, fetching):
+    if fetching and feed_configured():
+        sync_feed(record)
+        if record.feed_error:
+            logger.warning("Ratings feed failed: %s", record.feed_error)
 
 
 def pending_resolutions(record=None):

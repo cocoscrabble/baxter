@@ -1,7 +1,8 @@
 """Pull the central roster, unattended.
 
 The scheduled counterpart to the admin page at ``/players/roster/``: same fetch,
-same importer, same held-back rows. This is what ``app.json``'s cron entry runs,
+same importer, same held-back rows. The same run then mirrors the central
+official-ratings feed (``official_ratings.py``). This is what ``app.json``'s cron entry runs,
 and what you run by hand on a box with no browser.
 """
 
@@ -13,7 +14,8 @@ from tournaments.roster_sync import run_sync
 
 class Command(BaseCommand):
     help = (
-        "Pull the central player roster and apply it (see plans/PLAN_COCO_PROGRAM.md)."
+        "Pull the central player roster and the official-ratings feed and apply "
+        "both (plans/PLAN_COCO_PROGRAM.md, plans/PLAN_RATINGS_INTERCHANGE.md)."
     )
 
     def add_arguments(self, parser):
@@ -42,10 +44,12 @@ class Command(BaseCommand):
         )
         record = run_sync(source, raw)
 
-        if not record.ok:
+        if not record.ok or record.feed_error:
             # Non-zero, so cron notices. The RosterSync row is written either
             # way — the exit code is for the machine, the row is for the human.
-            raise CommandError(record.error)
+            raise CommandError(
+                record.summary() if record.ok else record.error + record.feed_summary()
+            )
 
         self.stdout.write(self.style.SUCCESS(record.summary()))
         if record.pending:

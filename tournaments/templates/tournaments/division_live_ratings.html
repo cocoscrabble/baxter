@@ -1,8 +1,54 @@
 {% extends "tournaments/base_division.html" %}
 
-{% block title %}Projected ratings - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
+{% block title %}{% if official %}Ratings{% else %}Projected ratings{% endif %} - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
+{% if official %}
+<h1>Ratings: {{ division.name }}</h1>
+
+<p class="note">
+  <strong>Official.</strong> These are the ratings the CoCo ratings database
+  published for this division. Baxter's own projection from the same games is
+  shown beside them.
+</p>
+
+<div class="table-scroll table-narrow">
+<table class="ratings-table">
+    <thead>
+        <tr>
+            <th>Player</th>
+            <th class="num ratings-record">W-L</th>
+            <th class="num">Spread</th>
+            <th class="num">Initial Rating</th>
+            <th class="num">New Rating</th>
+            <th class="num">Change</th>
+            <th class="num">Projected</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in official.rows %}
+        <tr>
+            <td>{{ row.entrant.display_name|default:row.result.name }}{% if row.projection.was_unrated %}*{% endif %}</td>
+            <td class="num ratings-record">{{ row.result.wins|floatformat:"-1" }}-{{ row.result.losses|floatformat:"-1" }}</td>
+            <td class="num">{{ row.result.spread }}</td>
+            <td class="num">{% if row.projection.was_unrated %}—{% else %}{{ row.result.old_rating }}{% endif %}</td>
+            <td class="num">{{ row.result.new_rating }}</td>
+            <td class="num">
+              {% if row.projection.was_unrated %}new{% elif row.result.delta > 0 %}+{{ row.result.delta }}{% else %}{{ row.result.delta }}{% endif %}
+            </td>
+            <td class="num">{{ row.projection.new_rating|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+{% if has_unrated %}
+<dl class="entrant-legend">
+    <dt>*</dt><dd>Rating established by this tournament</dd>
+</dl>
+{% endif %}
+{% else %}
 <h1>Projected ratings: {{ division.name }}</h1>
 
 <p class="note">
@@ -53,6 +99,7 @@
 <dl class="entrant-legend">
     <dt>*</dt><dd>Rating established by this tournament</dd>
 </dl>
+{% endif %}
 {% endif %}
 {% endif %}
 {% endblock %}

@@ -397,17 +397,31 @@ The real cost of a move would be elsewhere and exists regardless of this plan:
 
 ### 3. The link: which cocodb tournament is which Baxter division
 
-`data/tournaments.csv` gains an appended, optional **`Source`** column:
-`baxter:42:118` (tournament id : division id). Both are Baxter pks, which are
-stable (`PLAN_PUBLIC_API.md` uses the tournament pk as the public id). It's
-appended for the same positional reason as the results columns:
-`TournamentDB.__init__` does `TournamentEntry(*row)`, so it needs a defaulted
-dataclass field and nothing else. `ratings.Tournament` mirrors it.
+**`data/sources.csv`** (`Filename,Source`), one row per linked tournament:
+`nacc2026-d1,baxter:42:118` (tournament id : division id). Both are Baxter pks,
+which are stable (`PLAN_PUBLIC_API.md` uses the tournament pk as the public id).
 
-cocodb writes it on every submission. The Baxter tournaments already in the
-corpus (Seattle Oct 2026, NACC 2026, any others with number columns) get it
-added by hand once. Baxter can list its candidates, since it knows which of its
-divisions were exported.
+*Changed from an appended `tournaments.csv` column while implementing:*
+`TournamentEntry` (and `paths`) are part of the rating-engine fingerprint
+(`milestone.engine_fingerprint`), so widening the row would fail
+`test_engine_unchanged`. Getting past that means cutting a milestone, which
+would freeze every tournament rated since the last one, for a column the
+replay never reads. Provenance isn't a rating input, so it gets its own file,
+read only by code outside the fingerprint: `validate.read_sources` /
+`_check_sources` (the file is optional; each row must name a listed tournament,
+match `baxter:<id>:<id>`, and be the only row for its filename and for its
+source) and `build_db`, which copies it onto `ratings.Tournament.source`.
+
+cocodb writes a row on every submission. The Baxter tournaments already in the
+corpus (Seattle Oct 2026, NACC 2026, any others with number columns) get theirs
+added by hand once, with the production pks. **Not yet done**: it needs the pks
+from production Baxter.
+
+Since a source names *Baxter's* pks, Baxter only believes a link whose division
+belongs to the named tournament, isn't a sandbox, and started within a
+fortnight before the feed's date (`official_ratings.link`). Otherwise a laptop
+or staging copy reading the production feed would attach production's results
+to whatever local division shares the pk.
 
 ### 4. Official ratings: cocodb → Baxter
 
@@ -545,19 +559,31 @@ roster token, an unset token disables its endpoint rather than opening it.
 Each phase delivers something on its own, and the first one gets official
 ratings into Baxter without changing the push at all.
 
-### Phase 1 — the link and the ratings feed (read-only)
+### Phase 1 — the link and the ratings feed (read-only) — **DONE 2026-11-28**
 
-- *ratings:* `Source` column (dataclass field, `ratings.Tournament`, reader +
-  validator, mirrored by `build_db`), backfilled by hand for existing Baxter
-  tournaments; `GET /api/ratings/` with whitelist + key-set test; ETag on both
-  feeds.
-- *Baxter:* `OfficialResult` + `official_ratings_at`; sync fetches and diffs
-  the feed; the division ratings page shows official numbers; public API
-  serves them.
-- *Verify:* against live cocodb over real HTTP, as the roster pull was. NACC
-  2026 divisions show official ratings matching cocodb's tournament pages, a
-  re-sync is a 304, and a rebuilt cocodb with identical results leaves Baxter's
-  mirror untouched.
+- *ratings* (`07b3c42`, committed, **not yet pushed**: a push to `main`
+  deploys): `data/sources.csv` + validator + `ratings.Tournament.source` (§3);
+  `GET /api/ratings/` (`ratings/feed.py`, field whitelist pinned by a test);
+  an ETag on both feeds, computed without `generated_at`
+  (`ratings/documents.py`).
+- *Baxter:* `OfficialRatings` / `OfficialResult` mirror, written only by
+  `official_ratings.apply_feed`; the roster sync fetches the feed second, with
+  `If-None-Match`, and records it on the same `RosterSync` row and admin-log
+  entry (`feed_*` fields). The cron moves to hourly. `RATINGS_API_URL` defaults
+  to the roster URL's sibling, so production needs no new config. The division
+  ratings page leads with the official numbers once they exist, with the
+  projection beside them. The public API side waits for `PLAN_PUBLIC_API.md`.
+- *Verified* over real HTTP against a local cocodb built from the real corpus
+  with a scratch `sources.csv`:
+  - The first pull mirrored NACC 2026 D1's 28 results, with values identical to
+    cocodb's feed.
+  - A link to a nonexistent division was reported, not applied.
+  - The second pull was a bodiless 304, logged "Official ratings: unchanged".
+  - A bad token was recorded on the sync row and flagged in the admin log, and
+    the mirror and the last good ETag were kept.
+  - The page renders logged out.
+- *Remaining:* push the ratings commit, then backfill `sources.csv` for the
+  Baxter tournaments already rated, using production pks.
 
 ### Phase 2 — performance rating
 
