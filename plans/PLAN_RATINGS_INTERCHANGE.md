@@ -421,8 +421,7 @@ source) and `build_db`, which copies it onto `ratings.Tournament.source`.
 cocodb writes a row on every submission. The Baxter tournaments already in the
 corpus (Seattle Oct 2026, NACC 2026, any others with number columns) get theirs
 added by hand once, reading each division's id off the foot of its Baxter
-page. **Not yet done**: it needs the public-id migration deployed to
-production Baxter first.
+page. **Done 2026-11-28** for all eleven (phase 1 below).
 
 Baxter refuses a link to a test division or a sandbox, which can never have
 been rated, and reports anything it cannot link (`official_ratings.link`).
@@ -586,11 +585,16 @@ ratings into Baxter without changing the push at all.
   - A bad token was recorded on the sync row and flagged in the admin log, and
     the mirror and the last good ETag were kept.
   - The page renders logged out.
-- *Pushed:* ratings `ad4cb9c` (deployed 2026-11-28). Then the switch to
-  public ids: ratings `92bef47` (local) and Baxter's public-id change.
-- *Remaining:* deploy Baxter and push `92bef47`, then backfill `sources.csv`
-  for the Baxter tournaments already rated, using the ids shown on their
-  division pages.
+- *Deployed 2026-11-28:* ratings `ad4cb9c` and `92bef47` (public-id sources),
+  Baxter `07d97f46` (the mirror plus public ids).
+- *Backfilled* (ratings `95f76f2`): `sources.csv` links all eleven tournaments
+  Baxter ran (the number-keyed results files): Vancouver Sept, PDX 20/32,
+  Charlottesville Autumn, both Seattle October one-days, the five NACC 2026
+  divisions, and Providence November. Ids were read off the public division
+  pages. Each pairing was checked by finding every game in the results file
+  (winner, loser, both scores) on the Baxter division's results page: 716
+  games, none unmatched. A negative control (Providence November against the
+  September and December divisions) matched none.
 
 ### Phase 2 — performance rating
 
