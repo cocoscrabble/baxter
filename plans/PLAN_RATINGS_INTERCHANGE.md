@@ -245,8 +245,11 @@ cuts don't race fresh submissions. Before the freeze, a fix re-rates every
 later tournament. Published ratings move, which is the normal consequence of a
 corpus fix, and Baxter's feed diff and `last_modified` pass it on to consumers.
 
-**Staff learn there is something to sign off** from a count on `/manage/`
-(cocodb has no outbound mail configured; see open questions).
+**Staff learn there is something to sign off** from the director, who tells
+them directly (settled 2026-11-28 for the first pass). Baxter's receipt says so:
+"Submitted. Let the CoCo ratings staff know it's waiting for sign-off." cocodb
+also shows a count of waiting submissions on `/manage/`, which costs nothing.
+Automatic notification is deferred.
 
 The commit is made by a **GitHub App** owned by the `cocoscrabble` org (§2a).
 Its credential lives **only in cocodb**. Baxter never writes to the ratings
@@ -635,10 +638,10 @@ ratings into Baxter without changing the push at all.
    results into the official record.
 4. **Ruleset bypass for admins** on the ratings repo's `main` (§2b): keep
    direct hand commits for admins, or require PRs from everyone?
-5. **How staff hear about a pending submission.** cocodb has no outbound mail
-   (`ratings/CLAUDE.md`), so v1 is a count on `/manage/`. Email when the
-   password-reset mail work lands? A message in a channel the staff already
-   watch?
+5. ~~**How staff hear about a pending submission**~~ — **deferred
+   2026-11-28:** the director tells the staff themselves for the first pass
+   (§2). Designing real notification comes later; cocodb has no outbound mail
+   yet (`ratings/CLAUDE.md`).
 6. **Non-Baxter tournaments** (the Google Form path) stay manual here. Should
    `coco.submission/1` later accept a name-keyed form, so every tournament
    goes through the same review? Out of scope for now.
