@@ -122,11 +122,12 @@ Current plans:
 - `PLAN_RATINGS_INTERCHANGE.md` — **program-level, both repos**: automate the
   push half of the Baxter ↔ cocodb interchange, which today is hand-uploaded
   CSVs and hand-written `tournaments.csv` rows. Baxter posts a structured
-  submission; cocodb validates and dry-run rates it on the spot, and a clean one
-  is committed as a single PR into the ratings repo that **merges itself** when
-  CI passes (files in git stay the source of truth, so mistakes are fixed or
-  reverted after the fact). Staff are asked only about ambiguous guest
-  identities, rating order, or frozen records. Back the other way, an hourly sync mirrors
+  submission and the director is done. cocodb validates and dry-run rates it,
+  and a staff member signs it off on one cocodb page (guest identities, rating
+  order, a live preview of the official numbers). After that everything is
+  automatic: a GitHub App commits one squash-merged PR into the ratings repo
+  that merges itself when CI passes, and nobody has to use GitHub (files in git
+  stay the source of truth). Back the other way, an hourly sync mirrors
   official per-tournament ratings and applies exact `T-` → number maps.
   Supersedes `PLAN_COCO_PROGRAM.md` decision 8. **Not started**; needs the
   ratings owner's sign-off.
