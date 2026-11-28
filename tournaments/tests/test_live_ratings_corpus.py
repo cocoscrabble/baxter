@@ -76,6 +76,10 @@ def _numeric_rounds(path):
     return True
 
 
+def _rounded(value):
+    return None if value is None else round(value)
+
+
 def _cases():
     if os.environ.get("COCO_RATINGS_CORPUS") != "all":
         return DEFAULT_CASES
@@ -150,6 +154,7 @@ class ProjectionMatchesEngineTests(TestCase):
         two sides would differ on games played while agreeing on every rating.
         Stripping them makes it an even comparison of the same games.
         """
+        from coco_ratings.core import RatingsCalculator as EngineRatingsCalculator
         from coco_ratings.rating import Tournament as EngineTournament
 
         t = EngineTournament(
@@ -159,6 +164,7 @@ class ProjectionMatchesEngineTests(TestCase):
             datetime.combine(when, datetime.min.time()),
         )
         t.calc_ratings()
+        calculator = EngineRatingsCalculator()
         return {
             p.name: (
                 round(p.init_rating),
@@ -169,6 +175,7 @@ class ProjectionMatchesEngineTests(TestCase):
                 p.spread,
                 len(p.games),
                 p.is_unrated,
+                _rounded(calculator.performance_rating(p, deviation_places=2)),
             )
             for section in t.sections
             for p in section.get_players()
@@ -245,6 +252,7 @@ class ProjectionMatchesEngineTests(TestCase):
                 p.spread,
                 p.games,
                 p.was_unrated,
+                p.performance,
             )
             for p in project_ratings(division).values()
         }

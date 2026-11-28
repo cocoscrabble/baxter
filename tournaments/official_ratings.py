@@ -57,6 +57,9 @@ RESULT_KEYS = (
     "losses",
     "spread",
 )
+# Keys a result row may carry, absent from feeds that predate them. Read as
+# None when missing, so an older feed still parses rather than failing the sync.
+OPTIONAL_RESULT_KEYS = ("performance",)
 
 
 class RatingsFeedError(Exception):
@@ -151,7 +154,11 @@ def _parse_tournament(entry) -> FeedTournament:
     try:
         filename = entry["filename"]
         results = tuple(
-            {key: row[key] for key in RESULT_KEYS} for row in entry["results"]
+            {
+                **{key: row[key] for key in RESULT_KEYS},
+                **{key: row.get(key) for key in OPTIONAL_RESULT_KEYS},
+            }
+            for row in entry["results"]
         )
         return FeedTournament(
             filename=filename,
@@ -221,7 +228,7 @@ def _held(official):
     if official is None or not official.is_rated:
         return None
     rows = tuple(
-        {key: getattr(r, key) for key in RESULT_KEYS}
+        {key: getattr(r, key) for key in RESULT_KEYS + OPTIONAL_RESULT_KEYS}
         for r in official.results.order_by("player_number")
     )
     return official.filename, official.results_sha256, rows

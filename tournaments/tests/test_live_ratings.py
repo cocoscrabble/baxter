@@ -107,6 +107,18 @@ class BasicProjectionTests(ProjectionTestCase):
         # Evenly matched, so the moves mirror each other.
         self.assertEqual(projections[ann.key].delta, -projections[bea.key].delta)
 
+    def test_performance_is_where_the_rating_moves_towards(self):
+        """Above the starting rating for the winner, below it for the loser:
+        the engine's performance rating, at the official precision."""
+        ann = self.enter(self.player("Ann", rating=1600))
+        bea = self.enter(self.player("Bea", rating=1600))
+        self.game(1, ann, bea, 450, 380)
+        projections = project_ratings(self.division)
+        self.assertGreater(projections[ann.key].performance, 1600)
+        self.assertLess(projections[bea.key].performance, 1600)
+        # Bea's rating plus the 70-point spread in rating points (beta = 5).
+        self.assertEqual(projections[ann.key].performance, 1600 + 5 * 70)
+
     def test_the_record_and_spread_come_back(self):
         ann = self.enter(self.player("Ann"))
         bea = self.enter(self.player("Bea"))

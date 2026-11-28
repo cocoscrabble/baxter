@@ -54,6 +54,7 @@ def result(number, name, old=1700, new=1720, **kw):
         "wins": 9.0,
         "losses": 5.0,
         "spread": 400,
+        "performance": new + 30,
     }
     row.update(kw)
     return row
@@ -96,6 +97,13 @@ class FeedFixture(TestCase):
 
 
 class ParseFeedTests(TestCase):
+    def test_a_feed_from_before_performance_still_parses(self):
+        row = result("0233", "Alec")
+        del row["performance"]
+        entry = {"filename": "t", "date": "2026-11-07", "results": [row]}
+        (parsed,) = parse_feed(json.dumps({"schema": SCHEMA, "tournaments": [entry]}))
+        self.assertIsNone(parsed.results[0]["performance"])
+
     def test_not_json(self):
         with self.assertRaisesRegex(RatingsFeedError, "not JSON"):
             parse_feed(b"<html>")
@@ -183,6 +191,7 @@ class ApplyFeedTests(FeedFixture):
             {r.player_number: r.new_rating for r in official.results.all()},
             {"0233": 1720, "0012": 1488},
         )
+        self.assertEqual(official.results.get(player_number="0233").performance, 1750)
 
     def test_an_unchanged_feed_touches_nothing(self):
         """``updated_at`` is the public API's last-modified: it must not move
@@ -212,6 +221,13 @@ class ApplyFeedTests(FeedFixture):
         self.assertGreater(official.updated_at, first)
         self.assertEqual(official.results.get(player_number="0233").new_rating, 1725)
         self.assertEqual(official.results.count(), 2)
+
+    def test_a_new_performance_is_a_change(self):
+        """The first sync after the feed gained performance rewrites the mirror."""
+        self.apply(feed_entry(self.division))
+        revised = feed_entry(self.division)
+        revised["results"][0]["performance"] += 5
+        self.assertEqual(self.apply(revised).changed, ["NACC / D1"])
 
     def test_a_new_results_file_is_a_change(self):
         self.apply(feed_entry(self.division))

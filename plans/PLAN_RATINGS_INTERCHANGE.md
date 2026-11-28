@@ -596,13 +596,31 @@ ratings into Baxter without changing the push at all.
   games, none unmatched. A negative control (Providence November against the
   September and December divisions) matched none.
 
-### Phase 2 — performance rating
+### Phase 2 — performance rating — **DONE 2026-11-28**
 
-- *ratings:* milestone cut, then the `core` function with its own tests,
-  `TournamentResult.performance`, and the feed field. The golden file must not
-  move.
-- *Baxter:* `uv lock --upgrade-package coco-ratings`; the projection and the
-  mirror both carry it; `test_live_ratings_corpus` extended to compare it.
+- *Milestone first* (ratings `4f86cb9`): cut with the deployed code, freezing
+  the eight tournaments rated since `charlottesville-2026` (140 in all). It was
+  additive: every previous history row survived with identical ratings, and
+  398 were only re-keyed from name to CoCo number.
+- *Engine* (ratings `d531ca9`): `RatingsCalculator.performance_rating`, with
+  the per-game ρ/ν terms extracted into one helper shared with the rating (a
+  pure move; golden byte-identical). It is computed in `RatingsDB.update` for
+  rated **and frozen** tournaments alike, since frozen ones are never re-rated.
+  It uses opponents' deviations at the **published two places**: otherwise a
+  frozen tournament, whose deviations come back rounded from `history.csv`,
+  reported a performance 1 off its as-rated value, and the milestone's
+  seeding-equivalence tests caught it. `TournamentResult.performance` and the
+  feed's `performance` field carry it.
+- *Re-cut* (ratings `172cf2d`) to record the new engine fingerprint. Only
+  `code_rev` and `engine_sha256` changed.
+- *Checked over the whole corpus:* every one of 1,685 results has a
+  performance, and no rating change disagrees in sign with (performance −
+  starting rating).
+- *Baxter:* `coco-ratings` relocked to `172cf2d`; `Projection.performance`
+  uses the same method at the same precision; `OfficialResult.performance`
+  (optional in the feed, so an older feed still parses); a Performance column
+  on the ratings page. `test_live_ratings_corpus` now compares performance
+  exactly as well.
 
 ### Phase 3 — submission with validation and dry run (no GitHub yet)
 

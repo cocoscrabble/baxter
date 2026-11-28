@@ -1696,6 +1696,9 @@ class OfficialResult(models.Model):
     wins = models.FloatField()
     losses = models.FloatField()
     spread = models.IntegerField()
+    # The official tournament performance rating; null when no game counted,
+    # or when mirrored from a feed that predates it.
+    performance = models.IntegerField(null=True, blank=True)
 
     class Meta:
         constraints = [

@@ -63,6 +63,12 @@ class Projection:
     # Such an entrant has ``delta == 0`` by construction; this is the flag that
     # says why, and the one a display should key off.
     was_unrated: bool
+    # The tournament performance rating so far: the starting rating at which
+    # these games would have left the player unchanged. The central engine's
+    # own definition (RatingsCalculator.performance_rating), at the precision
+    # the official record publishes, so it predicts the official number. None
+    # when no game counted yet (only byes or forfeits).
+    performance: int | None = None
 
     @property
     def delta(self) -> int:
@@ -105,7 +111,8 @@ def project_ratings(division, as_of=None) -> dict[str, Projection]:
         calculator.calc_new_rating_for_player(player)
 
     return {
-        entrant.key: _projection(entrant, players[entrant.key]) for entrant in entrants
+        entrant.key: _projection(entrant, players[entrant.key], calculator)
+        for entrant in entrants
     }
 
 
@@ -184,7 +191,10 @@ def _add_games(division, players) -> bool:
     return played
 
 
-def _projection(entrant, player):
+def _projection(entrant, player, calculator):
+    # Two places: the precision the official record stores deviations at, which
+    # is what the official run computes performance from (ratingsdb.update).
+    performance = calculator.performance_rating(player, deviation_places=2)
     return Projection(
         player_number=entrant.key,
         name=entrant.player.name,
@@ -198,4 +208,5 @@ def _projection(entrant, player):
         losses=player.losses,
         spread=player.spread,
         was_unrated=player.is_unrated,
+        performance=None if performance is None else round(performance),
     )
