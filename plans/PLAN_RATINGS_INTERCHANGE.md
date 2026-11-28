@@ -152,9 +152,9 @@ tournament:
   `tournaments.csv` rows, any `players.csv` lines, any milestone amendment. The
   ruleset's required CI check runs `coco-rate check` and the full build, so a
   bad file still cannot reach production. Merging deploys, as it does today.
-- The GitHub credential (a fine-grained token, or a GitHub App, scoped to
-  `cocoscrabble/ratings`: contents + pull requests) lives **only in cocodb**.
-  Baxter never writes to the ratings repo.
+- The commit is made by a **GitHub App** owned by the `cocoscrabble` org
+  (§2a). Its credential lives **only in cocodb**. Baxter never writes to the
+  ratings repo.
 - A submission is `rated` once the deployed ratings feed (§4) contains its
   filenames at the submitted results' sha256. cocodb notices that itself on its
   next request, so nothing has to be told about a deploy.
@@ -163,6 +163,103 @@ Merging stays a human click in v1. Once a few submissions have gone through
 clean, **auto-merge on green CI** for submissions with no new players and no
 amendments is a small, optional final step (phase 6). It's left out of v1
 because the review is where identity gets decided.
+
+### 2a. How cocodb writes to the repo: a GitHub App behind a host-neutral seam
+
+**Settled 2026-11-28: a GitHub App, not a personal access token.**
+
+Why not a fine-grained token:
+- It belongs to whoever created it. Their name is on every commit, and it
+  stops working if they leave the org.
+- Fine-grained tokens normally expire within a year, so a rotation would
+  silently break submissions.
+
+What the App gives instead:
+- It is a bot identity owned by the org (commits show as `coco-ratings[bot]`).
+- cocodb holds a private key that cannot be used against GitHub directly. Each
+  approval mints a token that lasts one hour and reaches only this repo.
+- PRs opened with an App token **trigger workflows**, unlike Actions' own
+  `GITHUB_TOKEN`. So the required `coco-rate check` + build still gates every
+  merge.
+
+**Setup (once, by an org owner):**
+
+1. Org settings → Developer settings → GitHub Apps → New. Name
+   `coco-ratings`. Webhook **inactive**: cocodb only calls GitHub, never
+   listens.
+2. Repository permissions: **Contents: read & write**, **Pull requests: read &
+   write**, Metadata: read (mandatory). Nothing else, and no org permissions.
+3. Install it on **only** `cocoscrabble/ratings`.
+4. Record the **App ID** and **installation ID**, and generate a **private key**
+   (PEM).
+5. Do **not** add the App to the `main` ruleset's bypass list. It must go
+   through required checks like anyone else.
+
+The three values go to cocodb only, through `../vps` `cocodb_extra_config`:
+`GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY` (the
+PEM, in the vault-encrypted `secrets.yml`). As with the API tokens, an unset
+value disables approval-to-PR, and approval falls back to the phase 3 download.
+It never fails open. Rotation: generate a new key in the App settings, update
+the vault, deploy, then delete the old key. Both keys are valid in between.
+
+**Per approval:**
+
+1. Sign a JWT (RS256; `iss` = App ID, `iat` backdated 60 s for clock skew, `exp`
+   ≤ 10 min) with the private key.
+2. `POST /app/installations/{installation_id}/access_tokens` → an installation
+   token, valid one hour. It is minted per approval and never stored.
+3. Build **one commit** with the Git Data API, so a submission is one reviewable
+   commit rather than a commit per file (the GitHub web-UI pattern the log shows
+   today):
+   - `GET /repos/{repo}/git/ref/heads/main` → base commit sha, and its tree;
+   - `POST /git/trees` with `base_tree` and every changed file inline (results,
+     ratings, `tournaments.csv`, `players.csv`, `manifest.json`);
+   - `POST /git/commits` (parent = base);
+   - `POST /git/refs` → `refs/heads/submission/<id>`;
+   - `POST /pulls` (title from the tournament, body = submission summary, link
+     back to `/manage/submissions/<id>/`).
+4. Store the PR url on the `Submission`.
+
+The read-modify-write of `tournaments.csv` and `players.csv` races against any
+other commit to `main` (a hand edit, a second approval). cocodb reads those
+files **from the base commit it just fetched**, not from its own image. If
+`main` moves before merge, the PR shows a conflict like any other, and a
+"rebuild PR" action on the submission regenerates it on the new head.
+Approvals are serialized on cocodb (a row lock on a single sync row), so two
+approvals never race each other.
+
+**The seam.** Only this step knows about GitHub. Baxter talks to cocodb alone;
+cocodb learns that a submission is `rated` from its own deployed feed (§2),
+never by asking GitHub whether the PR merged; and files in git are the truth
+wherever git lives. So the GitHub code sits behind one interface in cocodb:
+
+```python
+class RepoWriter(Protocol):
+    def propose_change(self, branch: str, files: dict[str, bytes],
+                       title: str, body: str) -> str:   # -> review URL
+        ...
+    def read_file(self, path: str, ref: str = "main") -> bytes: ...
+```
+
+Implementations:
+- `GitHubAppWriter`, the only one built now. About 100–150 lines, tested
+  against faked HTTP. The JWT needs PyJWT with `cryptography`, added to the
+  `web` extra so `coco_ratings` itself stays dependency-free.
+- `DownloadWriter`: the phase 3 fallback, which returns a link to the generated
+  files.
+
+Leaving GitHub would cost the interchange **one new adapter**, about a day's
+work:
+- **Forgejo/Gitea** (e.g. Codeberg): its API is close to GitHub's.
+- **GitLab:** a project access token plus the merge-requests API.
+
+The real cost of a move would be elsewhere and exists regardless of this plan:
+- both repos' CI workflows (Forgejo Actions is largely GitHub-compatible;
+  GitLab CI would be a rewrite);
+- the `dokku/github-action` deploys, Baxter's `main:deploy` ruleset and
+  production environment;
+- the `coco-ratings` git dependency URL in Baxter's `pyproject.toml`;
+- issue/PR history (Forgejo's migrator imports it).
 
 ### 3. The link: which cocodb tournament is which Baxter division
 
@@ -270,7 +367,7 @@ is stored `queued` on Baxter's `RatingSubmission` and sent on the next tick.
 |---|---|---|
 | `GET /api/roster/`, `GET /api/ratings/`, `GET /api/submissions/<id>/` | `ROSTER_API_TOKEN` (existing, read) | both apps |
 | `POST /api/submissions/` | `SUBMISSION_API_TOKEN` (new, write) | both apps |
-| GitHub contents + PR | fine-grained token / App | cocodb only |
+| GitHub contents + PR | `coco-ratings` GitHub App (§2a): App ID, installation ID, private key | cocodb only |
 
 These are all in the vault-encrypted `../vps` `secrets.yml`, set with
 `--no-restart` as today, so a rotation lands on the next deploy. As with the
@@ -344,13 +441,19 @@ ratings into Baxter without changing the push at all.
 
 ### Phase 4 — review and the pull request
 
+- *org owner:* create and install the `coco-ratings` App (§2a setup); the
+  three values go in the `../vps` vault for cocodb.
 - *ratings:* guest resolution and number reservation in the review page,
-  filename/Order suggestion, the GitHub commit + PR, `rated` detection from the
-  feed.
+  filename/Order suggestion, `RepoWriter` + `GitHubAppWriter` (one commit via
+  the Git Data API, then the PR), "rebuild PR" for a moved `main`, `rated`
+  detection from the feed. With the App unconfigured, approval falls back to
+  `DownloadWriter`.
 - *Baxter:* apply id maps automatically (`player_number_changed` /
   `player_merged`).
-- *Verify:* end to end against a fork or a scratch branch of the ratings repo
-  before the real one: a tournament with one new guest goes from submit to
+- *Verify:* end to end against a scratch repo first, with a second
+  installation of the same App on a throwaway repo, so production config only
+  swaps the installation ID. Check that the PR triggers CI and that the App
+  cannot merge past a failing check. Then: a tournament with one new guest goes from submit to
   rated, the guest becomes `0266` in Baxter with no confirmation, and a replay
   of the Baxter log still verifies.
 
@@ -381,8 +484,8 @@ ratings into Baxter without changing the push at all.
 
 1. **Ratings owner sign-off** on: a submission queue writing PRs into their
    repo; the `Source` column; the performance-rating definition.
-2. **GitHub App or fine-grained token** for cocodb's commits. A token is simpler
-   but tied to a person's account; an App survives people leaving.
+2. ~~**GitHub App or fine-grained token**~~ — **settled 2026-11-28: a GitHub
+   App** owned by `cocoscrabble`, behind the `RepoWriter` seam (§2a).
 3. **Who reviews in cocodb:** any staff account, or a narrower role? Approving
    assigns player numbers.
 4. **Non-Baxter tournaments** (the Google Form path) stay manual here. Should
