@@ -1,6 +1,8 @@
 # Ratings interchange: Baxter ↔ cocodb, automated both ways
 
-**Program-level, both repos.** Replaces the push half of
+**Program-level, both repos, one integrated design.** Both are owned by the
+same person, so this document is the plan for both sides: no separate
+ratings-side plan, and no cross-repo sign-off step. Replaces the push half of
 `PLAN_COCO_PROGRAM.md` (decision 8, "Push = native artifacts as a download; a
 human commits them") and changes how `T-` numbers are resolved (decision 3).
 Everything else in that plan — the governing principles, the roster contract,
@@ -267,11 +269,11 @@ soon as it is enabled. So, before phase 4:
   force-pushes and deletion. No required reviews: the sign-off already happened
   in cocodb, a GitHub review would duplicate it and put staff in GitHub, and
   the App cannot approve its own PRs anyway.
-- **Bypass list: repo admins (people), not the App.** Admins can still commit
-  straight to `main` for hand fixes and the Google Form path, as they do
-  today. If that bypass is not wanted, the GitHub web editor offers "create a
-  branch and open a PR" on a protected branch, which is little extra friction.
-  *(Owner's call.)*
+- **Bypass list: repo admins (people), not the App.** *Settled 2026-11-28.*
+  Admins keep committing straight to `main`, which is what lets the GitHub web
+  editor keep working for hand fixes and the Google Form path. The App goes
+  through the required check; a hand commit that lands while a submission PR is
+  open is absorbed by cocodb's rebuild (§2).
 - **Repo settings:** `allow_auto_merge` on, `delete_branch_on_merge` on, squash
   merge allowed.
 
@@ -472,8 +474,10 @@ mean `Σ(ν/ρ) / Σ(1/ρ)`, the rating at which this tournament alone would lea
 the player unchanged. It's a new value, so no published rating moves, but it
 *is* a change to engine code: cut a milestone first
 (`ratings/CLAUDE.md`, "Changing the rating code"). `TournamentResult` gains
-`performance`. **The definition needs the ratings owner's sign-off before it is
-built.**
+`performance`. **Adopted as the definition** (2026-11-28). Phase 2 checks it
+over the corpus (for example, that a player who gained rating has
+performance above their old rating) before it is published, and it can be
+revisited then.
 
 ### 7. One sync run on Baxter
 
@@ -573,8 +577,8 @@ ratings into Baxter without changing the push at all.
 
 ### Phase 4 — automatic commit and merge
 
-- *ratings repo admin, first:* the §2b ruleset (`test` required, admins
-  bypass or not, per the owner) and repo settings (`allow_auto_merge`,
+- *ratings repo, first:* the §2b ruleset (`test` required, admins in the
+  bypass list, the App not) and repo settings (`allow_auto_merge`,
   `delete_branch_on_merge`). This is worth doing even before the rest.
 - *org owner:* create and install the `coco-ratings` App (§2a setup); the
   three values go in the `../vps` vault for cocodb.
@@ -623,21 +627,22 @@ ratings into Baxter without changing the push at all.
   protecting survives. The same plan's phase 4 ("number assignment stays a
   human decision", "deliberately not an API") **holds**: staff still decide
   every new number, now on the sign-off page instead of by editing
-  `players.csv`.
-  That repo needs its own phase plan for §1–§4. **Not yet written there.**
+  `players.csv`. That plan and the ratings `plans/README.md` get a pointer
+  here when the work starts. This document is the plan for both repos.
 - `PLAN_PUBLIC_API.md` takes its ratings and players from this plan.
 
 ## Open questions
 
-1. **Ratings owner sign-off** on: a submission queue writing PRs into their
-   repo; the `Source` column; the performance-rating definition.
+1. ~~**Ratings-side sign-off**~~: **not needed** (2026-11-28). One owner for
+   both repos, so the submission queue, the `Source` column and the
+   performance definition (§6) are adopted as designed and iterated on here.
 2. ~~**GitHub App or fine-grained token**~~ — **settled 2026-11-28: a GitHub
    App** owned by `cocoscrabble`, behind the `RepoWriter` seam (§2a).
-3. **Who signs off in cocodb:** any staff account (`is_staff`, the current
-   proposal), or a narrower role? Signing off decides identities and puts
-   results into the official record.
-4. **Ruleset bypass for admins** on the ratings repo's `main` (§2b): keep
-   direct hand commits for admins, or require PRs from everyone?
+3. ~~**Who signs off in cocodb**~~ — **settled 2026-11-28:** any staff
+   account (`is_staff`), on the existing `/manage` gate.
+4. ~~**Ruleset bypass for admins**~~ — **settled 2026-11-28:** admins keep
+   committing directly to `main`, so the GitHub web editor keeps working
+   (§2b).
 5. ~~**How staff hear about a pending submission**~~ — **deferred
    2026-11-28:** the director tells the staff themselves for the first pass
    (§2). Designing real notification comes later; cocodb has no outbound mail

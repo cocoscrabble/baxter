@@ -307,8 +307,9 @@ fake flag cleared; compare one division to its standings page.
 
 ## Open questions
 
-1. **Performance rating definition.** Is it the weighted mean of per-game
-   performances (interchange plan §6)? Needs the ratings owner.
+1. ~~**Performance rating definition**~~: **adopted** as the weighted mean of
+   per-game performances (interchange plan §6), checked over the corpus in its
+   phase 2.
 2. **In-progress tournaments**: publish them live (current proposal), or only
    once finished?
 3. **Fake tournaments**: excluded entirely (proposal), or flagged?

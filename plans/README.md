@@ -129,5 +129,5 @@ Current plans:
   that merges itself when CI passes, and nobody has to use GitHub (files in git
   stay the source of truth). Back the other way, an hourly sync mirrors
   official per-tournament ratings and applies exact `T-` → number maps.
-  Supersedes `PLAN_COCO_PROGRAM.md` decision 8. **Not started**; needs the
-  ratings owner's sign-off.
+  Supersedes `PLAN_COCO_PROGRAM.md` decision 8. One integrated plan for both
+  repos. **Not started.**
