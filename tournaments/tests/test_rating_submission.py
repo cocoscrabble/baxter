@@ -99,9 +99,27 @@ class DocumentTests(SubmissionFixture):
     def test_it_carries_no_database_keys(self):
         """Public ids and player numbers only: nothing outside holds a pk."""
         doc, _ = build_document(self.tournament, self.owner)
-        text = repr(doc)
-        self.assertNotIn(f"'id': {self.tournament.pk}", text)
-        self.assertNotIn("pk", text)
+
+        # Walk the document's structure rather than searching its text: a
+        # random public id can contain "pk" (t_c5zapkdg did, failing CI).
+        def walk(node):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    yield key, value
+                    yield from walk(value)
+            elif isinstance(node, list):
+                for item in node:
+                    yield from walk(item)
+
+        pairs = list(walk(doc))
+        self.assertFalse({"pk", "id"} & {k for k, _ in pairs})
+        ids = {self.tournament.pk, self.division.pk}
+        # Ints are only scores, ratings and round numbers; none sits under a
+        # key that names the tournament or a division.
+        for key, value in pairs:
+            if key in ("tournament", "division") and not isinstance(value, dict):
+                self.assertIsInstance(value, str)  # a public id, never a pk
+                self.assertNotIn(str(value), {str(i) for i in ids})
 
     def test_a_change_after_submitting_is_noticed(self):
         _, digests = build_document(self.tournament)
