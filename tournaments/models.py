@@ -1666,6 +1666,9 @@ class RatingSubmission(models.Model):
     RATED = "rated"
     WITHDRAWN = "withdrawn"
     SUPERSEDED = "superseded"
+    # Approved, but its commit did not go through cleanly (a failing check):
+    # cocodb staff are on it, and the director has nothing to do.
+    NEEDS_ATTENTION = "needs_attention"
     STATUSES = [
         (QUEUED, "Waiting to send"),
         (AWAITING_SIGNOFF, "Awaiting sign-off"),
@@ -1674,6 +1677,7 @@ class RatingSubmission(models.Model):
         (RATED, "Rated"),
         (WITHDRAWN, "Withdrawn"),
         (SUPERSEDED, "Replaced by a resubmission"),
+        (NEEDS_ATTENTION, "Approved; being finished by the ratings staff"),
     ]
     # Final on cocodb's side: no more polling.
     FINAL = {REJECTED, RATED, WITHDRAWN, SUPERSEDED}

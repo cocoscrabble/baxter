@@ -70,8 +70,10 @@
         <p class="note">Not sent yet{% if s.error %}: {{ s.error }}{% endif %} Baxter retries every hour.</p>
         {% elif s.status == "awaiting_signoff" %}
         <p class="note">With the CoCo ratings staff. Let them know it is waiting.</p>
-        {% elif s.status == "approved" %}
+        {% elif s.status == "approved" or s.status == "needs_attention" %}
         <p class="note">Signed off; the official ratings appear here once they are published.</p>
+        {% elif s.status == "withdrawn" %}
+        <p class="note">Withdrawn by the ratings staff; it is not in the official ratings.</p>
         {% elif s.status == "rejected" %}
         <p class="error">Returned: {{ s.reject_reason }}</p>
         {% endif %}
