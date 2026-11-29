@@ -133,10 +133,19 @@ class AssignTablesTests(SimpleTestCase):
         with self.assertRaisesRegex(ValueError, "no table 99 \\(tables: 1, 2\\)"):
             assign_tables(["a", "b"], {"a": "99"}, m)
 
-    def test_fixed_to_board_beyond_this_round_raises(self):
+    def test_fixed_to_board_beyond_this_round(self):
+        # Two games, three tables: a pin to table 3 is honoured, and the free
+        # game still takes the top board, leaving board 2 empty.
         m = labelled([(1, 1, "1"), (2, 2, "2"), (3, 3, "3")])
-        with self.assertRaisesRegex(ValueError, "only needs 2 boards"):
-            assign_tables(["a", "b"], {"a": "3"}, m)
+        result = assign_tables(["a", "b"], {"b": "3"}, m)
+        self.assertEqual(result, {"a": (1, "1"), "b": (3, "3")})
+
+    def test_fixed_beyond_round_on_double_table(self):
+        # Shared tables at the bottom of the map: a pin to table 3 takes the
+        # first of its two boards, past the round's game count.
+        m = labelled([(1, 1, "1"), (2, 2, "2"), (3, 3, "3"), (4, 3, "3")])
+        result = assign_tables(["a", "b"], {"a": "3"}, m)
+        self.assertEqual(result, {"a": (3, "3"), "b": (1, "1")})
 
     def test_two_games_pinned_to_one_board_raises(self):
         m = labelled([(1, 1, "1"), (2, 2, "2")])

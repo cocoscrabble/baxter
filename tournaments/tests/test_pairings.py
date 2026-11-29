@@ -582,6 +582,19 @@ class FixedTableIntegrationTests(PairingDBTestBase):
             "map on the Board Tables tab.",
         )
 
+    def test_fixed_table_past_the_rounds_boards_is_honoured(self):
+        # Two games, three tables (a withdrawal shrank the round): Bob's pin to
+        # table 3 still holds, and the free game keeps the top board.
+        settings = self._koth_config(1)
+        settings.board_table_map = [
+            {"board": b, "table": b, "label": str(b)} for b in (1, 2, 3)
+        ]
+        settings.save()
+        self._add_fixed_table(-1, 1, 3)  # Bob → table 3 (all rounds)
+        pairings = self._regenerate()
+        self.assertEqual(self._table_for(pairings, "Alice", "Bob"), 3)
+        self.assertEqual(self._table_for(pairings, "Carol", "Dave"), 1)
+
     def test_fixed_table_missing_from_board_map_shows_banner_not_500(self):
         self._koth_config(1)
         self._add_fixed_table(-1, 1, 11)

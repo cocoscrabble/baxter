@@ -11,7 +11,9 @@ ordinary one). Labels are unique across the map by construction.
 
 Fixed table assignments override the natural board ordering: a pairing with a
 fixed table (referenced by label) claims a board at that table first, and the
-remaining pairings fill the unused boards in order.
+remaining pairings fill the unused boards in order. A pinned game may claim any
+board in the map, even one past the round's game count: a table that exists is
+always honoured, and the unpinned games still take the top boards.
 """
 
 
@@ -55,8 +57,8 @@ def assign_tables(
     board_table_map: {board_number: {"table": int, "label": str}}. If empty,
                      an identity mapping (board i -> table i, label str(i)) is
                      used.
-    n_games: optional; defaults to len(pairing_ids). The first n_games boards
-             from the map are used.
+    n_games: optional; defaults to len(pairing_ids). The map must cover at
+             least this many boards.
 
     describe: optional; names a pairing in error messages (e.g. "A vs B").
 
@@ -75,7 +77,7 @@ def assign_tables(
             "need tables. Add boards on the Board Tables tab."
         )
 
-    sorted_boards = sorted(board_table_map.keys())[:n]
+    sorted_boards = sorted(board_table_map.keys())
     slots = [
         (board_table_map[b]["table"], board_table_map[b]["label"])
         for b in sorted_boards
@@ -94,9 +96,7 @@ def assign_tables(
                 result[pid] = (order, label)
                 break
         else:
-            raise ValueError(
-                _fixed_table_error(describe(pid), target, slots, board_table_map)
-            )
+            raise ValueError(_fixed_table_error(describe(pid), target, slots))
 
     # Pass 2: free pairings fill remaining boards in board order.
     remaining = [i for i, u in enumerate(used) if not u]
@@ -114,7 +114,7 @@ def assign_tables(
     return result
 
 
-def _fixed_table_error(game, target, slots, board_table_map):
+def _fixed_table_error(game, target, slots):
     """Why a game pinned to table ``target`` found no free board."""
     fix = "Change the fixed table, or the board map on the Board Tables tab."
     if any(label == target for _, label in slots):
@@ -122,13 +122,8 @@ def _fixed_table_error(game, target, slots, board_table_map):
             f"{game} is pinned to table {target}, but its boards are already "
             f"taken by other pinned games. {fix}"
         )
-    in_use = _label_list(label for _, label in slots)
-    if any(b["label"] == target for b in board_table_map.values()):
-        return (
-            f"{game} is pinned to table {target}, but this round only needs "
-            f"{len(slots)} boards, at tables {in_use}. {fix}"
-        )
+    tables = _label_list(label for _, label in slots)
     return (
         f"{game} is pinned to table {target}, but the board map has no table "
-        f"{target} (tables: {in_use}). {fix}"
+        f"{target} (tables: {tables}). {fix}"
     )
