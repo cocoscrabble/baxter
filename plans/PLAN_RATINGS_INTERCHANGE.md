@@ -622,20 +622,56 @@ ratings into Baxter without changing the push at all.
   on the ratings page. `test_live_ratings_corpus` now compares performance
   exactly as well.
 
-### Phase 3 — submission with validation and dry run (no GitHub yet)
+### Phase 3 — submission, dry run and sign-off (no GitHub yet) — **BUILT 2026-11-28, not yet deployed**
 
-- *ratings:* `Submission` model, `POST /api/submissions/`, status endpoint,
-  the renderers (JSON → native files), validation + dry run in a scratch
-  corpus, and the **sign-off page** (§2): event summary, guest resolution with
-  ranked candidates and number reservation, order, filename, the live preview,
-  Approve/Reject. In this phase, Approve hands staff the generated files to
-  commit (`DownloadWriter`).
-- *Baxter:* `coco.submission/1` builder, `RatingSubmission`, the submit button
-  and status, retry from the sync.
-- This alone removes steps 1–5 of today's process: no hand-assembled files, no
-  hand-written `tournaments.csv` or `players.csv` rows, every error caught
-  before anything is committed. The only manual step left is committing the
-  files, which phase 4 removes.
+- *cocodb, 3a* (ratings `069fa9f`): a new `submissions` app, kept apart from
+  the rebuildable `ratings` projection because sign-offs are hand-decided data.
+  - `POST /api/submissions/` on `SUBMISSION_API_TOKEN` takes a
+    `coco.submission/1` document. It is parsed strictly (`document.py`; a
+    malformed one is a 400).
+  - It is rendered into the native files (`render.py`, using cocodb's own
+    spelling of every numbered player's name), laid over a scratch copy of the
+    corpus, and checked and rated there by a subprocess
+    (`dryrun_worker.py`), so the deployed corpus is never touched.
+  - Same document again → same submission; a resubmission replaces one still
+    waiting.
+  - `GET /api/submissions/<id>/` (read token) reports status, the director's
+    problems and the id map.
+- *cocodb, 3b* (ratings `937028c`): `/manage/submissions/` and the sign-off
+  page.
+  - Guests are offered existing players with similar names (≥ 0.6
+    similarity). Nothing is preselected when a candidate exists; "new player"
+    is preselected when none does. A guest mapped onto someone already
+    entered in that division is refused.
+  - Filenames, order (asked only when other tournaments share the date), and
+    a preview recomputed with the choices.
+  - Approve reserves numbers under a lock on every open submission and
+    re-runs with them. Return needs a reason.
+  - Approved submissions offer a zip laid out like the repo. A submission
+    becomes "rated" when the deployed build carries its filenames linked to
+    its divisions.
+- *Baxter, 3c:*
+  - `RatingSubmission` and `rating_submission.py`: eligibility (refused for
+    sandboxes and unfinished rounds; fewer rounds than scheduled is only a
+    warning), the document, send/poll, and `apply_id_map`. That renumbers
+    through `roster_import.renumber_player`, now shared with confirmed roster
+    resolutions, or merges into an existing player.
+  - The Rating panel and Submit button on the tournament page.
+  - The hourly sync sends queued submissions, polls open ones and applies new
+    id maps.
+  - Not an event, and exempt in `test_event_completeness` for that reason.
+- *Verified* end to end over real HTTP, scratch databases on both sides:
+  1. Baxter pulled a local cocodb's roster.
+  2. A tournament of real players plus one guest was submitted (201, dry run
+     clean).
+  3. Staff approved it in cocodb's UI in the browser.
+  4. Baxter's next sync polled it, saw `{"T-1": "0266"}`, and renumbered the
+     guest with a logged `player_number_changed`.
+- *To deploy:* `SUBMISSION_API_TOKEN` must be set for both apps (one value,
+  in the `../vps` vault, like `ROSTER_API_TOKEN`), then push ratings and
+  deploy Baxter. Until the token is set, cocodb's endpoint answers 401 and
+  Baxter keeps submissions queued with that error shown, so deploying
+  first is safe.
 
 ### Phase 4 — automatic commit and merge
 

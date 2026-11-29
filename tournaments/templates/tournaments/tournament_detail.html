@@ -56,5 +56,45 @@
             </dd>
         </dl>
     </aside>
+
+    {% if can_edit and not tournament.is_fake %}
+    <aside class="card rating-submission">
+        <h2>Rating</h2>
+        {% with s=rating_submission %}
+        {% if s %}
+        <p>
+            <strong>{{ s.get_status_display }}</strong>
+            <span class="note">· submitted {{ s.created_at|date:"Y-m-d H:i" }}{% if s.submitted_by %} by {{ s.submitted_by.username }}{% endif %}</span>
+        </p>
+        {% if s.status == "queued" %}
+        <p class="note">Not sent yet{% if s.error %}: {{ s.error }}{% endif %} Baxter retries every hour.</p>
+        {% elif s.status == "awaiting_signoff" %}
+        <p class="note">With the CoCo ratings staff. Let them know it is waiting.</p>
+        {% elif s.status == "approved" %}
+        <p class="note">Signed off; the official ratings appear here once they are published.</p>
+        {% elif s.status == "rejected" %}
+        <p class="error">Returned: {{ s.reject_reason }}</p>
+        {% endif %}
+        {% if s.problems %}
+        <p class="error">Problems with the games:</p>
+        <ul class="error">{% for p in s.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% if rating_submission_changed %}
+        <p class="note">Changed since it was submitted: {{ rating_submission_changed|join:", " }}.</p>
+        {% endif %}
+        {% endif %}
+        {% endwith %}
+
+        {% if can_submit_for_rating %}
+        <form method="post" action="{% url 'tournament_submit_rating' tournament.slug %}">
+            {% csrf_token %}
+            {% for w in submit_warnings %}<p class="note">{{ w }}</p>{% endfor %}
+            <button type="submit">{% if rating_submission %}Submit again{% else %}Submit for rating{% endif %}</button>
+        </form>
+        {% elif not rating_submission %}
+        {% for r in submit_refusals %}<p class="note">{{ r }}</p>{% endfor %}
+        {% endif %}
+    </aside>
+    {% endif %}
 </div>
 {% endblock %}

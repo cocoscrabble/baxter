@@ -88,6 +88,10 @@ EXEMPT = {
     # Dev tool that builds a whole fake tournament directly; rebuilt on commands
     # in event-log Phase 5.
     "FakeTournamentCreateView",
+    # Submitting for rating is an outward act, recorded in the admin log and on
+    # a RatingSubmission row. Never an event: a replayed log must not submit.
+    # The renumbering its id map later causes does go through commands.
+    "TournamentSubmitRatingView",
 }
 
 

@@ -91,10 +91,17 @@ def _run_sync(source, raw):
 
 
 def _sync_feed(record, fetching):
-    if fetching and feed_configured():
+    """The official-ratings feed, then submissions: the two other things the
+    central database has to tell us, both only when we are online."""
+    if not fetching:
+        return
+    if feed_configured():
         sync_feed(record)
         if record.feed_error:
             logger.warning("Ratings feed failed: %s", record.feed_error)
+    from .rating_submission import sync_submissions
+
+    sync_submissions(record)
 
 
 def pending_resolutions(record=None):

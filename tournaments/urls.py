@@ -71,6 +71,7 @@ from .views import (
     TournamentDetailView,
     TournamentEventLogExportView,
     TournamentListView,
+    TournamentSubmitRatingView,
     TournamentUpdateView,
     PlayerMergeView,
     UserListView,
@@ -126,6 +127,11 @@ urlpatterns = [
         "<slug:tournament_slug>/edit/",
         TournamentUpdateView.as_view(),
         name="tournament_edit",
+    ),
+    path(
+        "<slug:tournament_slug>/submit-rating/",
+        TournamentSubmitRatingView.as_view(),
+        name="tournament_submit_rating",
     ),
     path(
         "<slug:tournament_slug>/delete/",

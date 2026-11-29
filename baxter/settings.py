@@ -48,6 +48,18 @@ PAIRING_ENGINE = env("PAIRING_ENGINE", default="rust")
 # is running.
 ROSTER_API_URL = env("ROSTER_API_URL", default="")
 ROSTER_API_TOKEN = env("ROSTER_API_TOKEN", default="")
+# Where a finished tournament is submitted for rating (POST), on its own write
+# token; status is polled on the roster's read token. Derived from
+# ROSTER_API_URL like the feed. plans/PLAN_RATINGS_INTERCHANGE.md §1.
+SUBMISSION_API_URL = env(
+    "SUBMISSION_API_URL",
+    default=(
+        ROSTER_API_URL.removesuffix("roster/") + "submissions/"
+        if ROSTER_API_URL.endswith("/roster/")
+        else ""
+    ),
+)
+SUBMISSION_API_TOKEN = env("SUBMISSION_API_TOKEN", default="")
 # The same database's official-ratings feed (coco.ratings/1), mirrored by the
 # same sync on the same token (tournaments/official_ratings.py). It lives beside
 # the roster endpoint, so by default it is derived from ROSTER_API_URL and a

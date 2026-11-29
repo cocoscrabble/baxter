@@ -1566,6 +1566,9 @@ class RosterSync(models.Model):
     feed_changed = models.JSONField(default=list, blank=True)
     # Feed entries naming a Baxter division that could not be linked, with why.
     feed_unlinked = models.JSONField(default=list, blank=True)
+    # One line per rating submission this run sent, updated or failed to reach
+    # (rating_submission.sync_submissions).
+    submission_notes = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -1615,7 +1618,10 @@ class RosterSync(models.Model):
         )
         if self.pending:
             line += f", {len(self.pending)} awaiting confirmation"
-        return line + repinned_clause(self.repinned) + "." + self.feed_summary()
+        line += repinned_clause(self.repinned) + "." + self.feed_summary()
+        if self.submission_notes:
+            line += " Submissions: " + "; ".join(self.submission_notes) + "."
+        return line
 
     def feed_summary(self):
         """`` Official ratings: …`` for the feed half of the run, or nothing."""
@@ -1633,6 +1639,81 @@ class RosterSync(models.Model):
                 f", {unlinked} feed entr{'ies' if unlinked != 1 else 'y'} not linked"
             )
         return line + "."
+
+
+class RatingSubmission(models.Model):
+    """A tournament submitted to the central database for rating.
+
+    The director presses Submit and is done (plans/PLAN_RATINGS_INTERCHANGE.md
+    §2); everything after that happens in cocodb, where staff sign it off. This
+    row is Baxter's record of the outward act and of what cocodb has said since:
+    the hourly sync polls it until it is final.
+
+    **Not tournament state**, like ``RosterSync``: it is in no event payload and
+    no digest, and replay never writes it, since replaying a log must never
+    submit anything. What it leads to in Baxter (guests renumbered by the id
+    map) does go through logged commands.
+    """
+
+    QUEUED = "queued"  # not yet accepted by cocodb (unreachable, say)
+    AWAITING_SIGNOFF = "awaiting_signoff"
+    REJECTED = "rejected"
+    APPROVED = "approved"
+    RATED = "rated"
+    WITHDRAWN = "withdrawn"
+    SUPERSEDED = "superseded"
+    STATUSES = [
+        (QUEUED, "Waiting to send"),
+        (AWAITING_SIGNOFF, "Awaiting sign-off"),
+        (REJECTED, "Returned"),
+        (APPROVED, "Approved"),
+        (RATED, "Rated"),
+        (WITHDRAWN, "Withdrawn"),
+        (SUPERSEDED, "Replaced by a resubmission"),
+    ]
+    # Final on cocodb's side: no more polling.
+    FINAL = {REJECTED, RATED, WITHDRAWN, SUPERSEDED}
+
+    tournament = models.ForeignKey(
+        Tournament, on_delete=models.CASCADE, related_name="rating_submissions"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    # The coco.submission/1 document sent, so a retry sends exactly the same
+    # bytes (cocodb treats an identical document as the same submission).
+    document = models.JSONField()
+    # Each division's digest at submission, by public id: how "changed since
+    # submitted" is noticed.
+    digests = models.JSONField(default=dict)
+    # cocodb's id for it, once accepted.
+    remote_id = models.IntegerField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUSES, default=QUEUED)
+    # Problems with the games, from cocodb's dry run: the director's to fix.
+    problems = models.JSONField(default=list, blank=True)
+    reject_reason = models.TextField(blank=True)
+    # {"T-7": "0266"} once approved; applied once (id_map_applied).
+    id_map = models.JSONField(default=dict, blank=True)
+    id_map_applied = models.BooleanField(default=False)
+    # The last transport error (cocodb unreachable, token refused). Cleared on
+    # the next successful contact.
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.tournament} ({self.get_status_display()})"
+
+    @property
+    def is_open(self):
+        return self.status not in self.FINAL
 
 
 class OfficialRatings(models.Model):
@@ -1771,6 +1852,7 @@ class AdminAction(models.Model):
     PASSWORD_SET = "password_set"
     DATABASE_EXPORT = "database_export"
     TOURNAMENT_DELETE = "tournament_delete"
+    RATING_SUBMISSION = "rating_submission"
     KINDS = [
         (ROSTER_PULL, "PlayerDB pull"),
         (ROSTER_RESOLUTION, "Guest number confirmed"),
@@ -1782,6 +1864,7 @@ class AdminAction(models.Model):
         (PASSWORD_SET, "Password set"),
         (DATABASE_EXPORT, "Database export"),
         (TOURNAMENT_DELETE, "Tournament deleted"),
+        (RATING_SUBMISSION, "Submitted for rating"),
     ]
 
     created_at = models.DateTimeField(auto_now_add=True)

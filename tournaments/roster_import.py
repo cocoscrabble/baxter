@@ -332,6 +332,44 @@ def fetch_roster(url=None, token=None) -> bytes:
 # ---------------------------------------------------------------------------
 
 
+def renumber_player(player, new_number, actor=None):
+    """Move ``player`` onto ``new_number``, logged in every tournament they played.
+
+    The rename goes through ``commands.change_player_number`` so it lands in the
+    event log: the log names this player by their old number in every event up
+    to now and their new one from here on, and without the event in between it
+    stops being a truthful account. It runs once, in the first tournament; the
+    rest get the same event recorded directly, because calling the command again
+    would find no player on the old number and refuse. A player with no
+    tournaments is renamed with no event: there is no log for it to belong to.
+
+    Shared by a confirmed roster resolution and by a submission's id map
+    (``rating_submission.apply_id_map``), which is the same act with the number
+    decided by cocodb staff instead of matched from a pull.
+    """
+    from tournaments.commands import change_player_number
+    from tournaments.events import EVENT_TYPES, command_context, record_event
+    from tournaments.models import Tournament
+
+    assert "player_number_changed" in EVENT_TYPES  # guards a rename of the type
+
+    payload = {"old": player.player_number, "new": new_number}
+    tournaments = list(
+        Tournament.objects.filter(divisions__entrants__player=player)
+        .distinct()
+        .order_by("pk")
+    )
+    if not tournaments:
+        player.player_number = new_number
+        player.is_provisional = False
+        player.save(update_fields=["player_number", "is_provisional"])
+        return
+    change_player_number(tournaments[0], actor, payload)
+    with command_context():
+        for tournament in tournaments[1:]:
+            record_event(tournament, "player_number_changed", payload, actor=actor)
+
+
 def resolve_number(pending, actor=None):
     """Apply one confirmed resolution: rename the guest, then pull their data.
 
@@ -348,12 +386,6 @@ def resolve_number(pending, actor=None):
     A player with no tournaments at all is renamed without any event. There is
     no log for it to belong to, and inventing one would be worse than the gap.
     """
-    from tournaments.commands import change_player_number
-    from tournaments.events import EVENT_TYPES, command_context, record_event
-    from tournaments.models import Tournament
-
-    assert "player_number_changed" in EVENT_TYPES  # guards a rename of the type
-
     player = Player.objects.filter(player_number=pending.local_number).first()
     if player is None:
         raise RosterParseError(
@@ -366,22 +398,7 @@ def resolve_number(pending, actor=None):
             f"in Baxter, so {pending.name} cannot be moved onto it."
         )
 
-    payload = {"old": pending.local_number, "new": pending.roster_number}
-    tournaments = list(
-        Tournament.objects.filter(divisions__entrants__player=player)
-        .distinct()
-        .order_by("pk")
-    )
-
-    if not tournaments:
-        player.player_number = pending.roster_number
-        player.is_provisional = False
-        player.save(update_fields=["player_number", "is_provisional"])
-    else:
-        change_player_number(tournaments[0], actor, payload)
-        with command_context():
-            for tournament in tournaments[1:]:
-                record_event(tournament, "player_number_changed", payload, actor=actor)
+    renumber_player(player, pending.roster_number, actor=actor)
 
     # Now that they are on the registry's number, take the registry's data.
     player.refresh_from_db()

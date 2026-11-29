@@ -1891,6 +1891,11 @@ dd {
     max-width: 62rem;
 }
 
+/* The tournament page's "Submit for rating" card: its heading opens the card. */
+.rating-submission h2 {
+    margin-top: 0;
+}
+
 /* A page's permanent public id (division pages): there to be copied, not read. */
 .page-id {
     margin-top: 2.5rem;

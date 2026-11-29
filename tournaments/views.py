@@ -556,9 +556,78 @@ class TournamentDetailView(TournamentURLMixin, DetailView):
         context["can_delete"] = self.object.can_delete(user)
         if can_edit:
             context.update(self.object.division_buckets())
+            context.update(_rating_submission_context(self.object))
         else:
             context["divisions"] = self.object.divisions.filter(is_test=False)
         return context
+
+
+def _rating_submission_context(tournament):
+    """The "Submit for rating" panel: what was sent, what cocodb said, and
+    whether it may be sent (again) now."""
+    from .rating_submission import changed_since_submitted, eligibility
+
+    latest = tournament.rating_submissions.first()
+    ok, reasons, warnings = eligibility(tournament)
+    changed = changed_since_submitted(latest) if latest else []
+    return {
+        "rating_submission": latest,
+        "rating_submission_changed": changed,
+        "can_submit_for_rating": ok
+        and (latest is None or changed or latest.status == latest.REJECTED),
+        "submit_refusals": reasons,
+        "submit_warnings": warnings,
+    }
+
+
+class TournamentSubmitRatingView(
+    TournamentURLMixin, LoginRequiredMixin, CanEditTournamentMixin, View
+):
+    """Submit the finished tournament to the CoCo ratings database.
+
+    The director's whole part (plans/PLAN_RATINGS_INTERCHANGE.md §2): build the
+    document, send it, show what cocodb's dry run said. Not a command and not
+    an event (replaying a log must never submit anything); recorded in the
+    admin log instead, like the other outward actions.
+    """
+
+    def post(self, request, *args, **kwargs):
+        from .rating_submission import submit
+
+        tournament = self.tournament
+        context = _rating_submission_context(tournament)
+        if not context["can_submit_for_rating"]:
+            for reason in context["submit_refusals"] or [
+                "It has already been submitted, and nothing has changed since."
+            ]:
+                messages.error(request, reason)
+            return redirect(tournament.get_absolute_url())
+
+        with logged(AdminAction.RATING_SUBMISSION, request.user) as entry:
+            submission = submit(tournament, request.user)
+            entry.summary = f"{tournament.name}: {submission.get_status_display()}"
+            if submission.error:
+                entry.fail(submission.error)
+
+        if submission.error:
+            messages.warning(
+                request,
+                f"Saved, but not sent yet: {submission.error} Baxter will keep "
+                f"trying every hour.",
+            )
+        elif submission.problems:
+            messages.error(
+                request,
+                "Submitted, but the ratings database found problems with the "
+                "games. Fix them and submit again.",
+            )
+        else:
+            messages.success(
+                request,
+                "Submitted for rating. Let the CoCo ratings staff know it is "
+                "waiting for sign-off.",
+            )
+        return redirect(tournament.get_absolute_url())
 
 
 class TournamentUpdateView(
