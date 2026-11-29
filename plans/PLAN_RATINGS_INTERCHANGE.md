@@ -525,7 +525,19 @@ mean `Σ(ν/ρ) / Σ(1/ρ)`, the rating at which this tournament alone would lea
 the player unchanged. It's a new value, so no published rating moves, but it
 *is* a change to engine code: cut a milestone first
 (`ratings/CLAUDE.md`, "Changing the rating code"). `TournamentResult` gains
-`performance`. **Adopted as the definition** (2026-11-28). Phase 2 checks it
+`performance`. **Adopted as the definition** (2026-11-28).
+
+*Compared with WGPO/NASPA* (2026-11-29). Their performance rating is "the
+rating you would have to have had going into the tourney to have your Expected
+Wins equal to your Actual Wins": the same fixed point (the rating at which the
+event changes nothing) in a win-based system. It is found by trial and error,
+and needs the 5% and 95% rules for all-loss and all-win events because a
+win-based answer runs off to infinity. Ours is spread-based, matching CoCo
+ratings, so it has a closed form and stays finite. What it lacked was a floor:
+across the 1,685 published results it ranged from −80 to 2551, with a
+one-game loss at 78. It is now **floored at 300**, the floor new ratings
+already had (`RATING_FLOOR`; ratings `eb91e9a`, milestone re-cut `76190f6`).
+No rating moves. Phase 2 checks it
 over the corpus (for example, that a player who gained rating has
 performance above their old rating) before it is published, and it can be
 revisited then.

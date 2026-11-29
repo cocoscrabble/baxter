@@ -325,7 +325,9 @@ NACC 2026 D1 shows official numbers equal to cocodb's tournament page.
 - Official ratings and player details: **served from Baxter**, mirrored from
   cocodb by the interchange, which is now in production (2026-11-29).
 - Performance rating: the engine's `performance_rating`, official and projected
-  alike (2026-11-28).
+  alike (2026-11-28). Spread-based, the same idea as WGPO's win-based one (the
+  rating at which the event changes nothing), and floored at 300 like ratings
+  (2026-11-29; `PLAN_RATINGS_INTERCHANGE.md` §6).
 
 ## Open questions
 
