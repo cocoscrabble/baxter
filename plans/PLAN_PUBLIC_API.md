@@ -73,7 +73,7 @@ visitor sees:
   test-tool ones and what-if imports. The public list page shows test
   tournaments in their own table; the API leaves them out entirely, since a
   consumer building a results archive must never ingest fabricated players.
-  (Proposed; see open questions.)
+  (Settled 2026-11-29.)
 - **Divisions:** exclude `is_test` and deleted (`Division.objects` already
   drops deleted).
 - **Rounds:** results only exist for published rounds; draft pairings are
@@ -331,7 +331,7 @@ NACC 2026 D1 shows official numbers equal to cocodb's tournament page.
 
 ## Open questions
 
-1. **In-progress tournaments:** publish them live as they are played
-   (proposed), or only once finished?
-2. **Test tournaments:** excluded entirely (proposed), or included and
-   flagged?
+None. Settled 2026-11-29: **in-progress tournaments are published live** as
+results are entered (their `status` says so, and their ratings are projected
+until cocodb rates them), and **test tournaments are left out entirely**
+(`is_fake`, which covers what-if imports too; plus `is_test` divisions).
