@@ -29,6 +29,7 @@ INDEX_ROW_KEYS = {
     "last_modified",
     "url",
     "html_url",
+    "ratings",
 }
 DOC_KEYS = {
     "schema",
@@ -42,10 +43,12 @@ DOC_KEYS = {
     "entrant_count",
     "division_count",
     "divisions",
+    "ratings",
 }
 DIVISION_KEYS = {
     "id",
     "name",
+    "ratings",
     "rounds_scheduled",
     "rounds_completed",
     "players",
@@ -66,6 +69,9 @@ PLAYER_KEYS = {
     "spread",
     "pre_rating",
     "rating_source",
+    "post_rating",
+    "performance_rating",
+    "was_unrated",
 }
 
 
@@ -310,3 +316,90 @@ class HttpTests(ApiFixture):
         self.assertLessEqual(
             len(large.captured_queries), len(small.captured_queries) + 5
         )
+
+
+class RatingsTests(ApiFixture):
+    """Official once cocodb has rated a division, projected until then."""
+
+    def official(self, **result):
+        from tournaments.models import OfficialRatings, OfficialResult
+
+        ratings = OfficialRatings.objects.create(
+            division=self.division,
+            filename="open-champs-d1",
+            results_sha256="a" * 64,
+            updated_at=timezone.now() + timedelta(minutes=5),
+        )
+        for e in self.division.entrants.select_related("player"):
+            OfficialResult.objects.create(
+                official=ratings,
+                player_number=e.key,
+                name=e.player.name,
+                old_rating=e.rating + 1,
+                new_rating=e.rating + 20,
+                old_deviation=80,
+                new_deviation=78,
+                games=3,
+                wins=2,
+                losses=1,
+                spread=100,
+                performance=e.rating + 60,
+            )
+        return ratings
+
+    def test_projected_until_rated(self):
+        from tournaments.live_ratings import project_ratings
+
+        doc = self.document()
+        self.assertEqual(doc["ratings"], "projected")
+        (division,) = doc["divisions"]
+        self.assertEqual(division["ratings"], {"status": "projected"})
+        projections = project_ratings(self.division)
+        for p in division["players"]:
+            self.assertEqual(set(p), PLAYER_KEYS)
+            projection = projections[p["player"]]
+            self.assertEqual(p["post_rating"], projection.new_rating)
+            self.assertEqual(p["performance_rating"], projection.performance)
+
+    def test_official_once_rated(self):
+        self.official()
+        doc = self.document()
+        self.assertEqual(doc["ratings"], "official")
+        (division,) = doc["divisions"]
+        self.assertEqual(division["ratings"]["status"], "official")
+        self.assertEqual(division["ratings"]["source"], "open-champs-d1")
+        self.assertTrue(
+            division["ratings"]["url"].endswith("/ratings/tournament/open-champs-d1/")
+        )
+        for p in division["players"]:
+            self.assertEqual(set(p), PLAYER_KEYS | {"official_pre_rating"})
+            self.assertEqual(p["official_pre_rating"], p["pre_rating"] + 1)
+            self.assertEqual(p["post_rating"], p["pre_rating"] + 20)
+            self.assertEqual(p["performance_rating"], p["pre_rating"] + 60)
+
+    def test_official_ratings_arriving_count_as_a_change(self):
+        cutoff = timezone.now()
+        self.assertEqual(
+            self.index(modified_since=cutoff.isoformat())["tournaments"], []
+        )
+        self.official()
+        (row,) = self.index(modified_since=cutoff.isoformat())["tournaments"]
+        self.assertEqual(row["ratings"], "official")
+
+    def test_withdrawn_goes_back_to_projected(self):
+        ratings = self.official()
+        ratings.results.all().delete()
+        ratings.filename = ""
+        ratings.save()
+        self.assertEqual(
+            self.document()["divisions"][0]["ratings"]["status"], "projected"
+        )
+
+    def test_partial(self):
+        self.official()
+        second = Division.objects.create(tournament=self.tournament, name="Second")
+        # A second public division with no official ratings yet.
+        from tournaments.models import Entrant
+
+        Entrant.enter(second, Player.objects.first(), 1)
+        self.assertEqual(self.document()["ratings"], "partial")

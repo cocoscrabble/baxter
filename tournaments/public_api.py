@@ -15,10 +15,12 @@ import hashlib
 import json
 from datetime import UTC
 
+from django.conf import settings
 from django.db.models import Max, Q
 from django.urls import reverse
 from django.utils import timezone
 
+from .live_ratings import project_ratings
 from .models import BYE_PLAYER_NUMBER, RoundPairings, Tournament
 from .pairing.base import PairingData, standings_after_round
 
@@ -26,6 +28,7 @@ SCHEMA_INDEX = "baxter.tournaments/1"
 SCHEMA_TOURNAMENT = "baxter.tournament/1"
 
 UPCOMING, IN_PROGRESS, FINISHED = "upcoming", "in_progress", "finished"
+OFFICIAL, PROJECTED, PARTIAL = "official", "projected", "partial"
 
 
 def _stamp(dt):
@@ -101,6 +104,21 @@ def tournament_status(tournament, divisions):
     return IN_PROGRESS
 
 
+def _official(division):
+    """The division's official ratings mirror, if cocodb has rated it."""
+    official = getattr(division, "official_ratings", None)
+    return official if official is not None and official.is_rated else None
+
+
+def ratings_summary(divisions):
+    """``official`` when every division is, ``partial`` when some are, else
+    ``projected``."""
+    rated = [_official(d) is not None for d in divisions]
+    if rated and all(rated):
+        return OFFICIAL
+    return PARTIAL if any(rated) else PROJECTED
+
+
 # ---------------------------------------------------------------------------
 # The index
 # ---------------------------------------------------------------------------
@@ -135,6 +153,7 @@ def tournament_index(
                 "location": t.location,
                 "start_date": t.start_date.isoformat(),
                 "status": tournament_status(t, divisions),
+                "ratings": ratings_summary(divisions),
                 "last_modified": _stamp(last_modified(t)),
                 "url": build_url(reverse("api_v1:tournament", args=[t.public_id])),
                 "html_url": build_url(t.get_absolute_url()),
@@ -204,6 +223,24 @@ def _division(division):
             ] += 1
 
     entrants = {e.key: e for e in division.entrants.select_related("player")}
+
+    # Official once cocodb has rated it (the mirror), projected until then.
+    # Pre-rating (the seed) is a fact either way; was_unrated comes from the
+    # projection in both modes, since the official record has no such flag.
+    projections = project_ratings(division)
+    official = _official(division)
+    official_rows = (
+        {r.player_number: r for r in official.results.all()} if official else {}
+    )
+    if official:
+        ratings_block = {
+            "status": OFFICIAL,
+            "source": official.filename,
+            "url": f"{settings.PLAYERDB_URL.rstrip('/')}/ratings/tournament/"
+            f"{official.filename}/",
+        }
+    else:
+        ratings_block = {"status": PROJECTED}
     standings = standings_after_round(
         PairingData.for_division(division), through, include_dropped=True
     )
@@ -230,17 +267,37 @@ def _division(division):
                 "spread": p.spread,
                 "pre_rating": e.rating if e else None,
                 "rating_source": e.rating_source if e else "",
+                **_player_ratings(
+                    projections.get(p.key), official_rows.get(p.key), official
+                ),
             }
         )
     finished = division.round_pairings_set.filter(status=RoundPairings.FINISHED)
     return {
         "id": division.public_id,
         "name": division.name,
+        "ratings": ratings_block,
         "rounds_scheduled": len(division.configured_round_numbers(default=[])),
         "rounds_completed": finished.count(),
         "players": players,
         "games": [_game(s) for s in slips],
     }
+
+
+def _player_ratings(projection, official_row, official):
+    if official:
+        row = {
+            "official_pre_rating": official_row.old_rating if official_row else None,
+            "post_rating": official_row.new_rating if official_row else None,
+            "performance_rating": official_row.performance if official_row else None,
+        }
+    else:
+        row = {
+            "post_rating": projection.new_rating if projection else None,
+            "performance_rating": projection.performance if projection else None,
+        }
+    row["was_unrated"] = bool(projection and projection.was_unrated)
+    return row
 
 
 def tournament_document(tournament):
@@ -256,6 +313,7 @@ def tournament_document(tournament):
         "location": tournament.location,
         "start_date": tournament.start_date.isoformat(),
         "status": tournament_status(tournament, divisions),
+        "ratings": ratings_summary(divisions),
         "last_modified": _stamp(last_modified(tournament)),
         "entrant_count": len(entrants),
         "division_count": len(built),

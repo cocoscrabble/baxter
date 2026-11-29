@@ -297,7 +297,13 @@ readable 400.
 *Verify:* fetch all three URLs on an isolated server with a realistic
 tournament, and compare one division against its standings page.
 
-### Phase 2 — ratings
+### Phase 2 — ratings — **BUILT 2026-11-29**
+
+Per-division `ratings` block (official with cocodb's filename and page, else
+projected), player `post_rating` / `performance_rating` / `was_unrated` (and
+`official_pre_rating` when official), and the tournament-level summary in both
+the index and the document. The link uses the existing `PLAYERDB_URL`. The
+production check against NACC 2026 D1 waits for the deploy.
 
 - Per-division `ratings` block (§6): official from `OfficialRatings` /
   `OfficialResult`, projected from `project_ratings`; `post_rating`,
