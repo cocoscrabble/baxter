@@ -8,6 +8,8 @@ from . import api_views
 app_name = "api_v1"
 
 urlpatterns = [
+    path("", api_views.docs, name="docs"),
     path("tournaments/", api_views.tournaments, name="tournaments"),
     path("tournaments/<str:public_id>/", api_views.tournament, name="tournament"),
+    path("players/", api_views.players, name="players"),
 ]

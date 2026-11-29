@@ -330,11 +330,19 @@ listing its fields one by one, which a test now pins.
   the create/update commands; fuzzer coverage.
 - Into the API document and into `coco.submission/1`.
 
-### Phase 4 — players
+### Phase 4 — players — **BUILT 2026-11-29**
+
+One rule added: guests appear only if they played in a public tournament, so
+a guest made up for a test or what-if tournament never reaches a public
+directory.
 
 - `players_document()` and `/api/v1/players/` from the roster mirror (§10).
 
-### Phase 5 — documentation
+### Phase 5 — documentation — **BUILT 2026-11-29**
+
+Served at the API's own root, `/api/v1/`, as a page in the site's style,
+rather than as `docs/api.md` in the repo, where the CoCo site's developer
+would never see it. Linked from the foot of the tournament list.
 
 - `docs/api.md`: endpoints, parameters, field meanings, official versus
   projected ratings, provisional ids and how they become permanent, and the

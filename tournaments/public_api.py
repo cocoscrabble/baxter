@@ -21,11 +21,12 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .live_ratings import project_ratings
-from .models import BYE_PLAYER_NUMBER, RoundPairings, Tournament
+from .models import BYE_PLAYER_NUMBER, Player, RoundPairings, Tournament
 from .pairing.base import PairingData, standings_after_round
 
 SCHEMA_INDEX = "baxter.tournaments/1"
 SCHEMA_TOURNAMENT = "baxter.tournament/1"
+SCHEMA_PLAYERS = "baxter.players/1"
 
 UPCOMING, IN_PROGRESS, FINISHED = "upcoming", "in_progress", "finished"
 OFFICIAL, PROJECTED, PARTIAL = "official", "projected", "partial"
@@ -326,6 +327,54 @@ def tournament_document(tournament):
         "entrant_count": len(entrants),
         "division_count": len(built),
         "divisions": built,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Players
+# ---------------------------------------------------------------------------
+
+
+def public_players():
+    """Every numbered player, and the guests who played in a public
+    tournament. Never the bye, and never a guest who exists only in a test or
+    what-if tournament: a public directory must not list made-up people."""
+    guests_in_public = Q(
+        entries__division__tournament__is_fake=False,
+        entries__division__is_test=False,
+        entries__division__is_deleted=False,
+    )
+    return (
+        Player.objects.filter(is_bye=False)
+        .filter(Q(is_provisional=False) | (Q(is_provisional=True) & guests_in_public))
+        .distinct()
+        .order_by("player_number")
+    )
+
+
+def players_document():
+    """``baxter.players/1``: the player directory, from the roster mirror.
+
+    ``rating`` is the official CoCo rating (null when the player has none: the
+    table stores 0 for that). City, state and country are not here: they live
+    only in the ratings database's private details.
+    """
+    return {
+        "schema": SCHEMA_PLAYERS,
+        "generated_at": _stamp(timezone.now()),
+        "players": [
+            {
+                "player_number": p.player_number,
+                "name": p.name,
+                "provisional": p.is_provisional,
+                "rating": p.rating or None,
+                "deviation": p.deviation,
+                "career_games": p.career_games,
+                "last_played": p.last_played.isoformat() if p.last_played else None,
+                "wespa_rating": p.wespa_rating,
+            }
+            for p in public_players()
+        ],
     }
 
 

@@ -423,3 +423,82 @@ class DirectorAndDatesTests(ApiFixture):
         self.assertEqual(doc["end_date"], self.tournament.end_date.isoformat())
         (row,) = self.index()["tournaments"]
         self.assertEqual(row["end_date"], self.tournament.end_date.isoformat())
+
+
+PLAYERS_ROW_KEYS = {
+    "player_number",
+    "name",
+    "provisional",
+    "rating",
+    "deviation",
+    "career_games",
+    "last_played",
+    "wespa_rating",
+}
+
+
+class PlayersTests(ApiFixture):
+    def players(self):
+        response = self.get(reverse("api_v1:players"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Access-Control-Allow-Origin"], "*")
+        return response.json()
+
+    def test_shape(self):
+        doc = self.players()
+        self.assertEqual(set(doc), {"schema", "generated_at", "players"})
+        self.assertEqual(doc["schema"], "baxter.players/1")
+        for row in doc["players"]:
+            self.assertEqual(set(row), PLAYERS_ROW_KEYS)
+        numbers = [r["player_number"] for r in doc["players"]]
+        self.assertEqual(numbers, sorted(numbers))
+
+    def test_the_bye_is_never_a_player(self):
+        from tournaments.models import BYE_PLAYER_NUMBER
+
+        Player.get_bye()
+        numbers = {r["player_number"] for r in self.players()["players"]}
+        self.assertNotIn(BYE_PLAYER_NUMBER, numbers)
+
+    def test_guests_only_if_they_played_somewhere_public(self):
+        from tournaments.models import Entrant
+
+        public_guest = Player.objects.create(
+            name="Desk Guest", player_number="T-1", rating=0, is_provisional=True
+        )
+        Entrant.enter(self.division, public_guest, 99)
+        test_guest = Player.objects.create(
+            name="Made Up", player_number="T-2", rating=0, is_provisional=True
+        )
+        Entrant.enter(self.hidden_division, test_guest, 1)
+        sandbox_guest = Player.objects.create(
+            name="Sandbox Guest", player_number="T-3", rating=0, is_provisional=True
+        )
+        Entrant.enter(self.fake.divisions.first(), sandbox_guest, 99)
+        rows = {r["player_number"]: r for r in self.players()["players"]}
+        self.assertTrue(rows["T-1"]["provisional"])
+        self.assertNotIn("T-2", rows)
+        self.assertNotIn("T-3", rows)
+
+    def test_no_coco_rating_is_null(self):
+        Player.objects.create(name="Unrated", player_number="0999", rating=0)
+        rows = {r["player_number"]: r for r in self.players()["players"]}
+        self.assertIsNone(rows["0999"]["rating"])
+        self.assertEqual(rows["0100"]["rating"], 1900)
+
+    def test_an_unchanged_list_is_a_304(self):
+        url = reverse("api_v1:players")
+        tag = self.get(url)["ETag"]
+        self.assertEqual(self.get(url, **{"If-None-Match": tag}).status_code, 304)
+
+
+class DocsTests(ApiFixture):
+    def test_the_api_documents_itself(self):
+        response = self.get(reverse("api_v1:docs"))
+        self.assertContains(response, "Baxter public API")
+        self.assertContains(response, reverse("api_v1:tournaments"))
+        self.assertContains(response, "modified_since")
+
+    def test_linked_from_the_tournament_list(self):
+        response = self.get(reverse("tournament_list"))
+        self.assertContains(response, reverse("api_v1:docs"))

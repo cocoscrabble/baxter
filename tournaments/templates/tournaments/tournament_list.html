@@ -50,4 +50,6 @@ either.
     {% include "tournaments/_tournament_table.html" with tournaments=whatif_tournaments date_label="Imported" show_location=False %}
 </section>
 {% endif %}
+<p class="site-api-link">These tournaments are also available as
+<a href="{% url 'api_v1:docs' %}">JSON</a>, for other sites to use.</p>
 {% endblock %}

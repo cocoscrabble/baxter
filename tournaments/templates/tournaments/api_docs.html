@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}API - Baxter{% endblock %}
+
+{% block page_class %}page--narrow{% endblock %}
+
+{% block content %}
+<article class="api-docs">
+<h1>Baxter public API</h1>
+
+<p class="note">Read-only JSON for everything a visitor can already see on this
+site: tournaments, their divisions, standings, every game, and ratings. No key
+is needed. Responses allow cross-origin requests, so a page on another site can
+fetch them directly.</p>
+
+<h2>Endpoints</h2>
+<dl>
+  <dt><code>GET <a href="{% url 'api_v1:tournaments' %}">{{ base }}tournaments/</a></code></dt>
+  <dd>Every public tournament, newest first. Filters, all optional and combined
+  with AND:
+    <ul>
+      <li><code>start_after=YYYY-MM-DD</code>, <code>start_before=YYYY-MM-DD</code>: by start date.</li>
+      <li><code>modified_since=2026-11-29T00:00:00Z</code>: only tournaments
+      that changed after this time (an ISO 8601 time with a zone).</li>
+    </ul>
+  </dd>
+  <dt><code>GET {{ base }}tournaments/<var>id</var>/</code></dt>
+  <dd>One tournament, with its divisions, standings, games and ratings.</dd>
+  <dt><code>GET <a href="{% url 'api_v1:players' %}">{{ base }}players/</a></code></dt>
+  <dd>The player directory.</dd>
+</dl>
+
+<h2>Staying up to date</h2>
+<ol>
+  <li>Fetch <code>tournaments/?modified_since=</code><var>the time of your last
+  successful poll</var>. Anything that changed is listed, however old the
+  tournament.</li>
+  <li>Fetch each listed tournament, sending the <code>ETag</code> you got last
+  time as <code>If-None-Match</code>. An unchanged document comes back as
+  <code>304 Not Modified</code> with no body.</li>
+  <li>Remember the time you started this poll for the next one.</li>
+</ol>
+<p>A tournament's <code>last_modified</code> moves whenever anything in it
+changes (a result, a correction, a player's number becoming permanent), and when
+its official ratings arrive or are revised. It can move without a visible change;
+the ETag tells you whether the document itself differs.</p>
+
+<h2>Identifiers</h2>
+<ul>
+  <li>Tournaments (<code>t_…</code>) and divisions (<code>d_…</code>) have
+  permanent ids that never change, even if the tournament is renamed.</li>
+  <li>Players are identified by their <strong>CoCo number</strong>
+  (<code>player</code> / <code>player_number</code>). Names are for display;
+  join on the number.</li>
+  <li>A player entered at the desk before they had a CoCo number has a
+  temporary <code>T-…</code> number and <code>"provisional": true</code>. When
+  the ratings staff sign the tournament off it becomes a real number; the
+  tournament's <code>last_modified</code> moves, and the next fetch shows it.</li>
+</ul>
+
+<h2>A tournament</h2>
+<pre><code>{
+  "schema": "baxter.tournament/1",
+  "id": "t_8k2m9q4x", "name": "…", "location": "…",
+  "start_date": "2026-11-07", "end_date": "2026-11-09", "director": "…",
+  "status": "finished",          // upcoming | in_progress | finished
+  "ratings": "official",         // official | partial | projected
+  "last_modified": "2026-11-29T01:13:19Z",
+  "entrant_count": 37, "division_count": 2,
+  "divisions": [{
+    "id": "d_3hf7wa1c", "name": "D1",
+    "rounds_scheduled": 14, "rounds_completed": 14,
+    "ratings": {"status": "official", "source": "nacc2026-d1",
+                "url": "https://playerdb.cocoscrabble.org/ratings/tournament/nacc2026-d1/"},
+    "players": [{
+      "rank": 1, "seed": 4, "player": "0233", "name": "…",
+      "provisional": false, "withdrawn": false,
+      "wins": 9, "losses": 3, "ties": 0, "byes": 1, "forfeits": 0, "spread": 812,
+      "pre_rating": 1702, "rating_source": "coco", "official_pre_rating": 1702,
+      "post_rating": 1731, "performance_rating": 1788, "was_unrated": false
+    }],
+    "games": [
+      {"round": 3, "kind": "played",
+       "first": {"player": "0233", "score": 412}, "second": {"player": "0101", "score": 377}},
+      {"round": 4, "kind": "bye",
+       "first": {"player": "0233", "score": 50}, "second": {"player": null, "score": 0}}
+    ]
+  }]
+}</code></pre>
+
+<h3>Standings</h3>
+<p>Each division's <code>players</code> are in standings order, exactly as the
+standings page shows them. <code>wins</code>, <code>losses</code> and
+<code>spread</code> <em>include</em> byes and forfeits; <code>byes</code> and
+<code>forfeits</code> say how many of them were unplayed. A tie counts half a
+win for each player. Results count up to the last round with a game played, so a
+bye printed for a round still to come is not a result yet.</p>
+
+<h3>Games</h3>
+<p>Every game once. <code>first</code> is the player who started. A winner is not
+stated: it is the higher score, and equal scores are a tie. <code>kind</code> is
+<code>played</code>, <code>bye</code> or <code>forfeit</code>; for a bye or a
+forfeit, <code>second</code> is the empty side. Playoff games also carry
+<code>"playoff": {"series", "position", "game"}</code>.</p>
+
+<h3>Ratings</h3>
+<ul>
+  <li><code>pre_rating</code>: the rating the division was seeded on, and
+  <code>rating_source</code> (<code>coco</code>, <code>wespa</code> or
+  <code>none</code>).</li>
+  <li>Once the CoCo ratings database has rated a division, its
+  <code>ratings.status</code> is <code>official</code>:
+  <code>post_rating</code> and <code>performance_rating</code> are the published
+  numbers, and <code>official_pre_rating</code> is the rating the official run
+  started from (it can differ from the seed).</li>
+  <li>Until then the status is <code>projected</code>: the same numbers, worked
+  out by Baxter from the games so far with the same rating engine, but not
+  binding.</li>
+  <li><code>performance_rating</code> is the rating at which the tournament
+  would have left the player unchanged: CoCo ratings are spread-based, so it
+  reflects margins, not just wins. It is never below 300, the floor ratings
+  have.</li>
+  <li><code>was_unrated</code>: the tournament established the player's first
+  rating, so their rating change is 0 by definition.</li>
+</ul>
+
+<h2>The player directory</h2>
+<pre><code>{
+  "schema": "baxter.players/1",
+  "players": [{"player_number": "0233", "name": "…", "provisional": false,
+               "rating": 2083, "deviation": 76.92, "career_games": 489,
+               "last_played": "2026-11-09", "wespa_rating": null}]
+}</code></pre>
+<p>Every CoCo player, plus provisional players who have played in a public
+tournament. <code>rating</code> is the current official CoCo rating, null for a
+player who has none.</p>
+
+<h2>Errors</h2>
+<p>A malformed parameter is a <code>400</code> with an <code>"error"</code>
+message. An unknown tournament id is a <code>404</code>. Only <code>GET</code> is
+allowed.</p>
+
+<h2>Compatibility</h2>
+<p>Every document names its <code>schema</code>. New fields may be added within a
+version, so ignore fields you do not know. A change that would break a reader
+gets a new version, served alongside the old one for a while.</p>
+</article>
+{% endblock %}

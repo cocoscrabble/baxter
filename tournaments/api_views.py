@@ -10,12 +10,15 @@ import json
 from datetime import date, datetime
 
 from django.http import Http404, HttpResponse, HttpResponseNotModified, JsonResponse
+from django.shortcuts import render
+from django.urls import reverse
 from django.utils.http import http_date
 from django.views.decorators.http import require_GET
 
 from .public_api import (
     etag,
     last_modified,
+    players_document,
     public_tournaments,
     tournament_document,
     tournament_index,
@@ -87,3 +90,18 @@ def tournament(request, public_id):
     if t is None:
         raise Http404
     return _respond(request, tournament_document(t), modified=last_modified(t))
+
+
+@require_GET
+def players(request):
+    return _respond(request, players_document())
+
+
+@require_GET
+def docs(request):
+    """The API's own root documents it, where its users already are."""
+    return render(
+        request,
+        "tournaments/api_docs.html",
+        {"base": request.build_absolute_uri(reverse("api_v1:docs"))},
+    )
