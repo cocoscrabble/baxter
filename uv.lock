@@ -85,7 +85,7 @@ dev = [
 [[package]]
 name = "coco-ratings"
 version = "0.1.0"
-source = { git = "https://github.com/cocoscrabble/ratings.git?branch=main#172cf2d0b16e3ba493a419504875433562f3689b" }
+source = { git = "https://github.com/cocoscrabble/ratings.git?branch=main#76190f6ed340c5f203e688ad0680c268568618e1" }
 
 [[package]]
 name = "colorama"
