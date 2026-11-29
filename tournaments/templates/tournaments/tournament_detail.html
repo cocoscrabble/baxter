@@ -41,7 +41,12 @@
             <dd>{{ tournament.location }}</dd>
 
             <dt>Date</dt>
-            <dd>{{ tournament.start_date }}</dd>
+            <dd>{{ tournament.start_date }}{% if tournament.end_date and tournament.end_date != tournament.start_date %} – {{ tournament.end_date }}{% endif %}</dd>
+
+            {% if tournament.director %}
+            <dt>Director</dt>
+            <dd>{{ tournament.director }}</dd>
+            {% endif %}
 
             <dt>Owner</dt>
             <dd>{{ tournament.owner.username }}</dd>

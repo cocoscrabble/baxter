@@ -25,6 +25,7 @@ INDEX_ROW_KEYS = {
     "name",
     "location",
     "start_date",
+    "end_date",
     "status",
     "last_modified",
     "url",
@@ -38,6 +39,8 @@ DOC_KEYS = {
     "name",
     "location",
     "start_date",
+    "end_date",
+    "director",
     "status",
     "last_modified",
     "entrant_count",
@@ -403,3 +406,20 @@ class RatingsTests(ApiFixture):
 
         Entrant.enter(second, Player.objects.first(), 1)
         self.assertEqual(self.document()["ratings"], "partial")
+
+
+class DirectorAndDatesTests(ApiFixture):
+    def test_a_one_day_event_ends_on_its_start_date(self):
+        doc = self.document()
+        self.assertEqual(doc["end_date"], doc["start_date"])
+        self.assertEqual(doc["director"], "")
+
+    def test_director_and_end_date_are_published(self):
+        self.tournament.director = "Ada Director"
+        self.tournament.end_date = self.tournament.start_date + timedelta(days=2)
+        self.tournament.save()
+        doc = self.document()
+        self.assertEqual(doc["director"], "Ada Director")
+        self.assertEqual(doc["end_date"], self.tournament.end_date.isoformat())
+        (row,) = self.index()["tournaments"]
+        self.assertEqual(row["end_date"], self.tournament.end_date.isoformat())

@@ -150,6 +150,8 @@ def build_document(tournament, user=None, note=""):
             "name": tournament.name,
             "location": tournament.location,
             "start_date": tournament.start_date.isoformat(),
+            "end_date": (tournament.end_date or tournament.start_date).isoformat(),
+            "director": tournament.director,
         },
         "divisions": divisions,
     }

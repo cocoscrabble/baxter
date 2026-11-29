@@ -123,6 +123,12 @@ class Tournament(models.Model):
     public_id = models.CharField(max_length=16, unique=True, editable=False)
     location = models.CharField(max_length=200)
     start_date = models.DateField()
+    # The last day; null for a one-day event. Public (the API reports a null as
+    # the start date).
+    end_date = models.DateField(null=True, blank=True)
+    # Who directed it, as it should be published. Free text, because the owner
+    # is a login account (often a helper's) whose username must never be shown.
+    director = models.CharField(max_length=200, blank=True, default="")
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

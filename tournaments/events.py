@@ -659,6 +659,10 @@ def build_snapshot(tournament) -> dict:
             ],
             "is_fake": tournament.is_fake,
             "public_id": tournament.public_id,
+            "end_date": tournament.end_date.isoformat()
+            if tournament.end_date
+            else None,
+            "director": tournament.director,
         },
         "divisions": divisions,
     }

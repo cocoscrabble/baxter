@@ -233,6 +233,12 @@ def _tournament_payload(form):
         "name": form.cleaned_data["name"],
         "location": form.cleaned_data["location"],
         "start_date": form.cleaned_data["start_date"].isoformat(),
+        "end_date": (
+            form.cleaned_data["end_date"].isoformat()
+            if form.cleaned_data.get("end_date")
+            else None
+        ),
+        "director": form.cleaned_data.get("director", ""),
         "time_zone": form.cleaned_data["time_zone"],
         "editors": [u.username for u in form.cleaned_data.get("editor_usernames", [])],
     }
@@ -242,6 +248,11 @@ class TournamentCreateView(LoginRequiredMixin, CreateView):
     model = Tournament
     form_class = TournamentForm
     template_name = "tournaments/tournament_form.html"
+
+    def get_initial(self):
+        # A suggestion only: the person creating it is usually, not always,
+        # the director, and their username is never what gets published.
+        return {**super().get_initial(), "director": self.request.user.get_full_name()}
 
     def form_valid(self, form):
         self.object = create_tournament(

@@ -32,6 +32,18 @@
         {{ form.start_date.errors }}
     </p>
     <p>
+        {{ form.end_date.label_tag }}
+        {{ form.end_date }}
+        <small>{{ form.end_date.help_text }}</small>
+        {{ form.end_date.errors }}
+    </p>
+    <p>
+        {{ form.director.label_tag }}
+        {{ form.director }}
+        <small>{{ form.director.help_text }}</small>
+        {{ form.director.errors }}
+    </p>
+    <p>
         {{ form.time_zone.label_tag }}
         {{ form.time_zone }}
         <small>{{ form.time_zone.help_text }}</small>

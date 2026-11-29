@@ -379,6 +379,8 @@ def _replay_snapshot(ctx, payload):
         name=t["name"],
         location=t["location"],
         start_date=date.fromisoformat(t["start_date"]),
+        end_date=date.fromisoformat(t["end_date"]) if t.get("end_date") else None,
+        director=t.get("director", ""),
         owner=owner,
         is_fake=t.get("is_fake", False),
     )

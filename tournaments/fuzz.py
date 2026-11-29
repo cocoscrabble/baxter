@@ -65,6 +65,8 @@ class Fuzzer:
                 "name": f"Fuzz {self.seed}",
                 "location": "X",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-16",
+                "director": f"Director {self.seed}",
                 "editor_usernames": "",
             },
         )

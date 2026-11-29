@@ -316,7 +316,14 @@ production check against NACC 2026 D1 waits for the deploy.
 *Verify:* against the production-like data the interchange already produced:
 NACC 2026 D1 shows official numbers equal to cocodb's tournament page.
 
-### Phase 3 — director and end date
+### Phase 3 — director and end date — **BUILT 2026-11-29**
+
+Through the form (the director prefilled with the creator's full name; an end
+before the start refused), the create/update payloads with defaults (an older
+log replays unchanged), the snapshot and replay, the fuzzer, the tournament
+page, the API documents, and the cocodb submission. The migration was checked
+on Postgres with existing rows. The browser check caught the form template
+listing its fields one by one, which a test now pins.
 
 - `Tournament.director`, `Tournament.end_date` + migration (checked on Postgres,
   as the public-id migration was); form fields; payload keys with defaults in

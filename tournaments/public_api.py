@@ -31,6 +31,11 @@ UPCOMING, IN_PROGRESS, FINISHED = "upcoming", "in_progress", "finished"
 OFFICIAL, PROJECTED, PARTIAL = "official", "projected", "partial"
 
 
+def _end_date(tournament):
+    """The last day; a one-day event (no end date) ends on its start date."""
+    return (tournament.end_date or tournament.start_date).isoformat()
+
+
 def _stamp(dt):
     return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if dt else None
 
@@ -152,6 +157,7 @@ def tournament_index(
                 "name": t.name,
                 "location": t.location,
                 "start_date": t.start_date.isoformat(),
+                "end_date": _end_date(t),
                 "status": tournament_status(t, divisions),
                 "ratings": ratings_summary(divisions),
                 "last_modified": _stamp(last_modified(t)),
@@ -312,6 +318,8 @@ def tournament_document(tournament):
         "name": tournament.name,
         "location": tournament.location,
         "start_date": tournament.start_date.isoformat(),
+        "end_date": _end_date(tournament),
+        "director": tournament.director,
         "status": tournament_status(tournament, divisions),
         "ratings": ratings_summary(divisions),
         "last_modified": _stamp(last_modified(tournament)),

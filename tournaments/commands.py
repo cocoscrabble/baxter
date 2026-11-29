@@ -66,10 +66,16 @@ def _apply_seed(division, payload):
 # ---------------------------------------------------------------------------
 
 
+def _optional_date(value):
+    return date.fromisoformat(value) if value else None
+
+
 @records_event("tournament_created")
 def create_tournament(tournament, actor, payload):
-    """payload: {name, location, start_date (ISO), time_zone, editors: [username],
-    is_fake, public_id, default_division: {name, pairing_seed, public_id}}.
+    """payload: {name, location, start_date (ISO), end_date (ISO or null),
+    director, time_zone, editors: [username], is_fake, public_id,
+    default_division: {name, pairing_seed, public_id}}. end_date and director
+    are absent from payloads logged before they existed.
     ``actor`` becomes the owner. ``is_fake`` marks a sandbox tournament (e.g. a
     what-if import).
 
@@ -83,6 +89,8 @@ def create_tournament(tournament, actor, payload):
         name=payload["name"],
         location=payload["location"],
         start_date=date.fromisoformat(payload["start_date"]),
+        end_date=_optional_date(payload.get("end_date")),
+        director=payload.get("director", ""),
         owner=actor,
         is_fake=payload.get("is_fake", False),
         # Absent from payloads written before tournaments had a zone.
@@ -114,10 +122,16 @@ def create_tournament(tournament, actor, payload):
 
 @records_event("tournament_updated")
 def update_tournament(tournament, actor, payload):
-    """payload: {name, location, start_date (ISO), time_zone, editors: [username]}."""
+    """payload: {name, location, start_date (ISO), end_date, director, time_zone,
+    editors: [username]}. An update logged before end_date and director
+    existed leaves them alone."""
     tournament.name = payload["name"]
     tournament.location = payload["location"]
     tournament.start_date = date.fromisoformat(payload["start_date"])
+    if "end_date" in payload:
+        tournament.end_date = _optional_date(payload["end_date"])
+    if "director" in payload:
+        tournament.director = payload["director"]
     # An update logged before tournaments had a zone leaves it alone.
     tournament.time_zone = payload.get("time_zone", tournament.time_zone)
     tournament.save()

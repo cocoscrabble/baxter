@@ -67,9 +67,16 @@ class TournamentForm(forms.ModelForm):
 
     class Meta:
         model = Tournament
-        fields = ["name", "location", "start_date", "time_zone"]
+        fields = ["name", "location", "start_date", "end_date", "director", "time_zone"]
         widgets = {
             "start_date": forms.DateInput(attrs={"type": "date"}),
+            "end_date": forms.DateInput(attrs={"type": "date"}),
+        }
+        labels = {"end_date": "End date"}
+        help_texts = {
+            "end_date": "Leave blank for a one-day event.",
+            "director": "As it should be published. Shown on the site and to the "
+            "ratings database.",
         }
 
     def __init__(self, *args, **kwargs):
@@ -80,6 +87,13 @@ class TournamentForm(forms.ModelForm):
                 pk=self.instance.owner.pk
             ).values_list("username", flat=True)
             self.fields["editor_usernames"].initial = "\n".join(editor_names)
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get("start_date"), cleaned.get("end_date")
+        if start and end and end < start:
+            self.add_error("end_date", "The end date is before the start date.")
+        return cleaned
 
     def clean_time_zone(self):
         return self.cleaned_data.get("time_zone") or DEFAULT_TIME_ZONE
