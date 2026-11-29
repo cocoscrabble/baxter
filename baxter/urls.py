@@ -29,4 +29,6 @@ urlpatterns = [
     # The ratings database asking for a sync after its feed changed. Machine-
     # facing, token-authenticated (tournaments.views.SyncTriggerView).
     path("api/sync/", SyncTriggerView.as_view(), name="sync_trigger"),
+    # The public, read-only API (plans/PLAN_PUBLIC_API.md).
+    path("api/v1/", include("tournaments.api_urls")),
 ]

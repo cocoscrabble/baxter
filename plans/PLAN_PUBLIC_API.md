@@ -244,9 +244,10 @@ test is unaffected. Rate limiting is left to nginx if it is ever needed.
     "html_url": "https://baxter.cocoscrabble.org/tournaments/<slug>/"}]}
 ```
 
-`status` uses the definitions submission already relies on
-(`rating_submission.eligibility`): `upcoming` (no published round), `finished`
-(every public division has rounds and all are finished), else `in_progress`.
+`status`: `upcoming` (no published round); `finished` when every public
+division has played all its scheduled rounds and every published round is
+finished, or once the director has submitted it for rating; else
+`in_progress`.
 
 `GET /api/v1/tournaments/t_8k2m9q4x/`
 
@@ -271,7 +272,15 @@ what-if is never confirmed to exist.
 
 ## Phases
 
-### Phase 1 — list and detail, results and standings
+### Phase 1 — list and detail, results and standings — **BUILT 2026-11-29**
+
+`tournaments/public_api.py` (builders), `api_views.py`, `api_urls.py` at
+`/api/v1/`. One change from the design: `status` is *finished* only when every
+division has played all its scheduled rounds (or the director has submitted it
+for rating). "Every published round finished", which submission uses, is true
+between rounds of a live event. Verified over HTTP on an isolated server: the
+test tournament absent, rows equal to the standings page, a 304 on the ETag, a
+readable 400.
 
 - `tournaments/public_api.py`: the visibility helper, `tournament_index`,
   `tournament_document` (games, standings rows with W/L/T/byes/forfeits/spread,

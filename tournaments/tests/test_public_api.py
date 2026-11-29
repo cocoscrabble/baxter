@@ -1,0 +1,312 @@
+"""The public read-only API, phase 1 (plans/PLAN_PUBLIC_API.md).
+
+What matters: it shows exactly what a logged-out visitor sees and nothing more
+(no test tournaments, no test divisions, no private entrant fields); its
+standings agree with the standings page; it says when something changed, so a
+consumer polling it never misses an update; and its documents keep the shape
+they promise.
+"""
+
+import json
+from datetime import timedelta
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from tournaments.fake_tournament import create_fake_tournament
+from tournaments.models import Division, Player, ResultSlip, TournamentEvent
+from tournaments.views import division_standings
+from users.models import User
+
+INDEX_KEYS = {"schema", "generated_at", "tournaments"}
+INDEX_ROW_KEYS = {
+    "id",
+    "name",
+    "location",
+    "start_date",
+    "status",
+    "last_modified",
+    "url",
+    "html_url",
+}
+DOC_KEYS = {
+    "schema",
+    "generated_at",
+    "id",
+    "name",
+    "location",
+    "start_date",
+    "status",
+    "last_modified",
+    "entrant_count",
+    "division_count",
+    "divisions",
+}
+DIVISION_KEYS = {
+    "id",
+    "name",
+    "rounds_scheduled",
+    "rounds_completed",
+    "players",
+    "games",
+}
+PLAYER_KEYS = {
+    "rank",
+    "seed",
+    "player",
+    "name",
+    "provisional",
+    "withdrawn",
+    "wins",
+    "losses",
+    "ties",
+    "byes",
+    "forfeits",
+    "spread",
+    "pre_rating",
+    "rating_source",
+}
+
+
+class ApiFixture(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = User.objects.create_user(
+            username="td-api", password="pw", email="td@example.com"
+        )
+        Player.objects.bulk_create(
+            [
+                Player(
+                    name=f"Player {i}",
+                    player_number=f"{100 + i:04d}",
+                    rating=1900 - 20 * i,
+                    is_provisional=False,
+                )
+                for i in range(12)
+            ]
+        )
+        # A real tournament (the fake tool, with the flag cleared), seven
+        # players so there are byes, its last scheduled round still unplayed.
+        cls.division = create_fake_tournament(cls.owner, 7, 4, name="Open Champs")
+        cls.tournament = cls.division.tournament
+        cls.tournament.is_fake = False
+        cls.tournament.save()
+        # A test division inside it, and a whole test tournament: never shown.
+        cls.hidden_division = Division.objects.create(
+            tournament=cls.tournament, name="Practice", is_test=True
+        )
+        cls.fake = create_fake_tournament(
+            cls.owner, 4, 2, name="Sandbox Cup"
+        ).tournament
+
+    def get(self, url, **headers):
+        return self.client.get(url, headers=headers)
+
+    def index(self, **params):
+        response = self.client.get(reverse("api_v1:tournaments"), params)
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()
+
+    def document(self):
+        response = self.get(
+            reverse("api_v1:tournament", args=[self.tournament.public_id])
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+
+class IndexTests(ApiFixture):
+    def test_shape_and_visibility(self):
+        doc = self.index()
+        self.assertEqual(set(doc), INDEX_KEYS)
+        self.assertEqual(doc["schema"], "baxter.tournaments/1")
+        (row,) = doc["tournaments"]  # the test tournament is not there
+        self.assertEqual(set(row), INDEX_ROW_KEYS)
+        self.assertEqual(row["id"], self.tournament.public_id)
+        self.assertEqual(row["status"], "in_progress")  # a round is still to play
+        self.assertTrue(
+            row["url"].endswith(f"/api/v1/tournaments/{self.tournament.public_id}/")
+        )
+        self.assertTrue(row["url"].startswith("http"))
+
+    def test_date_filters(self):
+        start = self.tournament.start_date
+        self.assertEqual(
+            len(self.index(start_after=start.isoformat())["tournaments"]), 1
+        )
+        later = (start + timedelta(days=1)).isoformat()
+        self.assertEqual(self.index(start_after=later)["tournaments"], [])
+        earlier = (start - timedelta(days=1)).isoformat()
+        self.assertEqual(self.index(start_before=earlier)["tournaments"], [])
+
+    def test_modified_since_catches_a_change_to_an_old_tournament(self):
+        """The heads-up: a consumer polling with its last poll time sees an
+        older tournament again once anything in it changes."""
+        from tournaments.commands import rename_division
+
+        cutoff = timezone.now()
+        self.assertEqual(
+            self.index(modified_since=cutoff.isoformat())["tournaments"], []
+        )
+        # Any logged change counts; a rename is one.
+        rename_division(
+            self.tournament,
+            self.owner,
+            {"old_name": self.division.name, "new_name": "Main Division"},
+        )
+        self.assertTrue(TournamentEvent.objects.filter(created_at__gt=cutoff).exists())
+        (row,) = self.index(modified_since=cutoff.isoformat())["tournaments"]
+        self.assertEqual(row["id"], self.tournament.public_id)
+
+    def test_bad_parameters_are_a_400(self):
+        for params in (
+            {"start_after": "29/11/2026"},
+            {"modified_since": "yesterday"},
+            {"modified_since": "2026-11-29T00:00:00"},  # no zone
+        ):
+            with self.subTest(params):
+                response = self.client.get(reverse("api_v1:tournaments"), params)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.json())
+
+
+class DocumentTests(ApiFixture):
+    def test_shape(self):
+        doc = self.document()
+        self.assertEqual(set(doc), DOC_KEYS)
+        self.assertEqual(doc["schema"], "baxter.tournament/1")
+        (division,) = doc["divisions"]  # the test division is not there
+        self.assertEqual(set(division), DIVISION_KEYS)
+        self.assertEqual(division["id"], self.division.public_id)
+        for p in division["players"]:
+            self.assertEqual(set(p), PLAYER_KEYS)
+        self.assertEqual(doc["division_count"], 1)
+        self.assertEqual(doc["entrant_count"], 7)
+
+    def test_standings_match_the_standings_page(self):
+        through = self.division.current_round()
+        page = division_standings(self.division, through)
+        (division,) = self.document()["divisions"]
+        self.assertEqual(
+            [
+                (p["rank"], p["player"], p["wins"], p["losses"], p["ties"], p["spread"])
+                for p in division["players"]
+            ],
+            [(p.rank, p.key, p.wins, p.losses, p.ties, p.spread) for p in page],
+        )
+
+    def test_games_once_each_byes_with_no_opponent(self):
+        (division,) = self.document()["divisions"]
+        through = self.division.current_round()
+        slips = ResultSlip.objects.filter(division=self.division, round__lte=through)
+        self.assertEqual(len(division["games"]), slips.count())
+        byes = [g for g in division["games"] if g["kind"] == "bye"]
+        self.assertTrue(byes)  # seven players: one sits out every round
+        for g in byes:
+            self.assertIsNotNone(g["first"]["player"])
+            self.assertEqual(g["second"], {"player": None, "score": 0})
+        by_player = {p["player"]: p for p in division["players"]}
+        self.assertEqual(sum(p["byes"] for p in by_player.values()), len(byes))
+
+    def test_no_future_byes(self):
+        """A bye printed for a round not yet played is not a result yet."""
+        (division,) = self.document()["divisions"]
+        through = self.division.current_round()
+        self.assertTrue(all(g["round"] <= through for g in division["games"]))
+
+    def test_nothing_private_leaks(self):
+        entrant = self.division.entrants.first()
+        entrant.paid = True
+        entrant.payment_note = "PAID-IN-CASH-SECRET"
+        entrant.tentative = True
+        entrant.save()
+        body = self.get(
+            reverse("api_v1:tournament", args=[self.tournament.public_id])
+        ).content.decode()
+        for secret in (
+            "PAID-IN-CASH-SECRET",
+            "td@example.com",
+            "td-api",
+            "paid",
+            "tentative",
+            f'"id": {self.tournament.pk}',
+        ):
+            self.assertNotIn(secret, body)
+
+    def test_hidden_and_unknown_are_the_same_404(self):
+        for public_id in (self.fake.public_id, "t_00000000", "nonsense"):
+            with self.subTest(public_id):
+                response = self.get(reverse("api_v1:tournament", args=[public_id]))
+                self.assertEqual(response.status_code, 404)
+
+    def test_between_rounds_is_not_finished(self):
+        """Every published round finished, the last not yet paired: a live
+        event between rounds, not a finished one."""
+        self.assertEqual(self.document()["status"], "in_progress")
+
+    def test_finished_once_every_scheduled_round_is(self):
+        from tournaments.models import RoundPairings
+
+        settings = self.division.settings
+        played = set(
+            RoundPairings.objects.filter(division=self.division).values_list(
+                "round", flat=True
+            )
+        )
+        settings.round_pairings = [
+            r for r in settings.round_pairings if r["round"] in played
+        ]
+        settings.save()
+        self.assertEqual(self.document()["status"], "finished")
+
+    def test_finished_once_submitted_even_if_cut_short(self):
+        from tournaments.models import RatingSubmission
+
+        RatingSubmission.objects.create(tournament=self.tournament, document={})
+        self.assertEqual(self.document()["status"], "finished")
+
+
+class HttpTests(ApiFixture):
+    def test_an_unchanged_document_is_a_304(self):
+        url = reverse("api_v1:tournament", args=[self.tournament.public_id])
+        first = self.get(url)
+        self.assertIn("Last-Modified", first)
+        again = self.get(url, **{"If-None-Match": first["ETag"]})
+        self.assertEqual(again.status_code, 304)
+        self.assertEqual(again.content, b"")
+
+    def test_a_change_changes_the_etag(self):
+        url = reverse("api_v1:tournament", args=[self.tournament.public_id])
+        tag = self.get(url)["ETag"]
+        slip = ResultSlip.objects.filter(division=self.division).first()
+        slip.winner_score += 10
+        slip.save()
+        self.assertEqual(self.get(url, **{"If-None-Match": tag}).status_code, 200)
+
+    def test_cors_and_json(self):
+        response = self.get(reverse("api_v1:tournaments"))
+        self.assertEqual(response["Access-Control-Allow-Origin"], "*")
+        self.assertEqual(response["Content-Type"], "application/json")
+        json.loads(response.content)
+
+    def test_get_only(self):
+        self.assertEqual(
+            self.client.post(reverse("api_v1:tournaments")).status_code, 405
+        )
+
+    def test_queries_do_not_grow_with_the_field(self):
+        url = reverse("api_v1:tournament", args=[self.tournament.public_id])
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as small:
+            self.get(url)
+        bigger = create_fake_tournament(self.owner, 11, 4, name="Bigger Open")
+        bigger.tournament.is_fake = False
+        bigger.tournament.save()
+        with CaptureQueriesContext(connection) as large:
+            self.get(reverse("api_v1:tournament", args=[bigger.tournament.public_id]))
+        self.assertLessEqual(
+            len(large.captured_queries), len(small.captured_queries) + 5
+        )
