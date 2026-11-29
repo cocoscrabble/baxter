@@ -102,8 +102,12 @@ def _number(entrant):
     return BYE_PLAYER_NUMBER if entrant.player.is_bye else entrant.player.player_number
 
 
-def build_document(tournament, user=None):
-    """``(document, digests)`` for ``tournament``. Pk-free throughout."""
+def build_document(tournament, user=None, note=""):
+    """``(document, digests)`` for ``tournament``. Pk-free throughout.
+
+    ``note`` is the director's "what changed" on a resubmission: cocodb shows
+    it to staff, and a correction of a tournament frozen in the rating
+    milestone uses it as the amendment's reason (staff can edit it)."""
     divisions, digests = [], {}
     for d in public_divisions(tournament):
         entrants = [
@@ -149,6 +153,8 @@ def build_document(tournament, user=None):
         },
         "divisions": divisions,
     }
+    if note.strip():
+        document["note"] = note.strip()[:500]
     return document, digests
 
 
@@ -249,9 +255,9 @@ def poll(submission):
     return True
 
 
-def submit(tournament, user):
+def submit(tournament, user, note=""):
     """Create and send a submission. Returns it, sent or queued."""
-    document, digests = build_document(tournament, user)
+    document, digests = build_document(tournament, user, note)
     submission = RatingSubmission.objects.create(
         tournament=tournament, submitted_by=user, document=document, digests=digests
     )

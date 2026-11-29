@@ -91,6 +91,11 @@
         <form method="post" action="{% url 'tournament_submit_rating' tournament.slug %}">
             {% csrf_token %}
             {% for w in submit_warnings %}<p class="note">{{ w }}</p>{% endfor %}
+            {% if rating_submission %}
+            <p><label for="rating-note">What changed?</label><br>
+            <input type="text" id="rating-note" name="note" maxlength="500"
+                placeholder="e.g. round 3 score corrected"></p>
+            {% endif %}
             <button type="submit">{% if rating_submission %}Submit again{% else %}Submit for rating{% endif %}</button>
         </form>
         {% elif not rating_submission %}

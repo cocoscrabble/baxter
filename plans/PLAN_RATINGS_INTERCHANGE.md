@@ -756,7 +756,34 @@ Each landed as one squash commit by `coco-ratings[bot]`.
   guest becomes `0266` in Baxter with no director confirmation; and a replay of
   the Baxter log still verifies.
 
-### Phase 5 — corrections
+### Phase 5 — corrections — **BUILT AND REHEARSED 2026-11-29**
+
+- A resubmission whose predecessor is approved or rated is a **correction**.
+  It keeps the predecessor's filenames, order and guests' numbers; the
+  predecessor is superseded only once the correction is rated. Before this,
+  a correction would have been rated a second time under new filenames.
+- `overlay.py` is the one place a submission meets a repository (dry run,
+  PR, zip). It never appends a row twice. A frozen tournament's changed
+  results file gets its `manifest.json` amendment (sha256, date, reason) in
+  the milestone's own format, so the diff is only the new entry. Approving a
+  frozen correction requires the reason, prefilled from the director's
+  "What changed?" note on Baxter's Submit again.
+- "Rated" is now by **content**: approval records each results file's
+  sha256, and the submission is rated once the deployed file matches. That
+  is the only test that works for a correction, whose filename was deployed
+  all along.
+- The sign-off page lists what a correction changed, game by game.
+- *Verified:* a frozen correction of the real providence-nov2026 dry-runs
+  clean, with its record following the new score and its ratings exactly as
+  published. On ratings-sandbox with the real App and CI, an unfrozen
+  correction merged as a one-line change, and a frozen one merged with its
+  amendment, the manifest diff being the entry alone.
+- *Not covered:* withdrawing a frozen tournament (removing frozen history is
+  a milestone question, not an amendment); a correction that changes who
+  played (the milestone refuses a frozen file whose players differ from its
+  history, and the dry run reports it).
+
+
 
 - Resubmission with `supersedes`; cocodb writes the follow-up PR, including a
   milestone amendment when the tournament is frozen. Baxter's "changed since

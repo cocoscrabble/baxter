@@ -640,7 +640,7 @@ class TournamentSubmitRatingView(
             return redirect(tournament.get_absolute_url())
 
         with logged(AdminAction.RATING_SUBMISSION, request.user) as entry:
-            submission = submit(tournament, request.user)
+            submission = submit(tournament, request.user, request.POST.get("note", ""))
             entry.summary = f"{tournament.name}: {submission.get_status_display()}"
             if submission.error:
                 entry.fail(submission.error)

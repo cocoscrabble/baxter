@@ -246,3 +246,33 @@ class PanelTests(SubmissionFixture):
     def test_visitors_do_not(self):
         response = self.client.get(self.tournament.get_absolute_url())
         self.assertNotContains(response, "Submit for rating")
+
+
+@CONFIGURED
+class ResubmissionNoteTests(SubmissionFixture):
+    def test_the_directors_note_goes_with_a_resubmission(self):
+        doc, _ = build_document(
+            self.tournament, self.owner, note="  Round 2 corrected.  "
+        )
+        self.assertEqual(doc["note"], "Round 2 corrected.")
+        doc, _ = build_document(self.tournament, self.owner)
+        self.assertNotIn("note", doc)
+
+    def test_the_form_sends_it(self):
+        self.client.force_login(self.owner)
+        RatingSubmission.objects.create(
+            tournament=self.tournament,
+            document={},
+            digests={},
+            remote_id=1,
+            status="rated",
+        )
+        slip = ResultSlip.objects.filter(division=self.division).first()
+        slip.winner_score += 10
+        slip.save()
+        url = reverse("tournament_submit_rating", kwargs=self.tournament.slug_kwargs())
+        with patch(
+            "tournaments.rating_submission._request", return_value=ACCEPTED
+        ) as req:
+            self.client.post(url, {"note": "Round 1 fixed"})
+        self.assertEqual(req.call_args.kwargs["body"]["note"], "Round 1 fixed")
