@@ -60,6 +60,10 @@ SUBMISSION_API_URL = env(
     ),
 )
 SUBMISSION_API_TOKEN = env("SUBMISSION_API_TOKEN", default="")
+# What cocodb presents to POST /api/sync/ after a deploy changed the official
+# ratings, to have Baxter sync at once rather than on the next hourly run.
+# Unset disables the endpoint; the hourly cron is unaffected either way.
+SYNC_TRIGGER_TOKEN = env("SYNC_TRIGGER_TOKEN", default="")
 # The same database's official-ratings feed (coco.ratings/1), mirrored by the
 # same sync on the same token (tournaments/official_ratings.py). It lives beside
 # the roster endpoint, so by default it is derived from ROSTER_API_URL and a

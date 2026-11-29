@@ -1523,8 +1523,12 @@ class RosterSync(models.Model):
     SCHEDULED = "scheduled"
     MANUAL = "manual"
     UPLOAD = "upload"
+    # cocodb asked for it after a deploy changed the official ratings
+    # (SyncTriggerView, ../ratings submissions.notify).
+    TRIGGERED = "triggered"
     SOURCES = [
         (SCHEDULED, "Scheduled"),
+        (TRIGGERED, "Requested by the ratings database"),
         (MANUAL, "Pulled by hand"),
         (UPLOAD, "Uploaded snapshot"),
     ]

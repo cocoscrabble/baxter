@@ -92,6 +92,9 @@ EXEMPT = {
     # a RatingSubmission row. Never an event: a replayed log must not submit.
     # The renumbering its id map later causes does go through commands.
     "TournamentSubmitRatingView",
+    # The ratings database asking for a sync: the same unlogged pull as
+    # RosterImportView, triggered from outside.
+    "SyncTriggerView",
 }
 
 

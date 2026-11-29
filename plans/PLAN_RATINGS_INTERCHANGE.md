@@ -468,6 +468,33 @@ old/new deviation, games, wins, losses, spread, performance)`, plus
 - Rows that name a player Baxter doesn't have are reported in the sync record,
   never created. The roster is how players arrive.
 
+### 4a. cocodb tells Baxter when the feed changed — **BUILT 2026-11-28**
+
+So official ratings show in Baxter within seconds of a cocodb deploy, not at
+the next hourly sync:
+
+- **When:** cocodb's `app.json` **postdeploy** runs `notify_baxter`, not the
+  release phase. The release phase runs before the new container takes
+  traffic, so Baxter, told then, would fetch the old feed.
+- **Only on a real change:** it compares the feed's ETag with the last one
+  Baxter was successfully told about (`BaxterNotification`), so a deploy that
+  changed no rating does not ping. That covers new tournaments and
+  re-ratings alike.
+- **Never fails a deploy:** it always exits 0, records the outcome, and the
+  hourly cron remains the backstop.
+- **Baxter:** `POST /api/sync/` (`SyncTriggerView`, `SYNC_TRIGGER_TOKEN`) runs
+  the same `run_sync` as the cron, recorded as "requested by the ratings
+  database", and answers with its summary.
+- **Config:** `SYNC_TRIGGER_TOKEN` for both apps and `BAXTER_SYNC_URL`
+  (`https://baxter.cocoscrabble.org/api/sync/`) for cocodb. Unset, it is a
+  no-op on both sides.
+- **Verified** across two local servers: a ping ran Baxter's sync against
+  cocodb and recorded its summary; a second ping was skipped (feed unchanged);
+  a wrong token was a recorded 401.
+- **To confirm on the first production deploy:** that postdeploy runs after
+  the new container is live, so Baxter reads the new feed. The sync record on
+  `/players/roster/` shows what it got.
+
 ### 5. Submission status and the id map: cocodb → Baxter
 
 `GET /api/submissions/<id>/` returns status (`awaiting_signoff`, `rejected` +
@@ -667,9 +694,10 @@ ratings into Baxter without changing the push at all.
   3. Staff approved it in cocodb's UI in the browser.
   4. Baxter's next sync polled it, saw `{"T-1": "0266"}`, and renumbered the
      guest with a logged `player_number_changed`.
-- *To deploy:* `SUBMISSION_API_TOKEN` must be set for both apps (one value,
-  in the `../vps` vault, like `ROSTER_API_TOKEN`), then push ratings and
-  deploy Baxter. Until the token is set, cocodb's endpoint answers 401 and
+- *To deploy:* `SUBMISSION_API_TOKEN` and `SYNC_TRIGGER_TOKEN` must be set
+  for both apps, and `BAXTER_SYNC_URL` for cocodb (§4a). These go in the
+  `../vps` vault, like `ROSTER_API_TOKEN`. Then push ratings and deploy
+  Baxter. Until the token is set, cocodb's endpoint answers 401 and
   Baxter keeps submissions queued with that error shown, so deploying
   first is safe.
 

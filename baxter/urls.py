@@ -19,9 +19,14 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from tournaments.views import SyncTriggerView
+
 urlpatterns = [
     path("", RedirectView.as_view(pattern_name="tournament_list"), name="home"),
     path("admin/", admin.site.urls),
     path("accounts/", include("users.urls")),
     path("tournaments/", include("tournaments.urls")),
+    # The ratings database asking for a sync after its feed changed. Machine-
+    # facing, token-authenticated (tournaments.views.SyncTriggerView).
+    path("api/sync/", SyncTriggerView.as_view(), name="sync_trigger"),
 ]

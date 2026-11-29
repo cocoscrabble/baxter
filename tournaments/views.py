@@ -1,4 +1,5 @@
 import json
+import secrets
 from collections import defaultdict
 from datetime import timedelta
 from urllib.parse import urlencode
@@ -19,6 +20,7 @@ from django.utils.text import slugify
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.clickjacking import xframe_options_exempt
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -578,6 +580,40 @@ def _rating_submission_context(tournament):
         "submit_refusals": reasons,
         "submit_warnings": warnings,
     }
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class SyncTriggerView(View):
+    """``POST /api/sync/``: the ratings database asks Baxter to sync now.
+
+    cocodb calls this after a deploy that changed its official-ratings feed
+    (a newly rated tournament, a re-rating), so Baxter shows the official
+    numbers within seconds rather than at its next hourly run. It runs the
+    same ``run_sync`` as the cron and the admin button, recorded as
+    "requested by the ratings database", and answers with its summary.
+
+    Machine-facing and token-authenticated (``SYNC_TRIGGER_TOKEN``), so
+    csrf_exempt; an unset token disables it. A forged request could only make
+    Baxter pull public data early, but it still needs the token. Not an event:
+    a sync is not tournament state.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        expected = settings.SYNC_TRIGGER_TOKEN
+        header = request.headers.get("Authorization", "")
+        presented = header[len("Bearer ") :] if header.startswith("Bearer ") else ""
+        if not (expected and presented and secrets.compare_digest(presented, expected)):
+            return JsonResponse(
+                {"error": "A valid token is required."},
+                status=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        record = run_sync(RosterSync.TRIGGERED)
+        return JsonResponse(
+            {"ok": record.ok and not record.feed_error, "summary": record.summary()}
+        )
 
 
 class TournamentSubmitRatingView(
