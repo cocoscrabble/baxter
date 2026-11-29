@@ -23,6 +23,7 @@ from tournaments.pairing.base import (
     EntrantData,
     Pairing,
     PairingData,
+    PairingError,
     Player,
     PlayerData,
     Repeats,
@@ -560,6 +561,38 @@ class FixedTableIntegrationTests(PairingDBTestBase):
         self._add_fixed_table(1, 1, 1)  # Bob → table 1 (specific)
         pairings = self._regenerate()
         self.assertEqual(self._table_for(pairings, "Alice", "Bob"), 1)
+
+    def test_fixed_table_missing_from_board_map_is_a_pairing_error(self):
+        # A pin outlives a board map that shrank under it (the Afterword report:
+        # table 11 pinned, then the map cut to 9 tables). The director gets an
+        # error naming the game and the tables that exist, not a ValueError.
+        settings = self._koth_config(1)
+        settings.board_table_map = [
+            {"board": 1, "table": 1, "label": "1"},
+            {"board": 2, "table": 2, "label": "2"},
+        ]
+        settings.save()
+        self._add_fixed_table(-1, 1, 11)  # Bob → table 11 (all rounds)
+        with self.assertRaises(PairingError) as cm:
+            self._regenerate()
+        self.assertEqual(
+            str(cm.exception),
+            "Round 1: Alice vs Bob is pinned to table 11, but the board map has "
+            "no table 11 (tables: 1, 2). Change the fixed table, or the board "
+            "map on the Board Tables tab.",
+        )
+
+    def test_fixed_table_missing_from_board_map_shows_banner_not_500(self):
+        self._koth_config(1)
+        self._add_fixed_table(-1, 1, 11)
+        self.client.login(username="owner", password="testpass123")
+        url = (
+            f"/tournaments/{self.tournament.slug}"
+            f"/division/{self.division.slug}/pair-rounds/"
+        )
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "is pinned to table 11")
 
     def test_free_pairings_fill_remaining_slots(self):
         # Alice fixed to table 2. Carol-Dave (free) should fill table 1.

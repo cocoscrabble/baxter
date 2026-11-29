@@ -130,8 +130,18 @@ class AssignTablesTests(SimpleTestCase):
 
     def test_fixed_to_nonexistent_label_raises(self):
         m = labelled([(1, 1, "1"), (2, 2, "2")])
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "no table 99 \\(tables: 1, 2\\)"):
             assign_tables(["a", "b"], {"a": "99"}, m)
+
+    def test_fixed_to_board_beyond_this_round_raises(self):
+        m = labelled([(1, 1, "1"), (2, 2, "2"), (3, 3, "3")])
+        with self.assertRaisesRegex(ValueError, "only needs 2 boards"):
+            assign_tables(["a", "b"], {"a": "3"}, m)
+
+    def test_two_games_pinned_to_one_board_raises(self):
+        m = labelled([(1, 1, "1"), (2, 2, "2")])
+        with self.assertRaisesRegex(ValueError, "already taken"):
+            assign_tables(["a", "b"], {"a": "1", "b": "1"}, m, describe=str.upper)
 
     def test_extra_boards_in_map_are_ignored(self):
         m = labelled([(i, i, str(i)) for i in range(1, 7)])

@@ -21,7 +21,7 @@ from .models import (
     ResultSlip,
     RoundPairings,
 )
-from .pairing.base import PairingData, Starts, standings_after_round
+from .pairing.base import PairingData, PairingError, Starts, standings_after_round
 from .pairing.base import Pairing as EnginePairing
 from .pairing.base import Player as EnginePlayer
 from .pairing.base import Repeats as EngineRepeats
@@ -863,7 +863,20 @@ def regenerate_pairings(division):
         resolved.sort(key=lambda r: r[4])
         ids = list(range(len(resolved)))
         fixed_by_id = {i: r[3] for i, r in enumerate(resolved) if r[3] is not None}
-        table_by_id = assign_tables(ids, fixed_by_id, board_table_map)
+        try:
+            table_by_id = assign_tables(
+                ids,
+                fixed_by_id,
+                board_table_map,
+                describe=lambda i: (
+                    f"Round {round_num}: {resolved[i][1].player.name} vs "
+                    f"{resolved[i][2].player.name}"
+                ),
+            )
+        except ValueError as e:
+            # A pinned table the board map no longer has, or too few boards:
+            # the director's to fix, so surface it rather than 500.
+            raise PairingError(str(e)) from e
 
         for i, entry in enumerate(resolved):
             reps, first_entrant, second_entrant, _, _, series_row, game_number = entry

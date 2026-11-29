@@ -36,7 +36,14 @@ def parse_board_table_map(raw):
     return result
 
 
-def assign_tables(pairing_ids, fixed_table_by_pairing, board_table_map, n_games=None):
+def _label_list(labels):
+    """Distinct labels in board order, for an error message: "1, 2, S1"."""
+    return ", ".join(dict.fromkeys(labels)) or "none"
+
+
+def assign_tables(
+    pairing_ids, fixed_table_by_pairing, board_table_map, n_games=None, describe=str
+):
     """Assign a table (order, label) to each pairing.
 
     pairing_ids: ordered list of opaque pairing identifiers. Order is the
@@ -51,17 +58,21 @@ def assign_tables(pairing_ids, fixed_table_by_pairing, board_table_map, n_games=
     n_games: optional; defaults to len(pairing_ids). The first n_games boards
              from the map are used.
 
+    describe: optional; names a pairing in error messages (e.g. "A vs B").
+
     Returns {pairing_id: (table_order, table_label)}.
 
     Raises ValueError if the board map doesn't cover enough boards or if a
-    fixed table label has no matching board.
+    fixed table label has no free board. The message is written for the
+    director: it names the game and the tables that do exist.
     """
     n = n_games if n_games is not None else len(pairing_ids)
     if not board_table_map:
         board_table_map = {i: {"table": i, "label": str(i)} for i in range(1, n + 1)}
     if len(board_table_map) < n:
         raise ValueError(
-            f"board_table_map covers {len(board_table_map)} boards but {n} games need tables"
+            f"The board map has {len(board_table_map)} boards but {n} games "
+            "need tables. Add boards on the Board Tables tab."
         )
 
     sorted_boards = sorted(board_table_map.keys())[:n]
@@ -84,7 +95,7 @@ def assign_tables(pairing_ids, fixed_table_by_pairing, board_table_map, n_games=
                 break
         else:
             raise ValueError(
-                f"no free board for fixed table {target!r} (pairing {pid!r})"
+                _fixed_table_error(describe(pid), target, slots, board_table_map)
             )
 
     # Pass 2: free pairings fill remaining boards in board order.
@@ -101,3 +112,23 @@ def assign_tables(pairing_ids, fixed_table_by_pairing, board_table_map, n_games=
         result[pid] = slots[i]
 
     return result
+
+
+def _fixed_table_error(game, target, slots, board_table_map):
+    """Why a game pinned to table ``target`` found no free board."""
+    fix = "Change the fixed table, or the board map on the Board Tables tab."
+    if any(label == target for _, label in slots):
+        return (
+            f"{game} is pinned to table {target}, but its boards are already "
+            f"taken by other pinned games. {fix}"
+        )
+    in_use = _label_list(label for _, label in slots)
+    if any(b["label"] == target for b in board_table_map.values()):
+        return (
+            f"{game} is pinned to table {target}, but this round only needs "
+            f"{len(slots)} boards, at tables {in_use}. {fix}"
+        )
+    return (
+        f"{game} is pinned to table {target}, but the board map has no table "
+        f"{target} (tables: {in_use}). {fix}"
+    )
