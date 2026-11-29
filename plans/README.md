@@ -114,20 +114,16 @@ Current plans:
   legacy gaps (6b).
 - `PLAN_PUBLIC_API.md` — a read-only public JSON API (`/api/v1/`) for the CoCo
   site: a tournament index filterable by date and `modified_since` (last-modified
-  derived from the event log), a per-tournament document with standings, every
-  game, and pre/post/performance ratings (official once cocodb has rated it,
-  projected until then), and a player list from the roster mirror. Plain Django
-  views over explicit-field builders, visibility identical to a logged-out
-  visitor's. **Not started.**
-- `PLAN_RATINGS_INTERCHANGE.md` — **program-level, both repos**: automate the
-  push half of the Baxter ↔ cocodb interchange, which today is hand-uploaded
-  CSVs and hand-written `tournaments.csv` rows. Baxter posts a structured
-  submission and the director is done. cocodb validates and dry-run rates it,
-  and a staff member signs it off on one cocodb page (guest identities, rating
-  order, a live preview of the official numbers). After that everything is
-  automatic: a GitHub App commits one squash-merged PR into the ratings repo
-  that merges itself when CI passes, and nobody has to use GitHub (files in git
-  stay the source of truth). Back the other way, an hourly sync mirrors
-  official per-tournament ratings and applies exact `T-` → number maps.
-  Supersedes `PLAN_COCO_PROGRAM.md` decision 8. One integrated plan for both
-  repos. **Not started.**
+  from the event log and the official-ratings mirror, with content ETags), a
+  per-tournament document with standings, every game, and pre/post/performance
+  ratings (official once cocodb has rated a division, projected until then),
+  and a player list from the roster mirror. Ids are public ids, never pks.
+  Revised 2026-11-29 on top of the finished interchange. **Not started**; 5
+  phases.
+- `PLAN_RATINGS_INTERCHANGE.md` — **program-level, both repos**: Baxter ↔
+  cocodb, automated both ways. Official ratings and performance mirrored into
+  Baxter; Submit for rating → a cocodb trial run → one staff sign-off → the
+  `coco-ratings` GitHub App commits a PR that merges itself once CI passes →
+  cocodb's deploy pings Baxter, which shows the official numbers and renumbers
+  guests. Corrections replace files in place, with a milestone amendment when
+  frozen. **Implemented and in production** (phases 1–5, 2026-11-29).
