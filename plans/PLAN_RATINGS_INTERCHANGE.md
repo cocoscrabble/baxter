@@ -701,7 +701,30 @@ ratings into Baxter without changing the push at all.
   Baxter keeps submissions queued with that error shown, so deploying
   first is safe.
 
-### Phase 4 — automatic commit and merge
+### Phase 4 — automatic commit and merge — **BUILT AND REHEARSED 2026-11-29**
+
+*Status:* ratings `0b69c78` (queue, `RepoWriter`, GitHub App adapter, staff
+controls, postdeploy and cron), `4b63eb8` (key passed base64-encoded) and
+`fe48e1c`; Baxter `29167461` (the needs-attention status); `../vps`
+`d2a0e55` and its follow-up (the App's id, key and installation 187056216).
+The App is `coco-ratings` (id 5975486), owned by `cocoscrabble`, installed
+on `ratings` and `ratings-sandbox`.
+
+*Rehearsed* on `cocoscrabble/ratings-sandbox`: a public copy, because the
+free org plan allows rulesets and auto-merge only on public repos. It has the
+same rulesets, and its deploy job is skipped by the CI repository guard. The
+run used the real App and the real CI:
+1. A clean submission's PR merged itself about 40 s after opening.
+2. A sabotaged one failed `test`, became needs-attention quoting the failing
+   line, and the App's own merge attempt was refused by GitHub ("Required
+   status check 'test' is failing").
+3. A hand commit made an open PR dirty; cocodb rebuilt the same PR on the new
+   main, and it merged with the hand edit intact.
+4. Withdraw removed the first again through an auto-merging PR.
+
+Each landed as one squash commit by `coco-ratings[bot]`.
+
+
 
 - *ratings repo:* the §2b rulesets and settings. **Done 2026-11-28.**
 - *org owner:* create and install the `coco-ratings` App (§2a setup); the
