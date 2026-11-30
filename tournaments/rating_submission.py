@@ -39,6 +39,14 @@ class SubmissionTransportError(Exception):
     """cocodb could not be reached or refused us. Worded for a director."""
 
 
+class SubmissionRefused(SubmissionTransportError):
+    """cocodb read the request and cannot accept the document as it stands.
+
+    Unlike an outage, sending it again cannot help: the director must fix
+    what it names and submit again.
+    """
+
+
 # ---------------------------------------------------------------------------
 # What may be submitted
 # ---------------------------------------------------------------------------
@@ -202,8 +210,9 @@ def _request(url, token, body=None):
                 detail = json.loads(exc.read()).get("error", "")
             except ValueError:
                 pass
-            raise SubmissionTransportError(
-                f"The CoCo ratings database could not read the submission: {detail}"
+            detail = detail.strip().rstrip(".")
+            raise SubmissionRefused(
+                f"{detail}." if detail else "The submission could not be read."
             ) from None
         raise SubmissionTransportError(
             f"The CoCo ratings database returned {exc.code} {exc.reason}."
@@ -234,6 +243,11 @@ def send(submission):
             settings.SUBMISSION_API_TOKEN,
             body=submission.document,
         )
+    except SubmissionRefused as exc:
+        submission.status = RatingSubmission.REFUSED
+        submission.error = str(exc)
+        submission.save()
+        return False
     except SubmissionTransportError as exc:
         submission.error = str(exc)
         submission.save()

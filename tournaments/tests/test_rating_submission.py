@@ -189,6 +189,41 @@ class SubmitViewTests(SubmissionFixture):
         self.assertEqual((s.status, s.remote_id), ("queued", None))
         self.assertFalse(AdminAction.objects.get(kind=AdminAction.RATING_SUBMISSION).ok)
 
+    def test_a_refusal_is_final_and_says_what_to_fix(self):
+        # cocodb answers 400 when it cannot read the document: resending the
+        # same one cannot help, so it is not queued for the hourly retry.
+        import io
+        import urllib.error
+
+        why = "Division 1: Player 5: ZZ5 is not a CoCo player number"
+        refusal = urllib.error.HTTPError(
+            "https://central.example/api/submissions/",
+            400,
+            "Bad Request",
+            {},
+            io.BytesIO(f'{{"error": "{why}"}}'.encode()),
+        )
+        self.client.force_login(self.owner)
+        with patch("urllib.request.urlopen", side_effect=refusal):
+            response = self.client.post(self.url(), follow=True)
+        self.assertContains(
+            response, f"Not submitted: the CoCo ratings database refused it. {why}."
+        )
+        self.assertNotContains(response, "every hour")
+        s = RatingSubmission.objects.get()
+        self.assertEqual((s.status, s.remote_id), ("refused", None))
+
+        # The sync leaves it alone...
+        with patch("tournaments.rating_submission._request") as req:
+            sync_submissions(RosterSync())
+        req.assert_not_called()
+        # ...and the director may submit again once they have fixed it, even
+        # though a fix to a player's number leaves the results unchanged.
+        with patch("tournaments.rating_submission._request", return_value=ACCEPTED):
+            response = self.client.post(self.url(), follow=True)
+        self.assertContains(response, "Submitted for rating")
+        self.assertEqual(RatingSubmission.objects.count(), 2)
+
     def test_not_twice_unless_something_changed(self):
         self.client.force_login(self.owner)
         with patch("tournaments.rating_submission._request", return_value=ACCEPTED):

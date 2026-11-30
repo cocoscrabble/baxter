@@ -1666,6 +1666,9 @@ class RatingSubmission(models.Model):
     """
 
     QUEUED = "queued"  # not yet accepted by cocodb (unreachable, say)
+    # cocodb could not read it (a 400): resending the same document cannot
+    # help, so it is final, and the director fixes it and submits again.
+    REFUSED = "refused"
     AWAITING_SIGNOFF = "awaiting_signoff"
     REJECTED = "rejected"
     APPROVED = "approved"
@@ -1677,6 +1680,7 @@ class RatingSubmission(models.Model):
     NEEDS_ATTENTION = "needs_attention"
     STATUSES = [
         (QUEUED, "Waiting to send"),
+        (REFUSED, "Refused"),
         (AWAITING_SIGNOFF, "Awaiting sign-off"),
         (REJECTED, "Returned"),
         (APPROVED, "Approved"),
@@ -1685,8 +1689,8 @@ class RatingSubmission(models.Model):
         (SUPERSEDED, "Replaced by a resubmission"),
         (NEEDS_ATTENTION, "Approved; being finished by the ratings staff"),
     ]
-    # Final on cocodb's side: no more polling.
-    FINAL = {REJECTED, RATED, WITHDRAWN, SUPERSEDED}
+    # Final: no more sending or polling.
+    FINAL = {REFUSED, REJECTED, RATED, WITHDRAWN, SUPERSEDED}
 
     tournament = models.ForeignKey(
         Tournament, on_delete=models.CASCADE, related_name="rating_submissions"

@@ -79,6 +79,8 @@
         <p class="note">Signed off; the official ratings appear here once they are published.</p>
         {% elif s.status == "withdrawn" %}
         <p class="note">Withdrawn by the ratings staff; it is not in the official ratings.</p>
+        {% elif s.status == "refused" %}
+        <p class="error">The CoCo ratings database refused it: {{ s.error }} Fix that and submit again.</p>
         {% elif s.status == "rejected" %}
         <p class="error">Returned: {{ s.reject_reason }}</p>
         {% endif %}

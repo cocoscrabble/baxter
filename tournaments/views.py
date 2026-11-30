@@ -587,7 +587,13 @@ def _rating_submission_context(tournament):
         "rating_submission": latest,
         "rating_submission_changed": changed,
         "can_submit_for_rating": ok
-        and (latest is None or changed or latest.status == latest.REJECTED),
+        # Refused or returned: whatever the director fixed (a player's number,
+        # say) need not show in the results digest, so it may go again as is.
+        and (
+            latest is None
+            or changed
+            or latest.status in (latest.REJECTED, latest.REFUSED)
+        ),
         "submit_refusals": reasons,
         "submit_warnings": warnings,
     }
@@ -656,7 +662,13 @@ class TournamentSubmitRatingView(
             if submission.error:
                 entry.fail(submission.error)
 
-        if submission.error:
+        if submission.status == submission.REFUSED:
+            messages.error(
+                request,
+                f"Not submitted: the CoCo ratings database refused it. "
+                f"{submission.error} Fix that and submit again.",
+            )
+        elif submission.error:
             messages.warning(
                 request,
                 f"Saved, but not sent yet: {submission.error} Baxter will keep "
