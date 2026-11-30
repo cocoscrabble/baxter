@@ -12,6 +12,7 @@ from .views import (
     WespaImportView,
     DivisionAllResultsView,
     DivisionStatisticsView,
+    DivisionPlayerView,
     DivisionCreateView,
     DivisionDeleteView,
     DivisionRootRedirectView,
@@ -181,6 +182,7 @@ urlpatterns = [
     path(
         D + "statistics/", DivisionStatisticsView.as_view(), name="division_statistics"
     ),
+    path(D + "player/", DivisionPlayerView.as_view(), name="division_player"),
     path(D + "add-result/", ResultSlipCreateView.as_view(), name="resultslip_create"),
     path(
         D + "edit-result/<int:result_pk>/",

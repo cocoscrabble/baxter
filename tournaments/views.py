@@ -39,6 +39,7 @@ from .entrant_sync import (
 )
 from .live_ratings import project_ratings
 from .statistics import division_statistics
+from .player_history import player_history
 from .player_source import get_player_source
 from datastar_py.django import read_signals
 from .forms import (
@@ -1026,6 +1027,52 @@ class DivisionStatisticsView(DivisionNavMixin, VisibleDivisionMixin, DetailView)
         return context
 
 
+class DivisionPlayerView(
+    LoginRequiredMixin, DivisionNavMixin, CanEditDivisionMixin, DetailView
+):
+    """The director's per-player dashboard: one entrant's rounds so far and who
+    they have (and have not) played. ``?player=<number>`` picks the entrant;
+    with none given it shows the top seed."""
+
+    model = Division
+    template_name = "tournaments/division_player.html"
+    context_object_name = "division"
+    active_tab = "player"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        division = self.object
+        entrants = list(division.entrants.select_related("player").order_by("number"))
+        label_entrants(division_labels(division), entrants)
+        context["entrants"] = entrants
+        if not entrants:
+            return context
+        wanted = self.request.GET.get("player")
+        if wanted:
+            entrant = next((e for e in entrants if e.key == wanted), None)
+            if entrant is None:
+                raise Http404
+        else:
+            entrant = entrants[0]
+        rounds, opponents = player_history(division, entrant)
+        standing = next(
+            (
+                p
+                for p in division_standings(division, division.current_round())
+                if p.key == entrant.key
+            ),
+            None,
+        )
+        context.update(
+            entrant=entrant,
+            standing=standing,
+            rounds=rounds,
+            played=[o for o in opponents if o.games],
+            unplayed=[o for o in opponents if not o.games],
+        )
+        return context
+
+
 def entrants_for_display(division):
     """The division's entrants in seed order, with their display names and the
     flags the legend keys off.
@@ -1069,6 +1116,8 @@ class DivisionEntrantsView(DivisionNavMixin, VisibleDivisionMixin, DetailView):
         # The public embed renders the same partial with can_edit False and gets
         # none of this — a stale seed is internal bookkeeping, not a result.
         if context.get("can_edit"):
+            # Names link to the director's Player tab; the embed never does.
+            context["player_links"] = True
             drifted = rating_drift(self.object)
             # Hung on the entrant rather than passed as a lookup table, the way
             # display_name already is: the shared partial then needs no filter,
@@ -1491,6 +1540,8 @@ class DivisionStandingsView(DivisionNavMixin, VisibleDivisionMixin, DetailView):
         context["standings"] = division_standings(division, current_round)
         context["round"] = current_round
         context["rounds"] = range(1, latest + 1)
+        # Names link to the director's Player tab (editors only, like Firsts).
+        context["player_links"] = context["can_edit"]
         return context
 
     def get(self, request, *args, **kwargs):

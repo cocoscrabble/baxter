@@ -43,7 +43,7 @@ in words. Two views of the same data, not a duplicate to be merged.
         <tr{% if entrant.dropped %} class="row-dropped"{% endif %}>
             <td class="num entrant-number">{{ entrant.number }}.</td>
             <td>
-                {{ entrant.display_name }}{% if entrant.tentative %}*{% endif %}{% if entrant.playing_up %}^{% endif %}
+                {% if player_links %}<a href="{% url 'division_player' division.tournament.slug division.slug %}?player={{ entrant.player.player_number|urlencode }}">{% endif %}{{ entrant.display_name }}{% if entrant.tentative %}*{% endif %}{% if entrant.playing_up %}^{% endif %}{% if player_links %}</a>{% endif %}
                 {% if entrant.tentative %}<span class="visually-hidden">(tentative)</span>{% endif %}
                 {% if entrant.playing_up %}<span class="visually-hidden">(playing up)</span>{% endif %}
                 {% if entrant.dropped %} <span class="tag tag-dropped">withdrew</span>{% endif %}

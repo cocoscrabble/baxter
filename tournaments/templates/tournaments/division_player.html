@@ -1,0 +1,107 @@
+{% extends "tournaments/base_division.html" %}
+
+{% block title %}{% if entrant %}{{ entrant.display_name }} - {% endif %}Player - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <h1>Player: {% if entrant %}{{ entrant.display_name }}{% else %}{{ division.name }}{% endif %}</h1>
+</div>
+
+{% if entrants %}
+{# GET, so a player's page is a link; datastar submits on change, the button covers no-JS. #}
+<form method="get" class="log-filters player-picker">
+    <label>Player
+        <select name="player" data-on:change="el.form.submit()">
+            {% for e in entrants %}
+            <option value="{{ e.player.player_number }}"{% if e.pk == entrant.pk %} selected{% endif %}>{{ e.number }}. {{ e.display_name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <noscript><button type="submit">Show</button></noscript>
+</form>
+
+<p class="player-summary">
+    Seed #{{ entrant.number }} · Rating {{ entrant.rating }}
+    {% if standing %} · Rank {{ standing.rank }} · {{ standing.record }} · Spread {{ standing.spread }} · Firsts {{ standing.starts }}{% endif %}
+    {% if entrant.dropped %} <span class="tag tag-dropped">withdrew</span>{% endif %}
+</p>
+
+<h2>Rounds</h2>
+{% if rounds %}
+<div class="table-scroll table-narrow">
+<table class="player-rounds">
+    <thead>
+        <tr>
+            <th class="num">Round</th>
+            <th>Opponent</th>
+            <th>Result</th>
+            <th class="num">Score</th>
+            <th class="num">Spread</th>
+            <th>Start</th>
+            <th class="num">Record</th>
+            <th class="num">Total spread</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in rounds %}
+        <tr>
+            <td class="num">{{ row.round }}</td>
+            <td>
+                {% if row.kind == "bye" %}<em>Bye</em>
+                {% elif row.kind == "forfeit" %}<em>Forfeit</em>
+                {% else %}<a href="?player={{ row.opponent.player.player_number|urlencode }}">{{ row.opponent.display_name }}</a> <span class="standings-player-number">(#{{ row.opponent.number }})</span>{% endif %}
+            </td>
+            <td class="player-result player-result-{{ row.result }}">{{ row.result }}</td>
+            <td class="num">{{ row.score }}-{{ row.opponent_score }}</td>
+            <td class="num">{{ row.spread }}</td>
+            <td>{% if row.kind == "game" %}{% if row.started %}1st{% else %}2nd{% endif %}{% endif %}</td>
+            <td class="num">{{ row.record }}</td>
+            <td class="num">{{ row.total_spread }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+{% include "tournaments/_empty_state.html" with message="No results recorded for this player yet." %}
+{% endif %}
+
+<h2>Opponents</h2>
+{% if played or unplayed %}
+<div class="table-scroll table-narrow">
+<table class="player-opponents">
+    <thead>
+        <tr>
+            <th>Opponent</th>
+            <th class="num">Games</th>
+            <th class="num">W-L</th>
+            <th>Rounds</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for o in played %}
+        <tr{% if o.entrant.dropped %} class="row-dropped"{% endif %}>
+            <td><a href="?player={{ o.entrant.player.player_number|urlencode }}">{{ o.entrant.display_name }}</a> <span class="standings-player-number">(#{{ o.entrant.number }})</span>{% if o.entrant.dropped %} <span class="tag tag-dropped">withdrew</span>{% endif %}</td>
+            <td class="num">{{ o.games }}</td>
+            <td class="num">{{ o.record }}</td>
+            <td>{{ o.rounds|join:", " }}</td>
+        </tr>
+        {% endfor %}
+        {% for o in unplayed %}
+        <tr class="opponent-unplayed">
+            <td><a href="?player={{ o.entrant.player.player_number|urlencode }}">{{ o.entrant.display_name }}</a> <span class="standings-player-number">(#{{ o.entrant.number }})</span>{% if o.entrant.dropped %} <span class="tag tag-dropped">withdrew</span>{% endif %}</td>
+            <td class="num">0</td>
+            <td class="num"></td>
+            <td>Not played</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+{% include "tournaments/_empty_state.html" with message="No other players in this division." %}
+{% endif %}
+{% else %}
+{% include "tournaments/_empty_state.html" with message="No entrants yet." %}
+{% endif %}
+{% endblock %}

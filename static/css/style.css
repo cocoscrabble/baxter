@@ -2432,3 +2432,22 @@ h3 + .note {
     width: auto;
     margin-left: var(--space-xs);
 }
+
+/* Director's Player tab (division_player.html). */
+.player-picker select {
+    width: auto;
+}
+.player-summary {
+    color: var(--color-muted);
+}
+.player-result-W { color: var(--color-success-text); font-weight: 600; }
+.player-result-L { color: var(--color-error-text); font-weight: 600; }
+/* Opponents not yet met: listed last, in the pairable blue so they read as
+   "still available" rather than greyed-out/disabled. */
+.opponent-unplayed,
+.opponent-unplayed a {
+    color: var(--color-pairable);
+}
+.opponent-unplayed td {
+    background-color: var(--color-pairable-light);
+}
