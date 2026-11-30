@@ -2451,3 +2451,16 @@ h3 + .note {
 .opponent-unplayed td {
     background-color: var(--color-pairable-light);
 }
+/* Rounds and opponents side by side once there is room for both; rounds gets
+   the larger share for its eight columns. Below that they stack. */
+@media (min-width: 1200px) {
+    .player-panels {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: var(--space-xl);
+        align-items: start;
+    }
+    .player-panels .table-narrow {
+        max-width: none;
+    }
+}

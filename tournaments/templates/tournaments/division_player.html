@@ -26,6 +26,8 @@
     {% if entrant.dropped %} <span class="tag tag-dropped">withdrew</span>{% endif %}
 </p>
 
+<div class="player-panels">
+<section>
 <h2>Rounds</h2>
 {% if rounds %}
 <div class="table-scroll table-narrow">
@@ -66,6 +68,9 @@
 {% include "tournaments/_empty_state.html" with message="No results recorded for this player yet." %}
 {% endif %}
 
+</section>
+
+<section>
 <h2>Opponents</h2>
 {% if played or unplayed %}
 <div class="table-scroll table-narrow">
@@ -101,6 +106,8 @@
 {% else %}
 {% include "tournaments/_empty_state.html" with message="No other players in this division." %}
 {% endif %}
+</section>
+</div>
 {% else %}
 {% include "tournaments/_empty_state.html" with message="No entrants yet." %}
 {% endif %}
