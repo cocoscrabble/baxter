@@ -2442,14 +2442,16 @@ h3 + .note {
 }
 .player-result-W { color: var(--color-success-text); font-weight: 600; }
 .player-result-L { color: var(--color-error-text); font-weight: 600; }
-/* Opponents not yet met: listed last, in the pairable blue so they read as
-   "still available" rather than greyed-out/disabled. */
+/* Opponents not yet met: listed last, on a grey-blue band with deep blue text
+   so they read as "still available" rather than greyed-out/disabled. The text
+   is darker than --color-pairable because this band is darker than its -light
+   partner; together they clear WCAG AA at about 5.4:1. */
 .opponent-unplayed,
 .opponent-unplayed a {
-    color: var(--color-pairable);
+    color: #1d5f8a;
 }
 .opponent-unplayed td {
-    background-color: var(--color-pairable-light);
+    background-color: #dfe5e9;
 }
 /* Rounds and opponents side by side once there is room for both; rounds gets
    the larger share for its eight columns. Below that they stack. */
