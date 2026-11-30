@@ -234,6 +234,38 @@ class SyncTests(SubmissionFixture):
         self.assertTrue(s.id_map_applied)
         self.assertTrue(any("T-9 -> 0266" in n for n in record.submission_notes))
 
+    def test_the_id_map_lands_before_the_roster_so_nothing_is_held_back(self):
+        # The roster the deploy publishes already lists the guest under the
+        # number staff gave them. Were the roster applied first, that row
+        # would match the guest by name and wait for someone to confirm what
+        # the id map does a moment later (found end to end, 2026-11-29).
+        from tournaments.roster_sync import run_sync
+
+        self.submission(remote_id=7, status="awaiting_signoff")
+        approved = {**ACCEPTED, "status": "approved", "id_map": {"T-9": "0266"}}
+        roster = {
+            "schema": "coco.roster/1",
+            "generated_at": "2026-11-29T00:00:00Z",
+            "players": [
+                {
+                    "player_number": "0266",
+                    "name": self.guest.name,
+                    "rating": 1433,
+                    "deviation": 117.0,
+                    "career_games": 4,
+                    "last_played": "2026-11-29",
+                }
+            ],
+        }
+        with (
+            patch("tournaments.rating_submission._request", return_value=approved),
+            patch("tournaments.roster_sync.fetch_roster", return_value=roster),
+        ):
+            record = run_sync(RosterSync.SCHEDULED)
+        self.assertEqual(record.pending, [])
+        self.guest.refresh_from_db()
+        self.assertEqual((self.guest.player_number, self.guest.rating), ("0266", 1433))
+
     def test_a_guest_who_is_an_existing_player_is_merged(self):
         existing = Player.objects.create(
             name="Real Person", player_number="0500", rating=1600

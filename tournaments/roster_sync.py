@@ -56,16 +56,24 @@ def run_sync(source, raw=None, actor=None) -> RosterSync:
 
 
 def _run_sync(source, raw):
-    """The roster, then the official-ratings feed, on one record.
+    """Submissions, the roster, then the official-ratings feed, on one record.
 
-    The feed goes second so that any number it names is one the roster has
-    just given us. It is fetched only when the roster was too (not for an
-    uploaded snapshot, which is the offline path) and is attempted even if the
-    roster failed: the two are independent documents, and an error in one is
-    no reason to leave the other stale.
+    Submissions go first so that an id map approved since the last pull has
+    renumbered its guests before the roster arrives: the roster row then
+    updates the player, rather than being held back as a name match for
+    someone to confirm what staff already decided. The feed goes after the
+    roster so that any number it names is one the roster has just given us.
+    Both are fetched only when the roster is (not for an uploaded snapshot,
+    which is the offline path), and each is attempted whatever became of the
+    others: they are independent documents, and an error in one is no reason
+    to leave another stale.
     """
+    from .rating_submission import sync_submissions
+
     record = RosterSync(source=source)
     fetching = raw is None
+    if fetching:
+        sync_submissions(record)
     try:
         if fetching:
             raw = fetch_roster()
@@ -91,17 +99,13 @@ def _run_sync(source, raw):
 
 
 def _sync_feed(record, fetching):
-    """The official-ratings feed, then submissions: the two other things the
-    central database has to tell us, both only when we are online."""
+    """The official-ratings feed, only when we are online."""
     if not fetching:
         return
     if feed_configured():
         sync_feed(record)
         if record.feed_error:
             logger.warning("Ratings feed failed: %s", record.feed_error)
-    from .rating_submission import sync_submissions
-
-    sync_submissions(record)
 
 
 def pending_resolutions(record=None):

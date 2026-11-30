@@ -545,9 +545,16 @@ revisited then.
 ### 7. One sync run on Baxter
 
 `pull_roster` becomes the general cocodb sync (keep the command name, and the
-cron entry in `app.json` moves to hourly): roster, ratings feed, then open
-submissions, in that order. The roster goes first so an id map never points at
-a number Baxter has not seen. It's one `run_sync`, one `RosterSync`-style
+cron entry in `app.json` moves to hourly): open submissions, roster, then
+ratings feed, in that order. *Changed 2026-11-29, found running both apps
+locally end to end:* the first cut put the roster first, "so an id map never
+points at a number Baxter has not seen". But the deploy that rates a
+tournament also publishes its new player on the roster, so the roster row
+matched the still-unrenumbered guest by name and was held back for someone to
+confirm what the id map did a moment later. Applying the id map first fixes
+that: the guest already holds the new number, and the roster row updates them.
+A number Baxter has not seen is no problem either way: `apply_id_map`
+renumbers the guest onto it and the roster row fills them in. It's one `run_sync`, one `RosterSync`-style
 record (rename to `CocoSync`, or add the new counts), and one admin-log entry,
 so all the existing failure visibility (non-zero exit for cron, flagged on
 `/manage/` after a week of failure) covers the new feeds for free.
