@@ -57,17 +57,23 @@ class PlayerHistoryTests(TestCase):
         self.assertEqual([r.started for r in rounds[:2]], [True, False])
         self.assertEqual(rounds[-1].total_spread, -120)
 
-    def test_opponents_most_played_first_then_the_unmet_in_seed_order(self):
+    def test_opponents_most_played_first_then_most_recent_then_the_unmet(self):
         a, b, c, d = self.entrant1, self.entrant2, self.entrant3, self.entrant4
-        self._game(1, a, b, 400, 350)
-        self._game(2, d, a, 420, 300)
+        self._game(1, a, d, 400, 350)
+        self._game(2, c, a, 420, 300)
         self._game(3, a, d, 410, 400)
+        self._game(4, a, c, 410, 400)
+        self._game(5, a, d, 410, 400)
+        rounds_only = [o.rounds for o in player_history(self.division, a)[1]]
+        self.assertEqual(rounds_only, [[1, 3, 5], [2, 4], []])
+        self._game(6, a, c, 410, 400)
+        self._game(7, b, a, 410, 400)
         _, opponents = player_history(self.division, a)
+        # c and d have met a three times each; c more recently. b once.
         self.assertEqual(
-            [(o.entrant, o.games, o.rounds) for o in opponents],
-            [(d, 2, [2, 3]), (b, 1, [1]), (c, 0, [])],
+            [(o.entrant, o.games) for o in opponents], [(c, 3), (d, 3), (b, 1)]
         )
-        self.assertEqual(opponents[0].record, "1-1")
+        self.assertEqual(opponents[0].record, "2-1")
 
     def test_page_is_editor_only(self):
         self.client.login(username="other", password="testpass123")

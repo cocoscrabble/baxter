@@ -65,8 +65,8 @@ def player_history(division, entrant):
 
     ``rounds`` is one :class:`RoundRow` per result slip, in round order, each
     carrying the running record and spread. ``opponents`` is every other
-    entrant, most-played first (ties in seed order), so the ones never met come
-    last.
+    entrant, most-played first, then most recently played, so the ones never
+    met come last (in seed order).
     """
     slips = (
         division.result_slips.filter(winner=entrant)
@@ -123,5 +123,9 @@ def player_history(division, entrant):
             else:
                 tally.ties += 1
 
-    opponents = sorted(by_pk.values(), key=lambda o: -o.games)
+    # Most-played first, then most recently played; the unmet keep seed order.
+    opponents = sorted(
+        by_pk.values(),
+        key=lambda o: (-o.games, -o.rounds[-1] if o.rounds else 0),
+    )
     return rounds, opponents
