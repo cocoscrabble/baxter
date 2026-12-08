@@ -1,7 +1,7 @@
-"""Baxter's driver for ``pairing_diagram``: turns pairings into its input spec.
+"""The Baxter half of pairing diagrams: turns pairings into the renderer's spec.
 
-The renderer knows nothing about Baxter. This is the other half: it builds the
-spec from either
+The renderer (``render``) knows nothing about Baxter. This builds its spec from
+either
 
 * the engine, for a strategy over a synthetic field (``Player 1`` .. ``Player
   n``, seeded in that order) — what documentation wants, or

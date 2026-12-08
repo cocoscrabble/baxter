@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Pairing diagrams - Baxter{% endblock %}
+
+{% block content %}
+<h1>Pairing diagrams</h1>
+<p>
+    See how a pairing strategy groups and pairs a field. Players are seeded in
+    order, Player 1 highest. Each bracket joins two players paired that round;
+    colours mark the groups the rounds form, and an open circle is a bye.
+</p>
+
+{# GET, so a diagram is a link that can be sent to somebody. #}
+<form method="get" class="diagram-form">
+    {% for field in form %}
+    <label>{{ field.label }}
+        {{ field }}
+        {% if field.errors %}<span class="error">{{ field.errors|join:" " }}</span>{% endif %}
+    </label>
+    {% endfor %}
+    <button type="submit" class="btn-primary">Draw</button>
+</form>
+<p class="note">
+    Up to {{ form.fields.players.max_value }} players and {{ max_rounds }} rounds.
+    Leave rounds blank for the block's usual length (3 for quads, 5 for sixes).
+</p>
+
+{% if error %}
+<p class="error">{{ error }}</p>
+{% endif %}
+
+{% if svg %}
+{% if results_driven %}
+<p class="note">
+    This strategy pairs each round from the results so far, so only round 1 can
+    be drawn without them.
+</p>
+{% endif %}
+<div class="diagram">{{ svg }}</div>
+<p>
+    Download: <a href="?{{ query }}&amp;format=svg">SVG</a> ·
+    <a href="?{{ query }}&amp;format=html">HTML</a>
+</p>
+{% endif %}
+{% endblock %}

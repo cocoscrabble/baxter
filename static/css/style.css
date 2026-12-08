@@ -2466,3 +2466,23 @@ h3 + .note {
         max-width: none;
     }
 }
+
+/* Public pairing-diagram page (tournaments/pairing_diagram). */
+.diagram-form {
+    display: flex;
+    align-items: end;
+    gap: var(--space-md);
+    margin-bottom: var(--space-sm);
+    flex-wrap: wrap;
+}
+
+.diagram-form label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.diagram {
+    overflow-x: auto;
+    margin: var(--space-md) 0;
+}

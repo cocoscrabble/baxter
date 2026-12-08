@@ -3,20 +3,23 @@
     manage.py pairing_diagram --strategy Quads_Equalized --players 10 -o quads.svg
     manage.py pairing_diagram --division d_abc123 --rounds 4-6 -o r4-6.html
 
+    manage.py pairing_diagram --from-spec edited.json -o edited.svg
+
 ``--strategy`` pairs a synthetic field (Player 1 .. Player n, seeded in that
 order) through the engine; ``--division`` draws that division's stored
 pairings. Brackets are coloured by the groups the rounds form unless
 ``--no-groups``. ``--spec`` writes the renderer's JSON input instead, to edit
-by hand (contenders, say) and render with ``python -m pairing_diagram``.
+by hand (contenders, say) and draw with ``--from-spec``.
 """
 
 import json
+import sys
 
 from django.core.management.base import BaseCommand, CommandError
 
-from pairing_diagram import render_html, render_svg
 from tournaments.models import Division
-from tournaments.pairing_diagrams import spec_from_division, spec_from_engine
+from tournaments.pairing_diagram import render_html, render_svg
+from tournaments.pairing_diagram.driver import spec_from_division, spec_from_engine
 
 
 def _round_range(text):
@@ -36,6 +39,7 @@ class Command(BaseCommand):
         source = parser.add_mutually_exclusive_group(required=True)
         source.add_argument("--strategy", help="a pairing strategy, e.g. Sixes")
         source.add_argument("--division", help="a division's public id (d_...)")
+        source.add_argument("--from-spec", help="draw a spec JSON file (- for stdin)")
         parser.add_argument("--players", type=int, help="field size (--strategy)")
         parser.add_argument(
             "--rounds",
@@ -52,7 +56,9 @@ class Command(BaseCommand):
     def handle(self, *args, **opts):
         groups = not opts["no_groups"]
         try:
-            if opts["strategy"]:
+            if opts["from_spec"]:
+                spec = self._read_spec(opts["from_spec"])
+            elif opts["strategy"]:
                 if not opts["players"]:
                     raise CommandError("--strategy needs --players")
                 rounds = int(opts["rounds"]) if opts["rounds"] else None
@@ -90,3 +96,12 @@ class Command(BaseCommand):
             self.stdout.write(f"Wrote {out}")
         else:
             self.stdout.write(text, ending="")
+
+    def _read_spec(self, path):
+        try:
+            if path == "-":
+                return json.load(sys.stdin)
+            with open(path) as f:
+                return json.load(f)
+        except (OSError, json.JSONDecodeError) as e:
+            raise CommandError(f"--from-spec: {e}")

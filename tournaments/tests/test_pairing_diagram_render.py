@@ -1,14 +1,11 @@
-"""Tests for the standalone renderer. Plain ``unittest``: run with
-``python -m unittest pairing_diagram.tests`` (Django's runner finds them too)."""
+"""Tests for the pairing diagram renderer (``tournaments.pairing_diagram.render``)."""
 
-import json
-import subprocess
 import sys
 import unittest
 import xml.etree.ElementTree as ET
 
-from pairing_diagram import render_html, render_svg, validate
-from pairing_diagram.render import NEUTRAL, assign_lanes
+from tournaments.pairing_diagram import render, render_html, render_svg, validate
+from tournaments.pairing_diagram.render import NEUTRAL, assign_lanes
 
 SVG = "{http://www.w3.org/2000/svg}"
 
@@ -106,38 +103,25 @@ class RenderTests(unittest.TestCase):
         self.assertIn("<svg", html)
         self.assertIn("<title>Demo</title>", html)
 
-    def test_command_line(self):
-        out = subprocess.run(
-            [sys.executable, "-m", "pairing_diagram", "-"],
-            input=json.dumps(spec([[0, 1]], n=2)),
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-        self.assertTrue(out.startswith("<svg"))
-
 
 class StandaloneTests(unittest.TestCase):
-    def test_imports_only_the_standard_library(self):
-        """The package is meant to be lifted out of Baxter as it stands."""
+    def test_the_renderer_imports_only_the_standard_library(self):
+        """No Django, no Baxter: the drawing code stays self-contained."""
         import ast
         from pathlib import Path
 
-        for path in Path(__file__).parent.glob("*.py"):
-            for node in ast.walk(ast.parse(path.read_text())):
-                if isinstance(node, ast.Import):
-                    names = [a.name for a in node.names]
-                elif isinstance(node, ast.ImportFrom) and node.level == 0:
-                    names = [node.module]
-                else:
-                    continue
-                for name in names:
-                    top = name.split(".")[0]
-                    self.assertTrue(
-                        top in sys.stdlib_module_names or top == "pairing_diagram",
-                        f"{path.name} imports {name}",
-                    )
-
-
-if __name__ == "__main__":
-    unittest.main()
+        path = Path(render.__file__)
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                self.assertEqual(node.level, 0, "no relative imports")
+                names = [node.module]
+            else:
+                continue
+            for name in names:
+                self.assertIn(
+                    name.split(".")[0],
+                    sys.stdlib_module_names,
+                    f"render.py imports {name}",
+                )

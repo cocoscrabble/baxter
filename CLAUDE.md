@@ -30,11 +30,12 @@ or `jj commit <paths> -m "..."` to commit only some paths.
 
 ## Pairing diagrams
 
-`pairing_diagram/` draws a names column with bracket lines per round (SVG/HTML)
-for documentation. It is standalone — standard library only, **no Baxter
-imports** — and takes a plain JSON spec (format in its `__init__.py`).
-`tournaments/pairing_diagrams.py` is the Baxter driver (engine or a division's
-pairings → spec); `manage.py pairing_diagram --strategy Sixes --players 14 -o x.svg`.
+`tournaments/pairing_diagram/` draws a names column with bracket lines per round
+(SVG/HTML). `render.py` is standard library only — **no Django or Baxter
+imports** (a test enforces it) — and takes a plain spec (format in its
+docstring); `driver.py` builds the spec from the engine or a division. Frontends:
+`manage.py pairing_diagram` and the public `/pairing-diagram/` page, which is
+deliberately unlinked for now (early testers have the URL).
 
 ## Pairing engine (Rust)
 

@@ -2,12 +2,15 @@
 a division's stored pairings."""
 
 import io
+import json
+import tempfile
 
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
 from tournaments.generate_pairings import regenerate_pairings
-from tournaments.pairing_diagrams import spec_from_division, spec_from_engine
+from tournaments.pairing_diagram.driver import spec_from_division, spec_from_engine
 from tournaments.tests.test_byes import make_division
 from users.models import User
 
@@ -60,3 +63,70 @@ class FromDivisionTests(TestCase):
             "pairing_diagram", "--strategy", "Sixes", "--players", "8", stdout=out
         )
         self.assertTrue(out.getvalue().startswith("<svg"))
+
+
+class CommandTests(SimpleTestCase):
+    def test_a_written_spec_draws_back(self):
+        spec = io.StringIO()
+        call_command(
+            "pairing_diagram",
+            "--strategy",
+            "Sixes",
+            "--players",
+            "8",
+            "--spec",
+            stdout=spec,
+        )
+        edited = json.loads(spec.getvalue())
+        edited["groups"]["g1"]["label"] = "Contenders"
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+            json.dump(edited, f)
+            f.flush()
+            out = io.StringIO()
+            call_command("pairing_diagram", "--from-spec", f.name, stdout=out)
+        self.assertIn("Contenders", out.getvalue())
+
+
+class PublicPageTests(TestCase):
+    """The page is public: every request here is logged out."""
+
+    def get(self, **params):
+        return self.client.get(reverse("pairing_diagram"), params)
+
+    def test_unsubmitted_shows_the_form_and_no_diagram(self):
+        response = self.get()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="strategy"')
+        self.assertNotContains(response, "<svg")
+
+    def test_draws_a_block_with_its_groups(self):
+        response = self.get(strategy="Sixes", players=16, groups="on")
+        self.assertContains(response, "<svg")
+        self.assertContains(response, "Round 5")  # sixes default to 5 rounds
+        self.assertContains(response, "Quad: 13, 14, 15, 16")
+        self.assertContains(response, "format=svg")
+
+    def test_a_results_driven_strategy_draws_round_one_only(self):
+        response = self.get(strategy="KotH", players=8, rounds=5)
+        self.assertContains(response, "Round 1")
+        self.assertNotContains(response, "Round 2")
+        self.assertContains(response, "only round 1")
+
+    def test_downloads(self):
+        svg = self.get(strategy="Quads_Clustered", players=8, format="svg")
+        self.assertEqual(svg["Content-Type"], "image/svg+xml; charset=utf-8")
+        self.assertIn("attachment", svg["Content-Disposition"])
+        self.assertTrue(svg.content.startswith(b"<svg"))
+        html = self.get(strategy="Quads_Clustered", players=8, format="html")
+        self.assertTrue(html.content.startswith(b"<!DOCTYPE html>"))
+
+    def test_bounds_are_enforced(self):
+        response = self.get(strategy="RoundRobin", players=500)
+        self.assertNotContains(response, "<svg")
+        self.assertContains(response, "less than or equal to 64")
+        response = self.get(strategy="COP", players=8)
+        self.assertNotContains(response, "<svg")
+
+    def test_an_unpairable_field_is_reported(self):
+        response = self.get(strategy="Quads_Clustered", players=2)
+        self.assertContains(response, "field too small for quads")
