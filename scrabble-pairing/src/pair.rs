@@ -1576,6 +1576,55 @@ mod tests {
     }
 
     #[test]
+    fn quads_hex_follows_the_three_round_quad_rotation() {
+        // 10 = one quad + one hex, paired as quads. Quads is the primary
+        // pairing, so the hex plays three rounds of its round robin, like the
+        // quads, never sixes' rounds 4-5 — even in a block set longer than three,
+        // where the whole block starts its rotation again from round 4.
+        for strat in ["Quads_Clustered", "Quads_Distributed", "Quads_Equalized"] {
+            let players: Vec<String> = (0..10)
+                .map(|i| format!(r#"{{"name":"P{}","rating":{}}}"#, i + 1, 2000 - 10 * i))
+                .collect();
+            let rounds: Vec<String> = (1..=5)
+                .map(|r| format!(r#"{{"round":{r},"start_round":0,"pairing":"{strat}"}}"#))
+                .collect();
+            let json = format!(
+                r#"{{"players":[{}],"round_pairings":[{}]}}"#,
+                players.join(","),
+                rounds.join(",")
+            );
+            let out = pair(&input(&json));
+            assert_eq!(out.len(), 5, "{strat}");
+            let pairs = |r: usize| -> HashSet<(String, String)> {
+                out[r]
+                    .pairings
+                    .iter()
+                    .map(|p| {
+                        let mut k = [p.first.clone(), p.second.clone()];
+                        k.sort();
+                        (k[0].clone(), k[1].clone())
+                    })
+                    .collect()
+            };
+            // Three rounds, no rematches: everyone, hex included, meets three
+            // different opponents.
+            let mut opponents: HashMap<String, HashSet<String>> = HashMap::new();
+            for r in 0..3 {
+                assert!(out[r].error.is_none(), "{strat} {:?}", out[r]);
+                assert_eq!(out[r].pairings.len(), 5, "{strat} round {}", r + 1);
+                for (a, b) in pairs(r) {
+                    assert!(opponents.entry(a.clone()).or_default().insert(b.clone()));
+                    assert!(opponents.entry(b).or_default().insert(a));
+                }
+            }
+            assert!(opponents.values().all(|o| o.len() == 3), "{strat}");
+            // Rounds 4-5 are rounds 1-2 again for every group, the hex too.
+            assert_eq!(pairs(3), pairs(0), "{strat}");
+            assert_eq!(pairs(4), pairs(1), "{strat}");
+        }
+    }
+
+    #[test]
     fn equalized_quads_make_four_quads_and_one_hex_for_22_players() {
         let players: Vec<String> = (0..22)
             .map(|i| format!(r#"{{"name":"P{}","rating":{}}}"#, i + 1, 2000 - 10 * i))

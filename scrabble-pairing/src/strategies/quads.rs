@@ -14,8 +14,8 @@ use super::{guard_no_dropped_in_block, Ctx};
 // Quad pairings for four players 0-3, indexed by round position.
 const PAIRINGS4: [[[usize; 2]; 2]; 3] = [[[0, 3], [1, 2]], [[0, 2], [1, 3]], [[0, 1], [2, 3]]];
 
-// Round robin for six players 0-5, indexed by round position. The first three
-// rounds are all a quads block's hex plays; a sixes block plays all five.
+// Round robin for six players 0-5, indexed by round position. A sixes block
+// plays all five; a quads block's hex only the first three.
 const PAIRINGS6: [[[usize; 2]; 3]; 5] = [
     [[0, 1], [2, 3], [4, 5]],
     [[0, 2], [3, 4], [1, 5]],
@@ -54,16 +54,21 @@ fn quad_position(rp: &RoundPairing, round_pairings: &[RoundPairing]) -> usize {
 }
 
 /// Add the pairings for one round position across every group.
-fn pair_groups_at_position(groups: &[Vec<Player>], pos: usize) -> Pairings {
+///
+/// The block runs on its primary strategy's rotation, `cycle` rounds long (3
+/// for quads, 5 for sixes), and starts it again after that. A group of the
+/// other size follows that rotation, not its own: a quads block's hex plays
+/// only the first three rounds of its round robin, and a sixes field's leftover
+/// quad, done after three, plays its first rounds again in rounds 4-5 rather
+/// than sitting out unpaired.
+fn pair_groups_at_position(groups: &[Vec<Player>], pos: usize, cycle: usize) -> Pairings {
+    let pos = pos % cycle;
     let mut out = Pairings::new();
     for group in groups {
-        // A group whose round robin is done before the block is starts it again:
-        // a sixes field's leftover quad plays its first two rounds again in
-        // rounds 4-5 rather than sitting out unpaired.
         let pairs: &[[usize; 2]] = if group.len() == 4 {
             &PAIRINGS4[pos % PAIRINGS4.len()]
         } else {
-            &PAIRINGS6[pos % PAIRINGS6.len()]
+            &PAIRINGS6[pos]
         };
         for &[a, b] in pairs {
             if let (Some(pa), Some(pb)) = (group.get(a), group.get(b)) {
@@ -124,7 +129,7 @@ pub fn pair_clustered_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
         i += 4;
     }
     maybe_add_hex(&mut quads, &standings, last_quad);
-    Ok(pair_groups_at_position(&quads, pos))
+    Ok(pair_groups_at_position(&quads, pos, PAIRINGS4.len()))
 }
 
 pub fn pair_distributed_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
@@ -138,7 +143,7 @@ pub fn pair_distributed_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairin
         quads[i % stride].push(p.clone());
     }
     maybe_add_hex(&mut quads, &standings, last_quad);
-    Ok(pair_groups_at_position(&quads, pos))
+    Ok(pair_groups_at_position(&quads, pos, PAIRINGS4.len()))
 }
 
 pub fn pair_equalized_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
@@ -153,7 +158,7 @@ pub fn pair_equalized_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
         quads[i % stride].push(p.clone());
     }
     maybe_add_hex(&mut quads, &standings, last_quad);
-    Ok(pair_groups_at_position(&quads, pos))
+    Ok(pair_groups_at_position(&quads, pos, PAIRINGS4.len()))
 }
 
 pub fn pair_sixes(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
@@ -168,7 +173,7 @@ pub fn pair_sixes(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> 
         hexes[i % stride].push(p.clone());
     }
     maybe_add_quads(&mut hexes, &standings, last_hex);
-    Ok(pair_groups_at_position(&hexes, pos))
+    Ok(pair_groups_at_position(&hexes, pos, PAIRINGS6.len()))
 }
 
 /// Snake-reorder the first `count` players in chunks of `stride`, flipping every
