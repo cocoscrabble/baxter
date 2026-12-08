@@ -14,11 +14,14 @@ use super::{guard_no_dropped_in_block, Ctx};
 // Quad pairings for four players 0-3, indexed by round position.
 const PAIRINGS4: [[[usize; 2]; 2]; 3] = [[[0, 3], [1, 2]], [[0, 2], [1, 3]], [[0, 1], [2, 3]]];
 
-// Incomplete round robin for six players 0-5, indexed by round position.
-const PAIRINGS6: [[[usize; 2]; 3]; 3] = [
+// Round robin for six players 0-5, indexed by round position. The first three
+// rounds are all a quads block's hex plays; a sixes block plays all five.
+const PAIRINGS6: [[[usize; 2]; 3]; 5] = [
     [[0, 1], [2, 3], [4, 5]],
     [[0, 2], [3, 4], [1, 5]],
     [[0, 3], [1, 4], [2, 5]],
+    [[0, 4], [1, 2], [3, 5]],
+    [[0, 5], [1, 3], [2, 4]],
 ];
 
 /// Start-round standings for a quad/sixes round, with a bye appended for an odd
@@ -54,16 +57,13 @@ fn quad_position(rp: &RoundPairing, round_pairings: &[RoundPairing]) -> usize {
 fn pair_groups_at_position(groups: &[Vec<Player>], pos: usize) -> Pairings {
     let mut out = Pairings::new();
     for group in groups {
+        // A group whose round robin is done before the block is starts it again:
+        // a sixes field's leftover quad plays its first two rounds again in
+        // rounds 4-5 rather than sitting out unpaired.
         let pairs: &[[usize; 2]] = if group.len() == 4 {
-            match PAIRINGS4.get(pos) {
-                Some(p) => p,
-                None => continue,
-            }
+            &PAIRINGS4[pos % PAIRINGS4.len()]
         } else {
-            match PAIRINGS6.get(pos) {
-                Some(p) => p,
-                None => continue,
-            }
+            &PAIRINGS6[pos % PAIRINGS6.len()]
         };
         for &[a, b] in pairs {
             if let (Some(pa), Some(pb)) = (group.get(a), group.get(b)) {

@@ -166,7 +166,7 @@ def default_block_rounds(n_entrants: int) -> dict:
         RP.Quads_Clustered: 3,
         RP.Quads_Distributed: 3,
         RP.Quads_Equalized: 3,
-        RP.Sixes: 3,
+        RP.Sixes: 5,
     }
 
 

@@ -218,7 +218,8 @@ class DefaultBlockRoundsTests(TestCase):
         self.assertEqual(d["DoubleRoundRobin"], 14)
         self.assertEqual(d["Charlottesville"], 4)
         self.assertEqual(d["Quads_Clustered"], 3)
-        self.assertEqual(d["Sixes"], 3)
+        # A group of six plays each of the other five once.
+        self.assertEqual(d["Sixes"], 5)
 
     def test_odd_field_round_robin(self):
         self.assertEqual(default_block_rounds(7)["RoundRobin"], 7)

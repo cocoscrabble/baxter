@@ -1504,6 +1504,77 @@ mod tests {
         }
     }
 
+    fn sixes_block(n: usize) -> Vec<RoundResult> {
+        let players: Vec<String> = (0..n)
+            .map(|i| format!(r#"{{"name":"P{}","rating":{}}}"#, i + 1, 2000 - 10 * i))
+            .collect();
+        let rounds: Vec<String> = (1..=5)
+            .map(|r| format!(r#"{{"round":{r},"start_round":0,"pairing":"Sixes"}}"#))
+            .collect();
+        let json = format!(
+            r#"{{"players":[{}],"round_pairings":[{}]}}"#,
+            players.join(","),
+            rounds.join(",")
+        );
+        pair(&input(&json))
+    }
+
+    #[test]
+    fn sixes_block_is_a_five_round_round_robin() {
+        // Every hex plays all five rounds, and nobody meets anyone twice.
+        for n in [6, 12, 18] {
+            let out = sixes_block(n);
+            assert_eq!(out.len(), 5);
+            let mut opponents: HashMap<String, HashSet<String>> = HashMap::new();
+            for round in &out {
+                assert!(round.error.is_none(), "n{n} {round:?}");
+                assert_eq!(round.pairings.len(), n / 2, "n{n} round {}", round.round);
+                for p in &round.pairings {
+                    for (a, b) in [(&p.first, &p.second), (&p.second, &p.first)] {
+                        assert!(
+                            opponents.entry(a.clone()).or_default().insert(b.clone()),
+                            "n{n}: {a} met {b} twice"
+                        );
+                    }
+                }
+            }
+            assert_eq!(opponents.len(), n);
+            assert!(opponents.values().all(|o| o.len() == 5), "n{n}");
+        }
+    }
+
+    #[test]
+    fn sixes_leftover_quad_restarts_its_round_robin() {
+        // 10 = one hex + one quad. The quad's round robin is three rounds, so in
+        // rounds 4-5 it plays its rounds 1-2 again instead of sitting out.
+        let out = sixes_block(10);
+        assert_eq!(out.len(), 5);
+        for round in &out {
+            assert!(round.error.is_none(), "{round:?}");
+            assert_eq!(round.pairings.len(), 5, "round {}", round.round);
+        }
+        let pairs = |r: usize| -> HashSet<(String, String)> {
+            out[r]
+                .pairings
+                .iter()
+                .map(|p| {
+                    let mut k = [p.first.clone(), p.second.clone()];
+                    k.sort();
+                    (k[0].clone(), k[1].clone())
+                })
+                .collect()
+        };
+        // The quad is the bottom four (P7-P10).
+        let quad = |r: usize| -> HashSet<(String, String)> {
+            pairs(r)
+                .into_iter()
+                .filter(|(a, _)| ["P7", "P8", "P9", "P10"].contains(&a.as_str()))
+                .collect()
+        };
+        assert_eq!(quad(3), quad(0));
+        assert_eq!(quad(4), quad(1));
+    }
+
     #[test]
     fn equalized_quads_make_four_quads_and_one_hex_for_22_players() {
         let players: Vec<String> = (0..22)
