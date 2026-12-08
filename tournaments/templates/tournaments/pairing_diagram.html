@@ -13,13 +13,21 @@
 {# GET, so a diagram is a link that can be sent to somebody. #}
 <form method="get" class="diagram-form">
     {% for field in form %}
-    <label>{{ field.label }}
+    {% if field.widget_type == "checkbox" %}
+    <label class="diagram-form-check">{{ field }} {{ field.label }}</label>
+    {% else %}
+    <label class="diagram-form-field">
+        <span>{{ field.label }}</span>
         {{ field }}
-        {% if field.errors %}<span class="error">{{ field.errors|join:" " }}</span>{% endif %}
     </label>
+    {% endif %}
     {% endfor %}
     <button type="submit" class="btn-primary">Draw</button>
 </form>
+{# Below the row rather than under each field, which would push the row apart. #}
+{% for field in form %}{% if field.errors %}
+<p class="error">{{ field.label }}: {{ field.errors|join:" " }}</p>
+{% endif %}{% endfor %}
 <p class="note">
     Up to {{ form.fields.players.max_value }} players and {{ max_rounds }} rounds.
     Leave rounds blank for the block's usual length (3 for quads, 5 for sixes).

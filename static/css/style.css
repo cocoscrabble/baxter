@@ -2467,18 +2467,45 @@ h3 + .note {
     }
 }
 
-/* Public pairing-diagram page (tournaments/pairing_diagram). */
+/* Public pairing-diagram page (tournaments/pairing_diagram). Controls share
+   one height and a bottom edge, so the label row and the control row each
+   line up whatever the control (select, number, checkbox, button). */
 .diagram-form {
     display: flex;
-    align-items: end;
+    align-items: flex-start;
     gap: var(--space-md);
     margin-bottom: var(--space-sm);
     flex-wrap: wrap;
 }
 
-.diagram-form label {
+.diagram-form-field {
     display: flex;
     flex-direction: column;
+    gap: var(--space-xs);
+}
+
+.diagram-form select,
+.diagram-form input[type="number"],
+.diagram-form button,
+.diagram-form-check {
+    height: 2.5rem;
+    box-sizing: border-box;
+}
+
+.diagram-form input[type="number"] {
+    width: 6rem;
+}
+
+/* The checkbox and the button have no label above them: push them down by a
+   label's height so they sit on the controls' row. */
+.diagram-form-check,
+.diagram-form button {
+    margin-top: calc(1lh + var(--space-xs));
+}
+
+.diagram-form-check {
+    display: flex;
+    align-items: center;
     gap: var(--space-xs);
 }
 
