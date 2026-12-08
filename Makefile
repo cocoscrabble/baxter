@@ -4,10 +4,10 @@ run:
 	uv run python manage.py runserver
 
 test:
-	uv run python manage.py test tournaments.tests --exclude-tag slow
+	uv run python manage.py test tournaments.tests pairing_diagram --exclude-tag slow
 
 test-all:
-	uv run python manage.py test tournaments.tests
+	uv run python manage.py test tournaments.tests pairing_diagram
 
 test-browser:
 	npm run test:browser

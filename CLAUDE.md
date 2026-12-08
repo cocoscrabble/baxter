@@ -28,6 +28,14 @@ model, command, view, template and plan together, so batched work entangles and
 is painful to split. The repo is `jj` (colocated with git): `jj commit -m "..."`,
 or `jj commit <paths> -m "..."` to commit only some paths.
 
+## Pairing diagrams
+
+`pairing_diagram/` draws a names column with bracket lines per round (SVG/HTML)
+for documentation. It is standalone — standard library only, **no Baxter
+imports** — and takes a plain JSON spec (format in its `__init__.py`).
+`tournaments/pairing_diagrams.py` is the Baxter driver (engine or a division's
+pairings → spec); `manage.py pairing_diagram --strategy Sixes --players 14 -o x.svg`.
+
 ## Pairing engine (Rust)
 
 The engine is the `scrabble-pairing` crate (kept wasm-clean), exposed through the
