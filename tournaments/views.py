@@ -3038,6 +3038,32 @@ class DivisionEntrantsEditView(DivisionEditGridView):
     grid = EntrantsGrid()
     active_tab = "edit_entrants"
 
+    def get_context_data(self, division):
+        context = super().get_context_data(division)
+        # Rounds a removal would unpublish: printed, nothing played yet.
+        context["printed_rounds"] = self.grid.printed_rounds(division)
+        return context
+
+    def post(self, request, *args, **kwargs):
+        self._printed_before = self.grid.printed_rounds(self.get_parent())
+        return super().post(request, *args, **kwargs)
+
+    def save_notices(self, division, before):
+        printed_after = set(self.grid.printed_rounds(division))
+        unpublished = [r for r in self._printed_before if r not in printed_after]
+        if not unpublished:
+            return []
+        rounds = ", ".join(str(r) for r in unpublished)
+        return [
+            {
+                "text": (
+                    f"Removing an entrant unpublished round(s) {rounds}. "
+                    "They have been re-paired as drafts — check them on Pair "
+                    "Rounds and publish again."
+                )
+            }
+        ]
+
     def on_saved(self, division, rows, before):
         # The grid's "#" is an auto-increment for new rows, so a bulk add leaves
         # the field in entry order rather than rating order. Renumber it —

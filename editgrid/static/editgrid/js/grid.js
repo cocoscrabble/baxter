@@ -30,8 +30,8 @@ function newRow(gridId, table) {
     return out;
 }
 
-// Create + wire one grid. `opts.beforeSave` runs before each save (e.g. the
-// entrants renumber). Returns the Tabulator instance for custom code to use.
+// Create + wire one grid. `opts.beforeSave(table)` runs before each save and
+// may return false to cancel it. Returns the Tabulator instance for custom code to use.
 export function initGrid(gridId, opts = {}) {
     const cfg = gridConfig(gridId);
     const table = createEditTable("#" + gridId, {

@@ -241,7 +241,8 @@ export function wireSaveButton({ table, gridId, serializeRow, beforeSave }) {
     setEditVersion(gridId, cfg.version);
     table.on("dataChanged", () => markDirty(gridId));
     saveBtn.addEventListener("click", function() {
-        if (beforeSave) beforeSave();
+        // A beforeSave returning false cancels the save (e.g. a declined confirm).
+        if (beforeSave && beforeSave(table) === false) return;
         const rows = table.getData()
             .filter(r => !r._deleted)
             .map(serializeRow);

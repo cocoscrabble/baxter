@@ -1,5 +1,7 @@
 """Concrete editgrid configs for Baxter's editable grids."""
 
+from django.db.models import Q
+
 from editgrid.grids import Column, EditGrid, JsonBlobGrid
 
 from .display import display_names, division_labels, label_entrants
@@ -425,17 +427,63 @@ class EntrantsGrid(EditGrid):
         )
 
     def can_delete(self, entrant):
-        # An entrant with pairings or results can't just be removed — deleting
-        # it would cascade away those Pairing / ResultSlip rows. Registration-
-        # period entrants with no dependents delete normally.
+        # Before a game is played, removing an entrant is a registration fix,
+        # not a withdrawal: any boards already printed are unpublished and
+        # re-paired by ``persist`` (``_unpublish_for_removals``). Once a game
+        # has been played the entrant's history matters, and deleting the row
+        # would cascade away their Pairing / ResultSlip rows — that is what
+        # Withdraw is for.
+        if not entrant.division.result_slips.played().exists():
+            return None
         if (
             entrant.pairings_as_first.exists()
             or entrant.pairings_as_second.exists()
             or entrant.wins.exists()
             or entrant.losses.exists()
         ):
-            return f"{entrant.player.name} has pairings or results — cannot be removed."
+            return (
+                f"{entrant.player.name} has pairings or results and games have "
+                "been played — use Withdraw on the Entrants tab instead."
+            )
         return None
+
+    @staticmethod
+    def printed_rounds(division):
+        """Rounds out of draft, when removing an entrant would still be allowed
+        to take them back: nothing has been played. Empty otherwise."""
+        if division.result_slips.played().exists():
+            return []
+        return sorted(
+            division.round_pairings_set.exclude(status=RoundPairings.DRAFT).values_list(
+                "round", flat=True
+            )
+        )
+
+    def _unpublish_for_removals(self, division, prepared):
+        """Unpublish every printed round if an entrant on one is being removed.
+
+        ``can_delete`` only lets that happen before a game is played, so every
+        such round is eligible. They all go, not just the entrant's: a later
+        round was paired off the earlier boards. ``persist`` then drops the
+        drafts with the rest, and the next Pair Rounds render re-pairs. The
+        division is no longer under way, so the reseed that follows the save
+        applies.
+        """
+        from tournaments.generate_pairings import unpublish_rounds
+
+        kept = {row.player_id for row in prepared}
+        removed = [e.pk for e in division.entrants.all() if e.player_id not in kept]
+        if not removed:
+            return []
+        printed = division.round_pairings_set.exclude(
+            status=RoundPairings.DRAFT
+        ).values_list("round", flat=True)
+        on_a_board = (
+            division.pairings.filter(round__in=list(printed))
+            .filter(Q(first_id__in=removed) | Q(second_id__in=removed))
+            .exists()
+        )
+        return unpublish_rounds(division) if on_a_board else []
 
     # Two entrants in one division may share a name. The guard that used to
     # reject that existed because the pairing engine keyed on the display name;
@@ -512,6 +560,7 @@ class EntrantsGrid(EditGrid):
 
     def persist(self, division, prepared):
         before = self._roster_signature(division)
+        self._unpublish_for_removals(division, prepared)
         super().persist(division, prepared)
         if self._roster_signature(division) != before:
             # Roster membership or a dropped flag changed, so any draft pairings

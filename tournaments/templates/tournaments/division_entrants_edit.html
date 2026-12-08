@@ -18,6 +18,17 @@ nobody could play.
     tab. Withdrawn state is read-only in the <strong>Out</strong> column here.
 </p>
 
+{% if printed_rounds %}
+<p class="note">
+    No games have been played yet, so a player can still be removed here rather
+    than withdrawn. Round{{ printed_rounds|length|pluralize }}
+    {{ printed_rounds|join:", " }} {{ printed_rounds|length|pluralize:"is,are" }}
+    already published: removing a player who is on {{ printed_rounds|length|pluralize:"that board,those boards" }}
+    unpublishes {{ printed_rounds|length|pluralize:"it,them" }}, and the pairings
+    will need to be checked and published again.
+</p>
+{% endif %}
+
 {% include "tournaments/_tabulator_head.html" %}
 {% editgrid_presence grid %}
 
@@ -56,6 +67,7 @@ registration page is for.
     <div id="import-status" class="mt-sm"></div>
 </details>
 
+{{ printed_rounds|json_script:"printed-rounds" }}
 <script>
 const entrantsExtra = {
     bulkImportUrl: "{% url 'bulk_import_entrants' division.tournament.slug division.slug %}",

@@ -19,7 +19,22 @@ import { initGrid } from "/static/editgrid/js/grid.js";
 const gridId = "entrants-table";
 const cfg = window.editgrids[gridId];
 
-initGrid(gridId);
+// Rounds already published while nothing has been played: removing a player
+// unpublishes them (EntrantsGrid._unpublish_for_removals), so say so first.
+const printedRounds = JSON.parse(
+    document.getElementById("printed-rounds")?.textContent || "[]");
+
+initGrid(gridId, {
+    beforeSave(table) {
+        if (!printedRounds.length) return true;
+        const removing = table.getData().filter(r => r._deleted && r.player != null);
+        if (!removing.length) return true;
+        return confirm(
+            `Round(s) ${printedRounds.join(", ")} already published. Removing ` +
+            "a player on those boards unpublishes them, and the pairings will " +
+            "need to be checked and published again. Continue?");
+    },
+});
 
 // -- Bulk Import --
 
