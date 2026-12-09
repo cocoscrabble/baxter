@@ -1544,15 +1544,46 @@ mod tests {
     }
 
     #[test]
-    fn sixes_leftover_quad_restarts_its_round_robin() {
-        // 10 = one hex + one quad. The quad's round robin is three rounds, so in
-        // rounds 4-5 it plays its rounds 1-2 again instead of sitting out.
-        let out = sixes_block(10);
-        assert_eq!(out.len(), 5);
-        for round in &out {
-            assert!(round.error.is_none(), "{round:?}");
-            assert_eq!(round.pairings.len(), 5, "round {}", round.round);
+    fn sixes_leftover_eight_or_ten_play_a_mini_round_robin() {
+        // A field that doesn't divide into sixes leaves its bottom 8 or 10 as
+        // one group playing five rounds of its own round robin: every round
+        // full, nobody meets anyone twice, and the leftover never meets a hex.
+        for (n, leftover) in [(8, 8), (10, 10), (14, 8), (16, 10), (20, 8)] {
+            let out = sixes_block(n);
+            assert_eq!(out.len(), 5);
+            let bottom: HashSet<String> = (n - leftover + 1..=n).map(|i| format!("P{i}")).collect();
+            let mut opponents: HashMap<String, HashSet<String>> = HashMap::new();
+            for round in &out {
+                assert!(round.error.is_none(), "n{n} {round:?}");
+                assert_eq!(round.pairings.len(), n / 2, "n{n} round {}", round.round);
+                for p in &round.pairings {
+                    assert_eq!(
+                        bottom.contains(&p.first),
+                        bottom.contains(&p.second),
+                        "n{n}: {} v {} crosses groups",
+                        p.first,
+                        p.second
+                    );
+                    for (a, b) in [(&p.first, &p.second), (&p.second, &p.first)] {
+                        assert!(
+                            opponents.entry(a.clone()).or_default().insert(b.clone()),
+                            "n{n}: {a} met {b} twice"
+                        );
+                    }
+                }
+            }
+            assert!(opponents.values().all(|o| o.len() == 5), "n{n}");
         }
+    }
+
+    #[test]
+    fn sixes_field_of_four_is_one_quad() {
+        // Too small for sixes or a leftover group: a single quad, which runs
+        // out of new opponents after three rounds and starts again.
+        let out = sixes_block(4);
+        assert!(out
+            .iter()
+            .all(|r| r.error.is_none() && r.pairings.len() == 2));
         let pairs = |r: usize| -> HashSet<(String, String)> {
             out[r]
                 .pairings
@@ -1564,15 +1595,7 @@ mod tests {
                 })
                 .collect()
         };
-        // The quad is the bottom four (P7-P10).
-        let quad = |r: usize| -> HashSet<(String, String)> {
-            pairs(r)
-                .into_iter()
-                .filter(|(a, _)| ["P7", "P8", "P9", "P10"].contains(&a.as_str()))
-                .collect()
-        };
-        assert_eq!(quad(3), quad(0));
-        assert_eq!(quad(4), quad(1));
+        assert_eq!(pairs(3), pairs(0));
     }
 
     #[test]

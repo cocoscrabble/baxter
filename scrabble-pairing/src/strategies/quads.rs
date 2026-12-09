@@ -53,24 +53,35 @@ fn quad_position(rp: &RoundPairing, round_pairings: &[RoundPairing]) -> usize {
     0
 }
 
+/// Round `pos` of a circle-method round robin for an even `n` players: the
+/// last player is fixed and the rest rotate. Rounds `0..n-1` are all distinct.
+fn circle_round(n: usize, pos: usize) -> Vec<[usize; 2]> {
+    let m = n - 1;
+    let pos = pos % m;
+    let mut out = vec![[pos, m]];
+    for i in 1..n / 2 {
+        out.push([(pos + i) % m, (pos + m - i) % m]);
+    }
+    out
+}
+
 /// Add the pairings for one round position across every group.
 ///
 /// The block runs on its primary strategy's rotation, `cycle` rounds long (3
-/// for quads, 5 for sixes), and starts it again after that. A group of the
-/// other size follows that rotation, not its own: a quads block's hex plays
-/// only the first three rounds of its round robin, and a sixes field's leftover
-/// quad, done after three, plays its first rounds again in rounds 4-5 rather
-/// than sitting out unpaired.
+/// for quads, 5 for sixes), and starts it again after that. A group of
+/// another size follows that rotation, not its own: a quads block's hex plays
+/// only the first three rounds of its round robin, and a sixes field's
+/// leftover eight or ten play the first five rounds of theirs.
 fn pair_groups_at_position(groups: &[Vec<Player>], pos: usize, cycle: usize) -> Pairings {
     let pos = pos % cycle;
     let mut out = Pairings::new();
     for group in groups {
-        let pairs: &[[usize; 2]] = if group.len() == 4 {
-            &PAIRINGS4[pos % PAIRINGS4.len()]
-        } else {
-            &PAIRINGS6[pos]
+        let pairs: Vec<[usize; 2]> = match group.len() {
+            4 => PAIRINGS4[pos % PAIRINGS4.len()].to_vec(),
+            6 => PAIRINGS6[pos].to_vec(),
+            n => circle_round(n, pos),
         };
-        for &[a, b] in pairs {
+        for [a, b] in pairs {
             if let (Some(pa), Some(pb)) = (group.get(a), group.get(b)) {
                 out.add(pa.clone(), pb.clone());
             }
@@ -90,11 +101,13 @@ fn last_quad_position(n: usize) -> Option<usize> {
 }
 
 /// Index up to which the field divides into whole hexes (`None` if invalid).
+/// What is left over (8 or 10 players, or a field of exactly 4) is one group.
 fn last_hex_position(n: usize) -> Option<usize> {
     match n % 6 {
         0 => Some(n),
         2 => n.checked_sub(8),
-        4 => n.checked_sub(4),
+        4 if n == 4 => Some(0),
+        4 => n.checked_sub(10),
         _ => None,
     }
 }
@@ -103,17 +116,6 @@ fn last_hex_position(n: usize) -> Option<usize> {
 fn maybe_add_hex(quads: &mut Vec<Vec<Player>>, standings: &[Player], last_quad: usize) {
     if last_quad < standings.len() {
         quads.push(standings[last_quad..].to_vec());
-    }
-}
-
-/// Append trailing quad group(s) after the hexes (8 leftover -> two quads, 4 -> one).
-fn maybe_add_quads(hexes: &mut Vec<Vec<Player>>, standings: &[Player], last_hex: usize) {
-    let diff = standings.len() - last_hex;
-    if diff == 8 {
-        hexes.push(standings[last_hex..last_hex + 4].to_vec());
-        hexes.push(standings[last_hex + 4..].to_vec());
-    } else if diff == 4 {
-        hexes.push(standings[last_hex..last_hex + 4].to_vec());
     }
 }
 
@@ -172,7 +174,10 @@ pub fn pair_sixes(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> 
     for (i, p) in new_standings.iter().take(last_hex).enumerate() {
         hexes[i % stride].push(p.clone());
     }
-    maybe_add_quads(&mut hexes, &standings, last_hex);
+    if last_hex < standings.len() {
+        // The leftover 8 or 10 (or a field of 4) play as one group.
+        hexes.push(standings[last_hex..].to_vec());
+    }
     Ok(pair_groups_at_position(&hexes, pos, PAIRINGS6.len()))
 }
 
