@@ -112,7 +112,7 @@ fn last_hex_position(n: usize) -> Option<usize> {
     }
 }
 
-/// Append a trailing hex group (the leftover six players) if present.
+/// Append a trailing hex group (the bottom six players) if present.
 fn maybe_add_hex(quads: &mut Vec<Vec<Player>>, standings: &[Player], last_quad: usize) {
     if last_quad < standings.len() {
         quads.push(standings[last_quad..].to_vec());
@@ -139,12 +139,9 @@ pub fn pair_distributed_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairin
     let standings = quad_standings(ctx, rp)?;
     let last_quad = last_quad_position(standings.len())
         .ok_or_else(|| "field too small for quads".to_string())?;
-    let stride = last_quad / 4;
-    let mut quads: Vec<Vec<Player>> = vec![Vec::new(); stride];
-    for (i, p) in standings.iter().take(last_quad).enumerate() {
-        quads[i % stride].push(p.clone());
-    }
-    maybe_add_hex(&mut quads, &standings, last_quad);
+    let (rest, hex) = split_leftover(&standings, standings.len() - last_quad, false);
+    let mut quads = deal(&rest, rest.len() / 4);
+    push_nonempty(&mut quads, hex);
     Ok(pair_groups_at_position(&quads, pos, PAIRINGS4.len()))
 }
 
@@ -153,13 +150,10 @@ pub fn pair_equalized_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
     let standings = quad_standings(ctx, rp)?;
     let last_quad = last_quad_position(standings.len())
         .ok_or_else(|| "field too small for quads".to_string())?;
-    let stride = last_quad / 4;
-    let new_standings = snake(&standings, last_quad, stride);
-    let mut quads: Vec<Vec<Player>> = vec![Vec::new(); stride];
-    for (i, p) in new_standings.iter().take(last_quad).enumerate() {
-        quads[i % stride].push(p.clone());
-    }
-    maybe_add_hex(&mut quads, &standings, last_quad);
+    let (rest, hex) = split_leftover(&standings, standings.len() - last_quad, true);
+    let stride = rest.len() / 4;
+    let mut quads = deal(&snake(&rest, rest.len(), stride), stride);
+    push_nonempty(&mut quads, hex);
     Ok(pair_groups_at_position(&quads, pos, PAIRINGS4.len()))
 }
 
@@ -168,17 +162,57 @@ pub fn pair_sixes(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> 
     let standings = quad_standings(ctx, rp)?;
     let last_hex = last_hex_position(standings.len())
         .ok_or_else(|| "field too small for sixes".to_string())?;
-    let stride = last_hex / 6;
-    let new_standings = snake(&standings, last_hex, stride);
-    let mut hexes: Vec<Vec<Player>> = vec![Vec::new(); stride];
-    for (i, p) in new_standings.iter().take(last_hex).enumerate() {
-        hexes[i % stride].push(p.clone());
-    }
-    if last_hex < standings.len() {
-        // The leftover 8 or 10 (or a field of 4) play as one group.
-        hexes.push(standings[last_hex..].to_vec());
-    }
+    // The leftover 8 or 10 (or a field of 4) play as one group.
+    let (rest, leftover) = split_leftover(&standings, standings.len() - last_hex, true);
+    let stride = rest.len() / 6;
+    let mut hexes = deal(&snake(&rest, rest.len(), stride), stride);
+    push_nonempty(&mut hexes, leftover);
     Ok(pair_groups_at_position(&hexes, pos, PAIRINGS6.len()))
+}
+
+/// Deal `players` round-robin into `stride` groups (none if `stride` is 0).
+fn deal(players: &[Player], stride: usize) -> Vec<Vec<Player>> {
+    let mut groups: Vec<Vec<Player>> = vec![Vec::new(); stride];
+    for (i, p) in players.iter().enumerate() {
+        groups[i % stride].push(p.clone());
+    }
+    groups
+}
+
+fn push_nonempty(groups: &mut Vec<Vec<Player>>, group: Vec<Player>) {
+    if !group.is_empty() {
+        groups.push(group);
+    }
+}
+
+/// Pull a leftover group of `size` out of the field the way the variant forms
+/// its groups, rather than taking the bottom seeds. The group is conceptually
+/// the variant's *last* group, only pulled out first to make the rest simple:
+/// the field is cut into `size` bands of (as near as possible) equal length,
+/// longer bands first, and the group takes one player from each — the bottom
+/// of every band (`snaked` false, as distributed deals), or bottom and top
+/// alternately (`snaked` true, as equalized snakes). When the field divides
+/// exactly this is the variant's own last group, and seed 1 is never in it.
+/// Returns (the rest of the field, the leftover group), both in seed order.
+fn split_leftover(standings: &[Player], size: usize, snaked: bool) -> (Vec<Player>, Vec<Player>) {
+    let n = standings.len();
+    if size == 0 || size >= n {
+        return if size == 0 {
+            (standings.to_vec(), Vec::new())
+        } else {
+            (Vec::new(), standings.to_vec())
+        };
+    }
+    let mut picked = vec![false; n];
+    for band in 0..size {
+        let (lo, hi) = ((band * n).div_ceil(size), ((band + 1) * n).div_ceil(size));
+        picked[if snaked && band % 2 == 1 { lo } else { hi - 1 }] = true;
+    }
+    let (mut rest, mut group) = (Vec::new(), Vec::new());
+    for (p, &is_picked) in standings.iter().zip(&picked) {
+        if is_picked { &mut group } else { &mut rest }.push(p.clone());
+    }
+    (rest, group)
 }
 
 /// Snake-reorder the first `count` players in chunks of `stride`, flipping every

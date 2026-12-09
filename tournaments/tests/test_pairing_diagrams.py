@@ -24,12 +24,12 @@ class FromEngineTests(SimpleTestCase):
         spec = spec_from_engine("Quads_Equalized", 10)
         self.assertEqual(len(spec["rounds"]), 3)  # the block's default length
         self.assertEqual(spec["players"][0], "Player 1")
-        self.assertEqual(legend(spec), ["Quad: 1, 2, 3, 4", "Six: 5, 6, 7, 8, 9, 10"])
+        self.assertEqual(legend(spec), ["Quad: 1, 4, 7, 8", "Six: 2, 3, 5, 6, 9, 10"])
 
     def test_a_group_with_the_bye_counts_it(self):
         spec = spec_from_engine("Sixes", 15)
         self.assertEqual(len(spec["rounds"]), 5)
-        self.assertIn("Group of 10: 7, 8, 9, 10, 11, 12, 13, 14, 15, bye", legend(spec))
+        self.assertIn("Group of 10: 2, 3, 5, 6, 8, 9, 12, 13, 15, bye", legend(spec))
         byes = [
             p for r in spec["rounds"] for p in r["pairs"] if p["players"][1] is None
         ]
@@ -103,9 +103,7 @@ class PublicPageTests(TestCase):
         response = self.get(strategy="Sixes", players=16, groups="on")
         self.assertContains(response, "<svg")
         self.assertContains(response, "Round 5")  # sixes default to 5 rounds
-        self.assertContains(
-            response, "Group of 10: 7, 8, 9, 10, 11, 12, 13, 14, 15, 16"
-        )
+        self.assertContains(response, "Group of 10: 2, 3, 5, 6, 8, 9, 12, 13, 15, 16")
         self.assertContains(response, "format=svg")
 
     def test_a_results_driven_strategy_draws_round_one_only(self):

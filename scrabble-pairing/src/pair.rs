@@ -1545,21 +1545,31 @@ mod tests {
 
     #[test]
     fn sixes_leftover_eight_or_ten_play_a_mini_round_robin() {
-        // A field that doesn't divide into sixes leaves its bottom 8 or 10 as
-        // one group playing five rounds of its own round robin: every round
-        // full, nobody meets anyone twice, and the leftover never meets a hex.
-        for (n, leftover) in [(8, 8), (10, 10), (14, 8), (16, 10), (20, 8)] {
+        // A field that doesn't divide into sixes leaves one group of 8 or 10
+        // playing five rounds of its own round robin: every round full, nobody
+        // meets anyone twice, and the leftover never meets a hex. The group is
+        // spread through the field like the snaked sixes' last group, not the
+        // bottom seeds: one from each of 8 or 10 bands, bottom and top
+        // alternately.
+        let cases: [(usize, &[usize]); 5] = [
+            (8, &[1, 2, 3, 4, 5, 6, 7, 8]),
+            (10, &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+            (14, &[2, 3, 6, 7, 9, 10, 13, 14]),
+            (16, &[2, 3, 5, 6, 8, 9, 12, 13, 15, 16]),
+            (20, &[3, 4, 8, 9, 13, 14, 18, 19]),
+        ];
+        for (n, leftover) in cases {
             let out = sixes_block(n);
             assert_eq!(out.len(), 5);
-            let bottom: HashSet<String> = (n - leftover + 1..=n).map(|i| format!("P{i}")).collect();
+            let group: HashSet<String> = leftover.iter().map(|i| format!("P{i}")).collect();
             let mut opponents: HashMap<String, HashSet<String>> = HashMap::new();
             for round in &out {
                 assert!(round.error.is_none(), "n{n} {round:?}");
                 assert_eq!(round.pairings.len(), n / 2, "n{n} round {}", round.round);
                 for p in &round.pairings {
                     assert_eq!(
-                        bottom.contains(&p.first),
-                        bottom.contains(&p.second),
+                        group.contains(&p.first),
+                        group.contains(&p.second),
                         "n{n}: {} v {} crosses groups",
                         p.first,
                         p.second
@@ -1573,6 +1583,37 @@ mod tests {
                 }
             }
             assert!(opponents.values().all(|o| o.len() == 5), "n{n}");
+        }
+    }
+
+    #[test]
+    fn quads_leftover_six_follows_the_variant() {
+        // 10 = one quad + one six. Clustered keeps the bottom six; distributed
+        // and equalized pull the six out across the field as their last group
+        // (one from each of six bands: band bottoms, or snaked), and form the
+        // quad from the rest.
+        for (strat, quad) in [
+            ("Quads_Clustered", ["P1", "P2", "P3", "P4"]),
+            ("Quads_Distributed", ["P1", "P3", "P6", "P8"]),
+            ("Quads_Equalized", ["P1", "P4", "P7", "P8"]),
+        ] {
+            let players: Vec<String> = (0..10)
+                .map(|i| format!(r#"{{"name":"P{}","rating":{}}}"#, i + 1, 2000 - 10 * i))
+                .collect();
+            let json = format!(
+                r#"{{"players":[{}],"round_pairings":[{{"round":1,"start_round":0,"pairing":"{strat}"}}]}}"#,
+                players.join(",")
+            );
+            let out = pair(&input(&json));
+            let in_quad: HashSet<&str> = quad.into_iter().collect();
+            let mut seen = 0;
+            for p in &out[0].pairings {
+                let a = in_quad.contains(p.first.as_str());
+                let b = in_quad.contains(p.second.as_str());
+                assert_eq!(a, b, "{strat}: {} v {}", p.first, p.second);
+                seen += usize::from(a);
+            }
+            assert_eq!(seen, 2, "{strat}");
         }
     }
 
