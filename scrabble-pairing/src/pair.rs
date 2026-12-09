@@ -1618,6 +1618,90 @@ mod tests {
     }
 
     #[test]
+    fn consecutive_quad_blocks_never_give_back_to_back_byes() {
+        // Two blocks paired in one run: the second sees the first's byes as
+        // drafts, and whoever sat out the first block's last round doesn't sit
+        // out the second's first.
+        for strat in ["Quads_Clustered", "Quads_Distributed", "Quads_Equalized", "Sixes"] {
+            let len = if strat == "Sixes" { 5 } else { 3 };
+            for n in [5, 7, 9, 11, 13, 15, 17] {
+                let players: Vec<String> = (0..n)
+                    .map(|i| format!(r#"{{"name":"P{}","rating":{}}}"#, i + 1, 2000 - 10 * i))
+                    .collect();
+                let rounds: Vec<String> = (1..=2 * len)
+                    .map(|r| {
+                        let start = if r <= len { 0 } else { len };
+                        format!(r#"{{"round":{r},"start_round":{start},"pairing":"{strat}"}}"#)
+                    })
+                    .collect();
+                let json = format!(
+                    r#"{{"players":[{}],"round_pairings":[{}]}}"#,
+                    players.join(","),
+                    rounds.join(",")
+                );
+                let out = pair(&input(&json));
+                let mut byes: Vec<String> = Vec::new();
+                for round in &out {
+                    let sat_out: Vec<&String> = round
+                        .pairings
+                        .iter()
+                        .filter_map(|p| match (p.first == BYE_NAME, p.second == BYE_NAME) {
+                            (true, _) => Some(&p.second),
+                            (_, true) => Some(&p.first),
+                            _ => None,
+                        })
+                        .collect();
+                    assert_eq!(sat_out.len(), 1, "{strat} n{n} round {}", round.round);
+                    byes.push(sat_out[0].clone());
+                }
+                for w in byes.windows(2) {
+                    assert_ne!(w[0], w[1], "{strat} n{n}: back-to-back byes {byes:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_quads_block_never_starts_with_a_bye_for_the_last_rounds_bye() {
+        // Three players, each with one bye, and P1 — who had round 3's — now
+        // ranked last. Fewest byes then lowest rank would put P1 first in line
+        // for the block's round-4 bye; back-to-back is forbidden, so P3 (next
+        // lowest) takes it and P1 waits a round.
+        let slip = |r: i32, w: &str, l: &str| {
+            format!(
+                r#"{{"round":{r},"winner_name":"{w}","loser_name":"{l}","winner_score":400,"loser_score":300,"winner_started":true}}"#
+            )
+        };
+        let slips = [
+            slip(1, "P3", "Bye"),
+            slip(1, "P2", "P1"),
+            slip(2, "P2", "Bye"),
+            slip(2, "P3", "P1"),
+            slip(3, "P1", "Bye"),
+            slip(3, "P2", "P3"),
+        ];
+        let rounds: Vec<String> = (4..=6)
+            .map(|r| format!(r#"{{"round":{r},"start_round":3,"pairing":"Quads_Clustered"}}"#))
+            .collect();
+        let json = format!(
+            r#"{{"players":[{{"name":"P1","rating":2000}},{{"name":"P2","rating":1900}},{{"name":"P3","rating":1800}}],"result_slips":[{}],"round_pairings":[{}]}}"#,
+            slips.join(","),
+            rounds.join(",")
+        );
+        let out = pair(&input(&json));
+        let bye_of = |round: i32| -> String {
+            let r = out.iter().find(|r| r.round == round).expect("round paired");
+            let p = r
+                .pairings
+                .iter()
+                .find(|p| p.first == BYE_NAME || p.second == BYE_NAME)
+                .expect("a bye");
+            if p.first == BYE_NAME { p.second.clone() } else { p.first.clone() }
+        };
+        assert_eq!([bye_of(4), bye_of(5), bye_of(6)], ["P3", "P1", "P2"]);
+    }
+
+    #[test]
     fn sixes_field_of_four_is_one_quad() {
         // Too small for sixes or a leftover group: a single quad, which runs
         // out of new opponents after three rounds and starts again.

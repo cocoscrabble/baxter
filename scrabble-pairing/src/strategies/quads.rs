@@ -4,10 +4,11 @@
 //! These strategies assume an even field that is `4n` or `4n+2` (quads) / a
 //! valid sixes size. A malformed field yields no pairings rather than panicking.
 
-use std::collections::HashSet;
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
 
 use crate::round_pairing::RoundPairing;
-use crate::standings::{Pairings, Player};
+use crate::standings::{Pairings, Player, BYE_NAME};
 
 use super::{guard_no_dropped_in_block, Ctx};
 
@@ -24,18 +25,156 @@ const PAIRINGS6: [[[usize; 2]; 3]; 5] = [
     [[0, 5], [1, 3], [2, 4]],
 ];
 
-/// Start-round standings for a quad/sixes round, with a bye appended for an odd
-/// field so it divides into whole quads/hexes. Whoever is grouped with the bye
-/// sits the round out (the bye follows the strategy's own distribution).
-fn quad_standings(ctx: &Ctx, rp: &RoundPairing) -> Result<Vec<Player>, String> {
-    let block_rounds: HashSet<i32> = ctx
-        .round_pairings
+/// The rounds of `rp`'s block: every entry with its strategy and start round.
+fn block_rounds(ctx: &Ctx, rp: &RoundPairing) -> HashSet<i32> {
+    ctx.round_pairings
         .iter()
         .filter(|o| o.pairing == rp.pairing && o.start_round == rp.start_round)
         .map(|o| o.round)
-        .collect();
-    guard_no_dropped_in_block(ctx, &block_rounds, "quad block", "quad blocks")?;
+        .collect()
+}
+
+/// Start-round standings for a quad/sixes round, with a phantom bye appended
+/// for an odd field so it divides into whole quads/hexes. Whoever is grouped
+/// with the bye sits the round out; `place_bye` decides who that is.
+fn quad_standings(ctx: &Ctx, rp: &RoundPairing) -> Result<Vec<Player>, String> {
+    guard_no_dropped_in_block(ctx, &block_rounds(ctx, rp), "quad block", "quad blocks")?;
     Ok(ctx.standings_with_phantom_bye(rp.start_round))
+}
+
+/// Byes before a block: how many each player has had, and who had the bye in
+/// the round just before it. Only rounds before the block count, so every
+/// round of the block sees the same history and the block pairs the same way
+/// whenever it is (re)paired.
+struct ByeHistory {
+    counts: HashMap<String, i32>,
+    previous_round: HashSet<String>,
+}
+
+fn bye_history(ctx: &Ctx, first_round: i32) -> ByeHistory {
+    let mut history = ByeHistory {
+        counts: HashMap::new(),
+        previous_round: HashSet::new(),
+    };
+    let games = ctx
+        .slips
+        .iter()
+        .map(|s| (s.round, &s.winner_name, &s.loser_name))
+        .chain(
+            ctx.drafted
+                .iter()
+                .flat_map(|(&r, games)| games.iter().map(move |(a, b)| (r, a, b))),
+        );
+    for (round, a, b) in games {
+        if round >= first_round {
+            continue;
+        }
+        let player = if a.eq_ignore_ascii_case(BYE_NAME) {
+            b
+        } else if b.eq_ignore_ascii_case(BYE_NAME) {
+            a
+        } else {
+            continue;
+        };
+        *history.counts.entry(player.clone()).or_insert(0) += 1;
+        if round == first_round - 1 {
+            history.previous_round.insert(player.clone());
+        }
+    }
+    history
+}
+
+/// The bye policy for quad and sixes blocks — the one place it is decided.
+///
+/// Principles, in order of strength: nobody has byes in back-to-back rounds
+/// (strict); nobody gets more byes than they need to; and, all else equal,
+/// the lowest-ranked player sits out. As a first heuristic:
+///
+/// 1. The bye goes in the leftover group (`groups`' last), or, when the field
+///    divides exactly, in the last group formed. If grouping put it elsewhere
+///    it swaps places with that group's lowest-ranked player.
+/// 2. Within that group, whoever has had the fewest byes before the block
+///    (then the lowest-ranked) gets the block's earliest bye, and so on down.
+/// 3. Except that whoever had the bye in the round just before the block never
+///    takes the block's first bye. Within the block each player meets the bye
+///    at most once per round robin, so that is the only back-to-back risk.
+fn place_bye(
+    groups: &mut [Vec<Player>],
+    standings: &[Player],
+    history: &ByeHistory,
+    block_len: usize,
+    cycle: usize,
+) {
+    let Some(target) = groups.len().checked_sub(1) else {
+        return;
+    };
+    let Some((gi, si)) = groups.iter().enumerate().find_map(|(gi, g)| {
+        g.iter().position(Player::is_bye).map(|si| (gi, si))
+    }) else {
+        return;
+    };
+    let rank: HashMap<&str, usize> = standings
+        .iter()
+        .enumerate()
+        .map(|(i, p)| (p.name.as_str(), i))
+        .collect();
+    let rank_of = |p: &Player| rank.get(p.name.as_str()).copied().unwrap_or(usize::MAX);
+
+    if gi != target {
+        let lowest = (0..groups[target].len())
+            .max_by_key(|&j| rank_of(&groups[target][j]))
+            .expect("a group is never empty");
+        let moved = std::mem::replace(&mut groups[target][lowest], Player::bye());
+        groups[gi][si] = moved;
+    }
+
+    // The bye sits in the group's last slot; find the block position at which
+    // each other slot first meets it.
+    let group = &mut groups[target];
+    let bye_slot = group.len() - 1;
+    let mut players: Vec<Player> = group.iter().filter(|p| !p.is_bye()).cloned().collect();
+    let first_bye = |slot: usize| {
+        (0..block_len).find(|&pos| {
+            group_round(group.len(), pos % cycle)
+                .iter()
+                .any(|&[a, b]| (a, b) == (slot, bye_slot) || (b, a) == (slot, bye_slot))
+        })
+    };
+    let mut slots: Vec<usize> = (0..bye_slot).collect();
+    slots.sort_by_key(|&k| (first_bye(k).is_none(), first_bye(k)));
+
+    let count = |p: &Player| history.counts.get(&p.name).copied().unwrap_or(0);
+    players.sort_by_key(|p| (count(p), Reverse(rank_of(p))));
+
+    let mut arranged: Vec<Option<Player>> = vec![None; group.len()];
+    arranged[bye_slot] = Some(Player::bye());
+    for slot in slots {
+        let pick = if first_bye(slot) == Some(0) {
+            players
+                .iter()
+                .position(|p| !history.previous_round.contains(&p.name))
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        arranged[slot] = Some(players.remove(pick));
+    }
+    *group = arranged.into_iter().map(|p| p.expect("every slot filled")).collect();
+}
+
+/// Place the bye (`place_bye`) and pair `groups` for `rp`'s round.
+fn pair_block_round(
+    ctx: &Ctx,
+    rp: &RoundPairing,
+    standings: &[Player],
+    mut groups: Vec<Vec<Player>>,
+    cycle: usize,
+) -> Pairings {
+    let rounds = block_rounds(ctx, rp);
+    let first_round = rounds.iter().copied().min().unwrap_or(rp.round);
+    let history = bye_history(ctx, first_round);
+    place_bye(&mut groups, standings, &history, rounds.len(), cycle);
+    pair_groups_at_position(&groups, quad_position(rp, ctx.round_pairings), cycle)
 }
 
 /// 0-based position of `rp` within its run of same-strategy, same-start_round
@@ -65,6 +204,15 @@ fn circle_round(n: usize, pos: usize) -> Vec<[usize; 2]> {
     out
 }
 
+/// The pairs (by slot) a group of `len` plays at round position `pos`.
+fn group_round(len: usize, pos: usize) -> Vec<[usize; 2]> {
+    match len {
+        4 => PAIRINGS4[pos % PAIRINGS4.len()].to_vec(),
+        6 => PAIRINGS6[pos % PAIRINGS6.len()].to_vec(),
+        n => circle_round(n, pos),
+    }
+}
+
 /// Add the pairings for one round position across every group.
 ///
 /// The block runs on its primary strategy's rotation, `cycle` rounds long (3
@@ -76,12 +224,7 @@ fn pair_groups_at_position(groups: &[Vec<Player>], pos: usize, cycle: usize) -> 
     let pos = pos % cycle;
     let mut out = Pairings::new();
     for group in groups {
-        let pairs: Vec<[usize; 2]> = match group.len() {
-            4 => PAIRINGS4[pos % PAIRINGS4.len()].to_vec(),
-            6 => PAIRINGS6[pos].to_vec(),
-            n => circle_round(n, pos),
-        };
-        for [a, b] in pairs {
+        for [a, b] in group_round(group.len(), pos) {
             if let (Some(pa), Some(pb)) = (group.get(a), group.get(b)) {
                 out.add(pa.clone(), pb.clone());
             }
@@ -120,7 +263,6 @@ fn maybe_add_hex(quads: &mut Vec<Vec<Player>>, standings: &[Player], last_quad: 
 }
 
 pub fn pair_clustered_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
-    let pos = quad_position(rp, ctx.round_pairings);
     let standings = quad_standings(ctx, rp)?;
     let last_quad = last_quad_position(standings.len())
         .ok_or_else(|| "field too small for quads".to_string())?;
@@ -131,22 +273,20 @@ pub fn pair_clustered_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
         i += 4;
     }
     maybe_add_hex(&mut quads, &standings, last_quad);
-    Ok(pair_groups_at_position(&quads, pos, PAIRINGS4.len()))
+    Ok(pair_block_round(ctx, rp, &standings, quads, PAIRINGS4.len()))
 }
 
 pub fn pair_distributed_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
-    let pos = quad_position(rp, ctx.round_pairings);
     let standings = quad_standings(ctx, rp)?;
     let last_quad = last_quad_position(standings.len())
         .ok_or_else(|| "field too small for quads".to_string())?;
     let (rest, hex) = split_leftover(&standings, standings.len() - last_quad, false);
     let mut quads = deal(&rest, rest.len() / 4);
     push_nonempty(&mut quads, hex);
-    Ok(pair_groups_at_position(&quads, pos, PAIRINGS4.len()))
+    Ok(pair_block_round(ctx, rp, &standings, quads, PAIRINGS4.len()))
 }
 
 pub fn pair_equalized_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
-    let pos = quad_position(rp, ctx.round_pairings);
     let standings = quad_standings(ctx, rp)?;
     let last_quad = last_quad_position(standings.len())
         .ok_or_else(|| "field too small for quads".to_string())?;
@@ -154,11 +294,10 @@ pub fn pair_equalized_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
     let stride = rest.len() / 4;
     let mut quads = deal(&snake(&rest, rest.len(), stride), stride);
     push_nonempty(&mut quads, hex);
-    Ok(pair_groups_at_position(&quads, pos, PAIRINGS4.len()))
+    Ok(pair_block_round(ctx, rp, &standings, quads, PAIRINGS4.len()))
 }
 
 pub fn pair_sixes(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
-    let pos = quad_position(rp, ctx.round_pairings);
     let standings = quad_standings(ctx, rp)?;
     let last_hex = last_hex_position(standings.len())
         .ok_or_else(|| "field too small for sixes".to_string())?;
@@ -167,7 +306,7 @@ pub fn pair_sixes(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> 
     let stride = rest.len() / 6;
     let mut hexes = deal(&snake(&rest, rest.len(), stride), stride);
     push_nonempty(&mut hexes, leftover);
-    Ok(pair_groups_at_position(&hexes, pos, PAIRINGS6.len()))
+    Ok(pair_block_round(ctx, rp, &standings, hexes, PAIRINGS6.len()))
 }
 
 /// Deal `players` round-robin into `stride` groups (none if `stride` is 0).
@@ -232,4 +371,81 @@ fn snake(standings: &[Player], count: usize, stride: usize) -> Vec<Player> {
         i += stride;
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn players(names: &str) -> Vec<Player> {
+        names
+            .split(' ')
+            .map(|n| if n == "bye" { Player::bye() } else { Player::new(n) })
+            .collect()
+    }
+
+    fn history(counts: &[(&str, i32)], previous_round: &[&str]) -> ByeHistory {
+        ByeHistory {
+            counts: counts.iter().map(|&(n, c)| (n.to_string(), c)).collect(),
+            previous_round: previous_round.iter().map(|n| n.to_string()).collect(),
+        }
+    }
+
+    /// Who sits out at each block position, for a group holding the bye.
+    fn byes_by_round(group: &[Player], block_len: usize, cycle: usize) -> Vec<String> {
+        let bye = group.iter().position(Player::is_bye).unwrap();
+        (0..block_len)
+            .map(|pos| {
+                let [a, b] = *group_round(group.len(), pos % cycle)
+                    .iter()
+                    .find(|&&[a, b]| a == bye || b == bye)
+                    .unwrap();
+                group[if a == bye { b } else { a }].name.clone()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_bye_moves_to_the_last_group() {
+        // Equalized 7: the snake leaves the bye with seed 1. It goes to the
+        // last group instead, swapping with that group's lowest-ranked player.
+        let standings = players("A B C D E F G bye");
+        let mut groups = vec![players("A D E bye"), players("B C F G")];
+        place_bye(&mut groups, &standings, &history(&[], &[]), 3, 3);
+        let mut first: Vec<String> = groups[0].iter().map(|p| p.name.clone()).collect();
+        first.sort();
+        assert_eq!(first, ["A", "D", "E", "G"]);
+        // Nobody has had a bye: lowest-ranked first.
+        assert_eq!(byes_by_round(&groups[1], 3, 3), ["F", "C", "B"]);
+    }
+
+    #[test]
+    fn fewest_byes_first_then_lowest_rank() {
+        let standings = players("A B C D E F G bye");
+        let mut groups = vec![players("A B C D"), players("E F G bye")];
+        place_bye(&mut groups, &standings, &history(&[("G", 1)], &[]), 3, 3);
+        assert_eq!(byes_by_round(&groups[1], 3, 3), ["F", "E", "G"]);
+    }
+
+    #[test]
+    fn no_bye_straight_after_one() {
+        // G is first in line but had the bye in the round before the block,
+        // so G waits a round.
+        let standings = players("A B C D E F G bye");
+        let mut groups = vec![players("A B C D"), players("E F G bye")];
+        place_bye(&mut groups, &standings, &history(&[], &["G"]), 3, 3);
+        assert_eq!(byes_by_round(&groups[1], 3, 3), ["F", "G", "E"]);
+    }
+
+    #[test]
+    fn a_leftover_group_of_ten_gives_five_byes_in_priority_order() {
+        let standings = players("A B C D E F G H I J K L M N O bye");
+        let mut groups = vec![
+            players("A D G J M O"),
+            players("B C E F H I K L N bye"),
+        ];
+        let h = history(&[("N", 1), ("L", 1)], &[]);
+        place_bye(&mut groups, &standings, &h, 5, 5);
+        assert_eq!(byes_by_round(&groups[1], 5, 5), ["K", "I", "H", "F", "E"]);
+    }
 }
