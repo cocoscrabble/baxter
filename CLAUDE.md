@@ -12,6 +12,7 @@ npm install        # Tabulator for the edit grids; without it dev grids render b
 make test          # fast suite (excludes slow); `make test-all` for everything
 make rust-engine   # rebuild the PyO3 extension after editing scrabble-pairing*/
 uv run ruff check . && uv run ruff format --check .   # CI fails on either
+cargo fmt --manifest-path scrabble-pairing/Cargo.toml  # after Rust edits; CI runs --check
 ```
 
 ## Code standards

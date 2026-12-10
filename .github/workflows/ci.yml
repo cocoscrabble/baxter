@@ -21,13 +21,17 @@ jobs:
       - run: uv run --no-sync ruff format --check .
 
   rust:
-    name: Pairing engine (cargo test)
+    name: Pairing engine (cargo fmt, cargo test)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: scrabble-pairing
+      - name: cargo fmt --check
+        run: |
+          cargo fmt --check --manifest-path scrabble-pairing/Cargo.toml
+          cargo fmt --check --manifest-path scrabble-pairing-py/Cargo.toml
       - name: cargo test
         working-directory: scrabble-pairing
         run: cargo test --release
