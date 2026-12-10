@@ -2277,7 +2277,9 @@ class InlineFixedPairingTests(TestCase):
     def test_redraw_reports_an_unchanged_draw(self):
         drawn = self._draw_round1()
         response = self._datastar_post("redraw_drafts", {})
-        self.assertContains(response, "Redrew round 1: the pairings came out the same.")
+        self.assertContains(
+            response, '<p class="info">Redrew round 1: the pairings came out the same.'
+        )
         self.assertEqual(self._round1_board(), drawn)
 
     def test_redraw_replaces_a_stale_draft(self):

@@ -1578,7 +1578,7 @@ class DivisionStandingsTableView(VisibleDivisionMixin, DetailView):
 
 
 def _pairings_body_response(
-    request, division, *, select_round=None, error=None, notice=None
+    request, division, *, select_round=None, error=None, notice=None, info=None
 ):
     """Datastar: re-render the pairings body, optionally focused on ``select_round``.
 
@@ -1600,6 +1600,8 @@ def _pairings_body_response(
             context["fixed_error"] = error
         if notice:
             context["pairing_error"] = notice
+        if info:
+            context["pairing_info"] = info
         return fragment_response(
             "tournaments/_pairings_body.html", context, request=request
         )
@@ -1607,6 +1609,8 @@ def _pairings_body_response(
         messages.error(request, error)
     if notice:
         messages.warning(request, notice)
+    if info:
+        messages.info(request, info)
     return redirect("division_pair_rounds", **division.slug_kwargs())
 
 
@@ -1715,16 +1719,16 @@ class RedrawDraftsView(LoginRequiredMixin, CanEditDivisionMixin, View):
         rounds = sorted(set(before) | set(after))
         if not rounds:
             return _pairings_body_response(
-                request, division, notice="There are no unpublished rounds to redraw."
+                request, division, info="There are no unpublished rounds to redraw."
             )
         changed = [r for r in rounds if before.get(r) != after.get(r)]
         if not changed:
-            notice = f"Redrew {_rounds_phrase(rounds)}: the pairings came out the same."
+            info = f"Redrew {_rounds_phrase(rounds)}: the pairings came out the same."
         elif changed == rounds:
-            notice = f"Redrew {_rounds_phrase(rounds)}: new pairings. Check them and publish."
+            info = f"Redrew {_rounds_phrase(rounds)}: new pairings. Check them and publish."
         else:
             same = [r for r in rounds if r not in changed]
-            notice = (
+            info = (
                 f"Redrew {_rounds_phrase(rounds)}: {_rounds_phrase(changed)} changed, "
                 f"{_rounds_phrase(same)} came out the same. Check them and publish."
             )
@@ -1732,7 +1736,7 @@ class RedrawDraftsView(LoginRequiredMixin, CanEditDivisionMixin, View):
             request,
             division,
             select_round=changed[0] if changed else None,
-            notice=notice,
+            info=info,
         )
 
 

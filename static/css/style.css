@@ -18,6 +18,9 @@
     --color-success-text: #155724;
     --color-error-bg: #f8d7da;
     --color-error-text: #721c24;
+    --color-info-bg: #ebf5fb;
+    --color-info-text: #1b4f72;
+    --color-info-border: #2574a8;
     --color-muted: #666;
     --color-muted-bg: #999;
     --color-link: #0066cc;
@@ -922,6 +925,17 @@ h3 { font-size: 1.02rem; margin: var(--space-md) 0 var(--space-sm); }
     background-color: var(--color-error-bg);
     color: var(--color-error-text);
     border: 1px solid var(--color-danger);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+}
+
+/* A neutral outcome report (e.g. "Redrew round 6: ..."): not an error, not a
+   success to celebrate, just what happened. */
+.info,
+.messages .info {
+    background-color: var(--color-info-bg);
+    color: var(--color-info-text);
+    border: 1px solid var(--color-info-border);
     border-radius: var(--radius);
     padding: 8px 12px;
 }
