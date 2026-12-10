@@ -21,7 +21,7 @@ jobs:
       - run: uv run --no-sync ruff format --check .
 
   rust:
-    name: Pairing engine (cargo fmt, cargo test)
+    name: Pairing engine (cargo test)  # a required check on deploy: keep the name
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
