@@ -1,5 +1,7 @@
 //! Pairing engine for Scrabble tournaments.
 
+// Vendored third-party code stays byte-for-byte as upstream.
+#[rustfmt::skip]
 mod vendor;
 
 pub mod matching;
