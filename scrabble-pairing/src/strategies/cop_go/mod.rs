@@ -91,12 +91,20 @@ pub const CONTROL_LOSS_DEFAULT_ROUNDS_LEFT: i32 = 4;
 /// final round; the last entry repeats).
 fn per_round<T: Copy>(values: &[T], rounds_remaining: i32, default: T) -> T {
     let idx = (rounds_remaining - 1).max(0) as usize;
-    values.get(idx).or(values.last()).copied().unwrap_or(default)
+    values
+        .get(idx)
+        .or(values.last())
+        .copied()
+        .unwrap_or(default)
 }
 
 /// Build upstream's request for pairing `rp`. Returns it with the names, by
 /// player index.
-pub fn build_request(ctx: &Ctx, rp: &RoundPairing, cfg: &CopConfig) -> Result<(Request, Vec<String>), String> {
+pub fn build_request(
+    ctx: &Ctx,
+    rp: &RoundPairing,
+    cfg: &CopConfig,
+) -> Result<(Request, Vec<String>), String> {
     let names: Vec<String> = ctx
         .players
         .iter()
@@ -105,7 +113,11 @@ pub fn build_request(ctx: &Ctx, rp: &RoundPairing, cfg: &CopConfig) -> Result<(R
         .map(|p| p.name.clone())
         .collect();
     let n = names.len();
-    let index: HashMap<&str, usize> = names.iter().enumerate().map(|(i, s)| (s.as_str(), i)).collect();
+    let index: HashMap<&str, usize> = names
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s.as_str(), i))
+        .collect();
     let removed: HashSet<usize> = ctx
         .players
         .iter()
@@ -113,14 +125,22 @@ pub fn build_request(ctx: &Ctx, rp: &RoundPairing, cfg: &CopConfig) -> Result<(R
         .filter_map(|p| index.get(p.name.as_str()).copied())
         .collect();
 
-    let total_rounds = ctx.round_pairings.iter().map(|r| r.round).max().unwrap_or(0);
+    let total_rounds = ctx
+        .round_pairings
+        .iter()
+        .map(|r| r.round)
+        .max()
+        .unwrap_or(0);
     let (round, start) = (rp.round, rp.start_round);
 
     // Games per round, from results and boards: (a, b), `None` = bye.
     let mut games: HashMap<i32, Vec<(usize, Option<usize>)>> = HashMap::new();
     let mut add = |k: i32, a: &str, b: &str| -> Result<(), String> {
         let lookup = |s: &str| {
-            index.get(s).copied().ok_or_else(|| format!("COP: {s} is not in this division"))
+            index
+                .get(s)
+                .copied()
+                .ok_or_else(|| format!("COP: {s} is not in this division"))
         };
         let entry = games.entry(k).or_default();
         match (is_bye(a), is_bye(b)) {
@@ -177,7 +197,13 @@ pub fn build_request(ctx: &Ctx, rp: &RoundPairing, cfg: &CopConfig) -> Result<(R
     for k in 1..=start {
         let row_pairings = &division_pairings[(k - 1) as usize];
         let mut row: Vec<i32> = (0..n)
-            .map(|i| if row_pairings[i] == i as i32 && !removed.contains(&i) { -1 } else { 0 })
+            .map(|i| {
+                if row_pairings[i] == i as i32 && !removed.contains(&i) {
+                    -1
+                } else {
+                    0
+                }
+            })
             .collect();
         for s in ctx.slips.iter().filter(|s| s.round == k) {
             let spread = s.winner_score - s.loser_score;
@@ -294,14 +320,19 @@ pub fn request_json(input: &crate::model::PairingInput, round: i32) -> Result<St
     let (req, _) = build_request(&ctx, rp, cfg)?;
     let mut value = serde_json::to_value(&req).map_err(|e| e.to_string())?;
     value.as_object_mut().unwrap().remove("maxSims");
-    value.as_object_mut().unwrap().insert("pairMethod".into(), "COP".into());
+    value
+        .as_object_mut()
+        .unwrap()
+        .insert("pairMethod".into(), "COP".into());
     serde_json::to_string(&value).map_err(|e| e.to_string())
 }
 
 /// The pinned row, when this round's fixed pairings leave nobody in the field
 /// unpaired — the round is decided, and upstream would misread it as played.
 fn fully_pinned(ctx: &Ctx, rp: &RoundPairing, req: &Request) -> Option<Vec<i32>> {
-    ctx.fixed_pairings.get(&rp.round).filter(|p| !p.is_empty())?;
+    ctx.fixed_pairings
+        .get(&rp.round)
+        .filter(|p| !p.is_empty())?;
     let row = req.division_pairings.last()?;
     let removed: HashSet<i32> = req.removed_players.iter().copied().collect();
     let complete = (0..row.len() as i32).all(|i| removed.contains(&i) || row[i as usize] >= 0);
@@ -323,7 +354,11 @@ pub fn pair_cop(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
 
     let standings = ctx.standings(rp.start_round);
     let by_name: HashMap<&str, &Player> = standings.iter().map(|p| (p.name.as_str(), p)).collect();
-    let player = |name: &str| by_name.get(name).map_or_else(|| Player::new(name), |p| (*p).clone());
+    let player = |name: &str| {
+        by_name
+            .get(name)
+            .map_or_else(|| Player::new(name), |p| (*p).clone())
+    };
     let mut out = Pairings::new();
     for (i, &opp) in answer.iter().enumerate() {
         if opp < 0 || (opp as usize) < i {
@@ -348,7 +383,12 @@ mod tests {
 
     /// `n` players, `rounds` COP rounds, round-1 results as (winner, loser,
     /// winner score, loser score), and extra top-level JSON fields.
-    fn input(n: usize, rounds: i32, results: &[(&str, &str, i32, i32)], extra: &str) -> PairingInput {
+    fn input(
+        n: usize,
+        rounds: i32,
+        results: &[(&str, &str, i32, i32)],
+        extra: &str,
+    ) -> PairingInput {
         let players: Vec<String> = (1..=n)
             .map(|i| format!(r#"{{"name":"P{i}","rating":{}}}"#, 2000 - 10 * i))
             .collect();
@@ -375,8 +415,11 @@ mod tests {
         serde_json::from_str(&json).expect("test input")
     }
 
-    const R1: [(&str, &str, i32, i32); 3] =
-        [("P1", "P2", 450, 400), ("P3", "P4", 420, 380), ("P5", "P6", 500, 300)];
+    const R1: [(&str, &str, i32, i32); 3] = [
+        ("P1", "P2", 450, 400),
+        ("P3", "P4", 420, 380),
+        ("P5", "P6", 500, 300),
+    ];
 
     /// Round `round`'s games as sorted name pairs; fails on an engine error.
     fn games(input: &PairingInput, round: i32) -> Vec<(String, String)> {
@@ -398,7 +441,10 @@ mod tests {
 
     fn error(input: &PairingInput, round: i32) -> String {
         let out = pair(input);
-        out.into_iter().find(|r| r.round == round).and_then(|r| r.error).unwrap_or_default()
+        out.into_iter()
+            .find(|r| r.round == round)
+            .and_then(|r| r.error)
+            .unwrap_or_default()
     }
 
     /// Everyone named once, the bye aside.
@@ -423,9 +469,17 @@ mod tests {
 
     #[test]
     fn an_odd_field_gets_exactly_one_bye() {
-        let results = [("P1", "P2", 450, 400), ("P3", "P4", 420, 380), ("P5", "Bye", 50, 0)];
+        let results = [
+            ("P1", "P2", 450, 400),
+            ("P3", "P4", 420, 380),
+            ("P5", "Bye", 50, 0),
+        ];
         let g = games(&input(5, 5, &results, ""), 2);
-        assert_eq!(g.iter().filter(|(a, b)| a == "Bye" || b == "Bye").count(), 1, "{g:?}");
+        assert_eq!(
+            g.iter().filter(|(a, b)| a == "Bye" || b == "Bye").count(),
+            1,
+            "{g:?}"
+        );
         assert_eq!(paired_once(&g).len(), 5);
     }
 
@@ -441,14 +495,25 @@ mod tests {
 
     #[test]
     fn pins_hold_including_several_byes() {
-        let mut inp = input(6, 5, &R1, r#","fixed_pairings":{"2":[["P1","P6"],["P2","Bye"],["P4","Bye"]]}"#);
+        let mut inp = input(
+            6,
+            5,
+            &R1,
+            r#","fixed_pairings":{"2":[["P1","P6"],["P2","Bye"],["P4","Bye"]]}"#,
+        );
         // Upstream's control loss can bar the leader from the only opponent the
         // pins leave them (it does not look at prepaired games), which fails
         // the round as overconstrained; keep it out of a test about pins.
-        inp.cop_config.as_mut().unwrap().control_loss_activation_round = Some(99);
+        inp.cop_config
+            .as_mut()
+            .unwrap()
+            .control_loss_activation_round = Some(99);
         let g = games(&inp, 2);
         for pin in [("P1", "P6"), ("Bye", "P2"), ("Bye", "P4")] {
-            assert!(g.contains(&(pin.0.to_string(), pin.1.to_string())), "{pin:?} broken: {g:?}");
+            assert!(
+                g.contains(&(pin.0.to_string(), pin.1.to_string())),
+                "{pin:?} broken: {g:?}"
+            );
         }
         assert_eq!(paired_once(&g).len(), 6);
     }
@@ -463,13 +528,22 @@ mod tests {
             .collect();
         // The final round (upstream: ALL_ROUNDS_PAIRED) and one with rounds after it.
         for rounds in [2, 5] {
-            assert_eq!(games(&input(6, rounds, &R1, pins), 2), want, "{rounds} rounds");
+            assert_eq!(
+                games(&input(6, rounds, &R1, pins), 2),
+                want,
+                "{rounds} rounds"
+            );
         }
     }
 
     #[test]
     fn a_fully_pinned_round_still_leaves_out_the_withdrawn() {
-        let mut inp = input(6, 2, &R1, r#","fixed_pairings":{"2":[["P1","P6"],["P3","P4"]]}"#);
+        let mut inp = input(
+            6,
+            2,
+            &R1,
+            r#","fixed_pairings":{"2":[["P1","P6"],["P3","P4"]]}"#,
+        );
         inp.players[1].dropped = true;
         inp.players[4].dropped = true;
         assert_eq!(
@@ -480,7 +554,10 @@ mod tests {
 
     #[test]
     fn a_first_round_pin_holds() {
-        let g = games(&input(6, 5, &[], r#","fixed_pairings":{"1":[["P1","P2"]]}"#), 1);
+        let g = games(
+            &input(6, 5, &[], r#","fixed_pairings":{"1":[["P1","P2"]]}"#),
+            1,
+        );
         assert!(g.contains(&("P1".to_string(), "P2".to_string())), "{g:?}");
         assert_eq!(paired_once(&g).len(), 6);
     }
@@ -489,7 +566,11 @@ mod tests {
     fn a_pin_naming_someone_absent_is_an_error() {
         let mut inp = input(6, 5, &R1, r#","fixed_pairings":{"2":[["P1","P2"]]}"#);
         inp.players[1].dropped = true;
-        assert!(error(&inp, 2).contains("P2 is not in this round's field"), "{}", error(&inp, 2));
+        assert!(
+            error(&inp, 2).contains("P2 is not in this round's field"),
+            "{}",
+            error(&inp, 2)
+        );
     }
 
     #[test]
@@ -500,7 +581,10 @@ mod tests {
         // and forced contender bye (P6 must take the bye) collide, and upstream
         // fails the round as overconstrained — checked against the oracle with
         // the cop_request example. Not what this test is about.
-        inp.cop_config.as_mut().unwrap().control_loss_activation_round = Some(99);
+        inp.cop_config
+            .as_mut()
+            .unwrap()
+            .control_loss_activation_round = Some(99);
         let g = games(&inp, 2);
         let seen = paired_once(&g);
         assert!(seen.contains("P7"), "{g:?}");
@@ -524,7 +608,10 @@ mod tests {
     fn control_loss_defaults_to_the_last_four_rounds() {
         let mut inp = input(6, 12, &R1, "");
         assert_eq!(activation_round(&inp, 2), 8);
-        inp.cop_config.as_mut().unwrap().control_loss_activation_round = Some(0);
+        inp.cop_config
+            .as_mut()
+            .unwrap()
+            .control_loss_activation_round = Some(0);
         assert_eq!(activation_round(&inp, 2), 0);
         // A schedule shorter than the default window starts it at once.
         assert_eq!(activation_round(&input(6, 3, &R1, ""), 2), 0);
@@ -541,7 +628,10 @@ mod tests {
             .collect();
         let mut schedule = vec![r#"{"round":1,"start_round":0,"pairing":"KotH"}"#.to_string()];
         schedule.extend((2..=8).map(|r| {
-            format!(r#"{{"round":{r},"start_round":{},"pairing":"COP"}}"#, (r - 2).max(0))
+            format!(
+                r#"{{"round":{r},"start_round":{},"pairing":"COP"}}"#,
+                (r - 2).max(0)
+            )
         }));
         let json = format!(
             r#"{{"players":[{}],"round_pairings":[{}],
@@ -553,7 +643,10 @@ mod tests {
         );
         let inp: PairingInput = serde_json::from_str(&json).expect("test input");
         let r1: HashSet<_> = games(&inp, 1).into_iter().collect();
-        let repeated: Vec<_> = games(&inp, 2).into_iter().filter(|g| r1.contains(g)).collect();
+        let repeated: Vec<_> = games(&inp, 2)
+            .into_iter()
+            .filter(|g| r1.contains(g))
+            .collect();
         assert!(repeated.is_empty(), "round 2 repeats round 1: {repeated:?}");
     }
 

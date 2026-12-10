@@ -37,7 +37,10 @@ fn stages_match_upstream_exactly() {
 }
 
 #[test]
-#[cfg_attr(debug_assertions, ignore = "hundreds of thousands of sims; run with --release")]
+#[cfg_attr(
+    debug_assertions,
+    ignore = "hundreds of thousands of sims; run with --release"
+)]
 fn heavy_stages_match_upstream_exactly() {
     check(true);
 }
@@ -50,18 +53,22 @@ fn check(heavy: bool) {
         .collect();
     assert!(!cases.is_empty());
     if heavy {
-        assert!(cases.iter().any(|c| !c["improved"].is_null()), "no case re-sims");
         assert!(
-            cases.iter().any(|c| !c["precomp"]["destinys_child"].is_null()),
+            cases.iter().any(|c| !c["improved"].is_null()),
+            "no case re-sims"
+        );
+        assert!(
+            cases
+                .iter()
+                .any(|c| !c["precomp"]["destinys_child"].is_null()),
             "no case has a destiny's child"
         );
     }
     for case in cases {
         let name = case["name"].as_str().unwrap();
-        let trace: Value = serde_json::from_str(
-            &trace_json(&case["request"].to_string()).expect("trace"),
-        )
-        .unwrap();
+        let trace: Value =
+            serde_json::from_str(&trace_json(&case["request"].to_string()).expect("trace"))
+                .unwrap();
         for stage in ["initial", "improved"] {
             let (ours, theirs) = (&trace[stage], &case[stage]);
             if theirs.is_null() {

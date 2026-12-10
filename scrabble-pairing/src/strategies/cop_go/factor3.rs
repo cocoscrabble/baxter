@@ -33,10 +33,18 @@ pub struct Factor3Result {
 }
 
 fn skipped(reason: &'static str) -> Factor3Result {
-    Factor3Result { decision: Factor3::Skipped(reason), forced: Vec::new(), sim: None }
+    Factor3Result {
+        decision: Factor3::Skipped(reason),
+        forced: Vec::new(),
+        sim: None,
+    }
 }
 
-pub fn compute_factor3_forced_pairings(req: &Request, pd: &mut PrecompData, rng: &mut Rand) -> Factor3Result {
+pub fn compute_factor3_forced_pairings(
+    req: &Request,
+    pd: &mut PrecompData,
+    rng: &mut Rand,
+) -> Factor3Result {
     if req.rounds_remaining() != 2 {
         return skipped("not 2 rounds remaining");
     }
@@ -70,7 +78,8 @@ pub fn compute_factor3_forced_pairings(req: &Request, pd: &mut PrecompData, rng:
     }
 
     let (final_ranks, total_sims) =
-        pd.standings.run_sims_with_pairings(rng, req.division_sims as usize, 2, &f3);
+        pd.standings
+            .run_sims_with_pairings(rng, req.division_sims as usize, 2, &f3);
     if total_sims == 0 {
         return skipped("zero sims completed");
     }
@@ -83,8 +92,12 @@ pub fn compute_factor3_forced_pairings(req: &Request, pd: &mut PrecompData, rng:
     let p0 = pd.standings.player_index(0);
     for rank in [1, 2] {
         let p = pd.standings.player_index(rank);
-        let vs_first = pd.standings.run_force_winner(rng, control_sims, rounds_remaining, &f3, p, true);
-        let vs_factor3 = pd.standings.run_force_winner(rng, control_sims, rounds_remaining, &f3, p, false);
+        let vs_first =
+            pd.standings
+                .run_force_winner(rng, control_sims, rounds_remaining, &f3, p, true);
+        let vs_factor3 =
+            pd.standings
+                .run_force_winner(rng, control_sims, rounds_remaining, &f3, p, false);
         if (vs_first as f64 - vs_factor3 as f64) >= threshold {
             return Factor3Result {
                 decision: Factor3::ControlLoss { player: p },
@@ -108,7 +121,9 @@ pub fn compute_factor3_forced_pairings(req: &Request, pd: &mut PrecompData, rng:
     if pd.baseline_total_sims > 0 {
         let base = |r: usize| pd.baseline_final_ranks[r][0] as f64 / pd.baseline_total_sims as f64;
         let f3win = |r: usize| final_ranks[r][0] as f64 / total_sims as f64;
-        let gain = (3..6).map(|r| f3win(r) - base(r)).fold(f64::NEG_INFINITY, f64::max);
+        let gain = (3..6)
+            .map(|r| f3win(r) - base(r))
+            .fold(f64::NEG_INFINITY, f64::max);
         if gain < F3_MIN_WIN_CHANCE_GAIN {
             return skipped("no meaningful win-chance gain");
         }

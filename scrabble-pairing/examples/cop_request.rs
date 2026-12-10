@@ -12,7 +12,9 @@ fn main() {
         .and_then(|a| a.parse().ok())
         .expect("usage: cop_request <round> < engine_input.json");
     let mut text = String::new();
-    std::io::stdin().read_to_string(&mut text).expect("read stdin");
+    std::io::stdin()
+        .read_to_string(&mut text)
+        .expect("read stdin");
     let input: scrabble_pairing::PairingInput = serde_json::from_str(&text).expect("parse input");
     match scrabble_pairing::strategies::cop_go::request_json(&input, round) {
         Ok(json) => println!("{json}"),

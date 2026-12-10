@@ -191,7 +191,11 @@ fn incbet(aa: f64, bb: f64, xx: f64) -> f64 {
         return transform_t(pseries(a, b, x), flag);
     }
     let y = x * (a + b - 2.0) - (a - 1.0);
-    w = if y < 0.0 { incbcf(a, b, x) } else { incbd(a, b, x) / xc };
+    w = if y < 0.0 {
+        incbcf(a, b, x)
+    } else {
+        incbd(a, b, x) / xc
+    };
     let mut y = a * log(x);
     let mut t = b * log(xc);
     if a + b < MAX_GAM && fabs(y) < MAX_LOG && fabs(t) < MAX_LOG {
@@ -211,12 +215,7 @@ fn incbet(aa: f64, bb: f64, xx: f64) -> f64 {
 /// Continued fraction expansion #1 (`incbcf`) and #2 (`incbd`) share one shape;
 /// they differ in their starting terms, how `k2`/`k6` step, and the variable.
 #[allow(clippy::too_many_arguments)]
-fn continued_fraction(
-    k: [f64; 8],
-    k2_step: f64,
-    k6_step: f64,
-    z: f64,
-) -> f64 {
+fn continued_fraction(k: [f64; 8], k2_step: f64, k6_step: f64, z: f64) -> f64 {
     let [mut k1, mut k2, mut k3, mut k4, mut k5, mut k6, mut k7, mut k8] = k;
     let (mut pkm2, mut qkm2, mut pkm1, mut qkm1) = (0.0, 1.0, 1.0, 1.0);
     let mut ans = 1.0;
@@ -275,12 +274,22 @@ fn continued_fraction(
 }
 
 fn incbcf(a: f64, b: f64, x: f64) -> f64 {
-    continued_fraction([a, a + b, a, a + 1.0, 1.0, b - 1.0, a + 1.0, a + 2.0], 1.0, -1.0, x)
+    continued_fraction(
+        [a, a + b, a, a + 1.0, 1.0, b - 1.0, a + 1.0, a + 2.0],
+        1.0,
+        -1.0,
+        x,
+    )
 }
 
 fn incbd(a: f64, b: f64, x: f64) -> f64 {
     let z = x / (1.0 - x);
-    continued_fraction([a, b - 1.0, a, a + 1.0, 1.0, a + b, a + 1.0, a + 2.0], -1.0, 1.0, z)
+    continued_fraction(
+        [a, b - 1.0, a, a + 1.0, 1.0, a + b, a + 1.0, a + 2.0],
+        -1.0,
+        1.0,
+        z,
+    )
 }
 
 /// Power series for the incomplete beta integral, for small `b*x`.
@@ -375,7 +384,11 @@ fn incbi(aa: f64, bb: f64, yy0: f64) -> f64 {
             x = a / (a + b * exp(d));
             y = incbet(a, b, x);
             let yp = (y - y0) / y0;
-            step = if fabs(yp) < 0.2 { Step::Newt } else { Step::Ihalve };
+            step = if fabs(yp) < 0.2 {
+                Step::Newt
+            } else {
+                Step::Ihalve
+            };
         }
     }
 
@@ -587,7 +600,10 @@ mod tests {
             let rel = ((got - want) / want).abs();
             // Same algorithm; only the elementary functions differ from Go's,
             // so agreement is to the last few bits, not necessarily bitwise.
-            assert!(rel < 1e-12, "Beta({a}, {b}).Quantile({p}) = {got}, gonum {want}");
+            assert!(
+                rel < 1e-12,
+                "Beta({a}, {b}).Quantile({p}) = {got}, gonum {want}"
+            );
         }
     }
 }

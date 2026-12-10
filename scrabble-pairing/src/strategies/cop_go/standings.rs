@@ -42,7 +42,10 @@ const RESIM_BATCH_SIZE: usize = 10000;
 const CONTROL_LOSS_WIN_ALL_VS_FIRST_ROUNDS_THRESH: i32 = 4;
 
 fn record(wins: i64, spread: i64) -> u64 {
-    assert!(wins >= 0 && spread >= 0, "wins and spread must be non-negative");
+    assert!(
+        wins >= 0 && spread >= 0,
+        "wins and spread must be non-negative"
+    );
     ((wins as u64) << PLAYER_WINS_OFFSET) | ((spread as u64) << PLAYER_SPREAD_OFFSET)
 }
 
@@ -180,7 +183,13 @@ impl Standings {
     }
 
     /// `CanCatch`: can rank `j` still catch rank `i` (`i < j`, sorted)?
-    pub fn can_catch(&self, rounds_remaining: i32, cume_gibson_spread: i64, i: usize, j: usize) -> bool {
+    pub fn can_catch(
+        &self,
+        rounds_remaining: i32,
+        cume_gibson_spread: i64,
+        i: usize,
+        j: usize,
+    ) -> bool {
         let ri = self.records[i];
         let rj = self.records[j];
         let win_diff = wins_value(ri) - wins_value(rj);
@@ -223,8 +232,10 @@ impl Standings {
         }
         let lowest_wins = wins_value(self.records[n - 1]);
         self.records.push(
-            record(lowest_wins - (rounds_remaining as i64 + 1) * 2, INITIAL_SPREAD_VALUE)
-                + BYE_PLAYER_INDEX as u64,
+            record(
+                lowest_wins - (rounds_remaining as i64 + 1) * 2,
+                INITIAL_SPREAD_VALUE,
+            ) + BYE_PLAYER_INDEX as u64,
         );
         self.records_backup = vec![0; n + 1];
         true
@@ -298,13 +309,24 @@ impl Standings {
         let control_loss = lowest_hope_control_losser >= 0;
         let mut pairings_start = 0usize;
         let mut segment_round_factors: Vec<usize> = Vec::new();
-        let ctx = SegmentCtx { rounds_remaining: rr, max_factor, total_players: n, control_loss };
+        let ctx = SegmentCtx {
+            rounds_remaining: rr,
+            max_factor,
+            total_players: n,
+            control_loss,
+        };
 
         while end <= n {
             if end == n {
                 assign_pairings_for_segment(
-                    &ctx, pairings_start, start, end as isize - 1, &leftover_gibson,
-                    &mut pairings, &mut segment_round_factors, rng,
+                    &ctx,
+                    pairings_start,
+                    start,
+                    end as isize - 1,
+                    &leftover_gibson,
+                    &mut pairings,
+                    &mut segment_round_factors,
+                    rng,
                 );
                 for g in gibson_groups.iter_mut().take(end).skip(start) {
                     *g = 0;
@@ -318,8 +340,14 @@ impl Standings {
                     if in_group % 2 == 1 {
                         // Odd group: pull the gibsonized player at `end` in to even it.
                         assign_pairings_for_segment(
-                            &ctx, pairings_start, start, end as isize, &[],
-                            &mut pairings, &mut segment_round_factors, rng,
+                            &ctx,
+                            pairings_start,
+                            start,
+                            end as isize,
+                            &[],
+                            &mut pairings,
+                            &mut segment_round_factors,
+                            rng,
                         );
                         pairings_start += in_group + 1;
                         for g in gibson_groups.iter_mut().take(end + 1).skip(start) {
@@ -330,8 +358,14 @@ impl Standings {
                     } else {
                         // Even group: the gibsonized player joins the bottom group.
                         assign_pairings_for_segment(
-                            &ctx, pairings_start, start, end as isize - 1, &[],
-                            &mut pairings, &mut segment_round_factors, rng,
+                            &ctx,
+                            pairings_start,
+                            start,
+                            end as isize - 1,
+                            &[],
+                            &mut pairings,
+                            &mut segment_round_factors,
+                            rng,
                         );
                         pairings_start += in_group;
                         for g in gibson_groups.iter_mut().take(end).skip(start) {
@@ -372,15 +406,24 @@ impl Standings {
                 ranks_to_check.push(0);
             }
             while !sim_results_reached_threshold(
-                &results, &ranks_to_check, total_sims, req.hopefulness_threshold,
+                &results,
+                &ranks_to_check,
+                total_sims,
+                req.hopefulness_threshold,
             ) {
                 // Upstream re-simulates until the threshold or its clock; the
                 // cap stands in for the clock.
                 if total_sims + RESIM_BATCH_SIZE > req.max_sims() {
                     break;
                 }
-                total_sims +=
-                    self.run_parallel_sims(RESIM_BATCH_SIZE, rng, rr, &pairings, &mut results, &rank_of);
+                total_sims += self.run_parallel_sims(
+                    RESIM_BATCH_SIZE,
+                    rng,
+                    rr,
+                    &pairings,
+                    &mut results,
+                    &rank_of,
+                );
             }
         } else {
             // Every candidate rank from 2nd down to the lowest hopeful-for-1st
@@ -393,14 +436,22 @@ impl Standings {
                     continue; // sitting out on the top-down bye
                 }
                 let (vs_first, vs_factor, new_sims) = self.evaluate_player_control_loss(
-                    rng, sims, rounds_remaining, &mut pairings, rank, &mut firsts, &mut losses,
+                    rng,
+                    sims,
+                    rounds_remaining,
+                    &mut pairings,
+                    rank,
+                    &mut firsts,
+                    &mut losses,
                 );
                 total_sims += new_sims;
                 // With many rounds remaining, control loss needs a perfect vs1st.
-                if rounds_remaining > CONTROL_LOSS_WIN_ALL_VS_FIRST_ROUNDS_THRESH && vs_first < sims {
+                if rounds_remaining > CONTROL_LOSS_WIN_ALL_VS_FIRST_ROUNDS_THRESH && vs_first < sims
+                {
                     continue;
                 }
-                if (vs_first as f64 - vs_factor as f64) >= req.control_loss_threshold * sims as f64 {
+                if (vs_first as f64 - vs_factor as f64) >= req.control_loss_threshold * sims as f64
+                {
                     highest_control_loss = rank as i32;
                     break;
                 }
@@ -414,7 +465,13 @@ impl Standings {
                         continue;
                     }
                     let (vs_first, vs_factor, _) = self.evaluate_player_control_loss(
-                        rng, sims, rounds_remaining, &mut pairings, rank, &mut firsts, &mut losses,
+                        rng,
+                        sims,
+                        rounds_remaining,
+                        &mut pairings,
+                        rank,
+                        &mut firsts,
+                        &mut losses,
                     );
                     if vs_first == sims && vs_factor == sims {
                         lowest_full_win = rank as i32;
@@ -429,8 +486,13 @@ impl Standings {
                     }
                     if b <= lowest_hope_control_losser {
                         let (vs_first, vs_factor, _) = self.evaluate_player_control_loss(
-                            rng, sims, rounds_remaining, &mut pairings, b as usize,
-                            &mut firsts, &mut losses,
+                            rng,
+                            sims,
+                            rounds_remaining,
+                            &mut pairings,
+                            b as usize,
+                            &mut firsts,
+                            &mut losses,
                         );
                         if vs_first > vs_factor {
                             highest_control_loss = b;
@@ -476,9 +538,17 @@ impl Standings {
             return (vs_first, all_control_losses[&rank_idx], 0);
         }
         let player = self.player_index(rank_idx);
-        let vs_first = self.run_parallel_sim_force_winner(rng, sims, rounds_remaining, pairings, player, true);
+        let vs_first =
+            self.run_parallel_sim_force_winner(rng, sims, rounds_remaining, pairings, player, true);
         vs_first_wins.insert(rank_idx, vs_first);
-        let vs_factor = self.run_parallel_sim_force_winner(rng, sims, rounds_remaining, pairings, player, false);
+        let vs_factor = self.run_parallel_sim_force_winner(
+            rng,
+            sims,
+            rounds_remaining,
+            pairings,
+            player,
+            false,
+        );
         all_control_losses.insert(rank_idx, vs_factor);
         (vs_first, vs_factor, 2)
     }
@@ -502,7 +572,13 @@ impl Standings {
     }
 
     /// `simRound`: play one simulated round over rank positions, then re-sort.
-    fn sim_round(&mut self, rng: &mut Rand, pairings: &[Vec<usize>], round: usize, forced_winner: i32) {
+    fn sim_round(
+        &mut self,
+        rng: &mut Rand,
+        pairings: &[Vec<usize>],
+        round: usize,
+        forced_winner: i32,
+    ) {
         let n = self.records.len();
         let num_diffs = self.possible_results.len();
         let mut pair = 0;
@@ -511,9 +587,17 @@ impl Standings {
             let p2 = pairings[round][pair + 1];
             let (winner, loser, result_idx) = if forced_winner >= 0 && p1 as i32 == forced_winner {
                 // A forced winner never draws.
-                (p1, p2, rng.intn(num_diffs - self.tie_results) + self.tie_results)
+                (
+                    p1,
+                    p2,
+                    rng.intn(num_diffs - self.tie_results) + self.tie_results,
+                )
             } else if forced_winner >= 0 && p2 as i32 == forced_winner {
-                (p2, p1, rng.intn(num_diffs - self.tie_results) + self.tie_results)
+                (
+                    p2,
+                    p1,
+                    rng.intn(num_diffs - self.tie_results) + self.tie_results,
+                )
             } else {
                 let coin = rng.intn(2);
                 let (w, l) = if coin == 0 { (p1, p2) } else { (p2, p1) };
@@ -565,7 +649,10 @@ impl Standings {
                     // pairing so they don't play 1st.
                     a = 1;
                     let target = if forced_rank == 1 { 2 } else { 1 };
-                    b = pairings[round].iter().position(|&r| r == target).map_or(-1, |p| p as i32);
+                    b = pairings[round]
+                        .iter()
+                        .position(|&r| r == target)
+                        .map_or(-1, |p| p as i32);
                 }
                 if a >= 0 && b >= 0 {
                     pairings[round].swap(a as usize, b as usize);
@@ -615,7 +702,13 @@ impl Standings {
             let mut wr = Rand::new(seed);
             let mut tally = vec![vec![0u64; n]; n];
             for _ in 0..count {
-                local.sim_to_end_and_record(rounds_remaining, &mut wr, pairings, &mut tally, rank_of);
+                local.sim_to_end_and_record(
+                    rounds_remaining,
+                    &mut wr,
+                    pairings,
+                    &mut tally,
+                    rank_of,
+                );
             }
             tally
         };
@@ -662,7 +755,14 @@ impl Standings {
     ) -> usize {
         let evener = self.add_evener(rounds_remaining);
         self.backup();
-        let wins = self.run_parallel_sim_force_winner(rng, sims, rounds_remaining, pairings, forced_player, vs_first);
+        let wins = self.run_parallel_sim_force_winner(
+            rng,
+            sims,
+            rounds_remaining,
+            pairings,
+            forced_player,
+            vs_first,
+        );
         if evener {
             self.remove_evener();
         }
@@ -683,7 +783,14 @@ impl Standings {
         let mut results = vec![vec![0u64; n]; n];
         let rank_of = self.player_idx_to_rank_idx();
         self.backup();
-        let total = self.run_parallel_sims(sims, rng, rounds_remaining.max(0) as usize, pairings, &mut results, &rank_of);
+        let total = self.run_parallel_sims(
+            sims,
+            rng,
+            rounds_remaining.max(0) as usize,
+            pairings,
+            &mut results,
+            &rank_of,
+        );
         if evener {
             self.remove_evener();
             for row in results.iter_mut() {
@@ -695,7 +802,11 @@ impl Standings {
     }
 
     fn player_idx_to_rank_idx(&self) -> HashMap<usize, usize> {
-        self.records.iter().enumerate().map(|(rank, &r)| (index_of(r), rank)).collect()
+        self.records
+            .iter()
+            .enumerate()
+            .map(|(rank, &r)| (index_of(r), rank))
+            .collect()
     }
 }
 
@@ -707,7 +818,10 @@ fn run_workers<T: Send, F: Fn((u64, usize)) -> T + Sync>(plan: &[(u64, usize)], 
         std::thread::scope(|s| {
             let run = &run;
             let handles: Vec<_> = plan.iter().map(|&w| s.spawn(move || run(w))).collect();
-            handles.into_iter().map(|h| h.join().expect("sim worker panicked")).collect()
+            handles
+                .into_iter()
+                .map(|h| h.join().expect("sim worker panicked"))
+                .collect()
         })
     }
     #[cfg(target_arch = "wasm32")]
@@ -843,7 +957,12 @@ fn clopper_pearson(k: u64, n: usize, alpha: f64) -> (f64, f64) {
 
 /// `simResultsReachedThreshold`: every player's chance of each checked rank is
 /// confidently on one side of `y` (Bonferroni over players × ranks).
-fn sim_results_reached_threshold(results: &[Vec<u64>], ranks_to_check: &[usize], n: usize, y: f64) -> bool {
+fn sim_results_reached_threshold(
+    results: &[Vec<u64>],
+    ranks_to_check: &[usize],
+    n: usize,
+    y: f64,
+) -> bool {
     let num_ranks = results.len();
     let big_n = num_ranks * ranks_to_check.len();
     let alpha_per = (1.0 - SIM_CONFIDENCE) / big_n as f64;

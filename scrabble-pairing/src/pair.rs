@@ -37,9 +37,7 @@ fn run_strategy(rp: &RoundPairing, ctx: &mut Ctx) -> Result<Pairings, String> {
         RP::SplitSwissNoRepeats => {
             swiss::pair_split_swiss(ctx, rp, swiss::SplitRepeats::Forbidden)?
         }
-        RP::SplitSwissMinRepeats => {
-            swiss::pair_split_swiss(ctx, rp, swiss::SplitRepeats::Minimal)?
-        }
+        RP::SplitSwissMinRepeats => swiss::pair_split_swiss(ctx, rp, swiss::SplitRepeats::Minimal)?,
         RP::SwissNoRepeats => swiss::pair_swiss_no_repeats(ctx, rp)?,
         RP::SwissMinRepeats => swiss::pair_swiss_min_repeats(ctx, rp)?,
         RP::RoundRobin => roundrobin::pair_round_robin(ctx, rp)?,
@@ -453,8 +451,10 @@ fn orient_block(starts: &mut Starts, block: Vec<(i32, Vec<(Pairing, i32)>)>) -> 
             .collect();
         names.sort();
         names.dedup();
-        let mut imb: HashMap<String, i32> =
-            names.iter().map(|n| (n.clone(), trial.imbalance(n))).collect();
+        let mut imb: HashMap<String, i32> = names
+            .iter()
+            .map(|n| (n.clone(), trial.imbalance(n)))
+            .collect();
 
         // Each flip lowers the sum of squared imbalances, so this terminates.
         'improve: loop {
@@ -486,7 +486,10 @@ fn orient_block(starts: &mut Starts, block: Vec<(i32, Vec<(Pairing, i32)>)>) -> 
         })
         .collect();
     for (round, first, second, repeats) in games {
-        starts.register(&Pairing::new(Player::new(&first), Player::new(&second)), round);
+        starts.register(
+            &Pairing::new(Player::new(&first), Player::new(&second)),
+            round,
+        );
         let r = ret.iter_mut().find(|r| r.round == round).unwrap();
         r.pairings.push(OutPairing {
             first,
@@ -550,9 +553,16 @@ pub fn pair(input: &PairingInput) -> Vec<RoundResult> {
         .iter()
         .map(|(&round, pins)| {
             let canon = |n: &String| {
-                if n.eq_ignore_ascii_case(BYE_NAME) { BYE_NAME.to_string() } else { n.clone() }
+                if n.eq_ignore_ascii_case(BYE_NAME) {
+                    BYE_NAME.to_string()
+                } else {
+                    n.clone()
+                }
             };
-            (round, pins.iter().map(|(a, b)| (canon(a), canon(b))).collect())
+            (
+                round,
+                pins.iter().map(|(a, b)| (canon(a), canon(b))).collect(),
+            )
         })
         .collect();
 
@@ -599,7 +609,10 @@ pub fn pair(input: &PairingInput) -> Vec<RoundResult> {
 
         // Only the next paired round of the same whole block extends it;
         // anything else closes it first, so the ledger stays in round order.
-        let key = rp.pairing.pairs_whole_block().then_some((rp.pairing, rp.start_round));
+        let key = rp
+            .pairing
+            .pairs_whole_block()
+            .then_some((rp.pairing, rp.start_round));
         if !(matches!(paired, Some(Ok(_))) && key.is_some() && key == block_key) {
             ret.extend(orient_block(&mut starts, std::mem::take(&mut block)));
         }
@@ -676,7 +689,11 @@ mod tests {
                 .iter()
                 .find(|p| p.first == BYE_NAME || p.second == BYE_NAME)
                 .expect("a bye");
-            if p.first == BYE_NAME { p.second.clone() } else { p.first.clone() }
+            if p.first == BYE_NAME {
+                p.second.clone()
+            } else {
+                p.first.clone()
+            }
         };
         assert_ne!(bye_of(1), bye_of(2), "the same player had both byes");
     }
@@ -798,7 +815,10 @@ mod tests {
             }"#,
         );
         let out = pair(&inp);
-        let r3 = out.iter().find(|r| r.round == 3).expect("round 3 not paired");
+        let r3 = out
+            .iter()
+            .find(|r| r.round == 3)
+            .expect("round 3 not paired");
         assert!(r3.error.is_none(), "{r3:?}");
         assert_eq!(r3.pairings.len(), 2);
         // ...and the withdrawn player is not among them.
@@ -842,7 +862,10 @@ mod tests {
             r#"{"round": 1, "winner_name": "Bye", "loser_name": "E", "winner_score": 50, "loser_score": 0, "winner_started": true}"#,
         );
         for round in 2..=3 {
-            let r = out.iter().find(|r| r.round == round).expect("round missing");
+            let r = out
+                .iter()
+                .find(|r| r.round == round)
+                .expect("round missing");
             assert!(r.error.is_none(), "round {round}: {r:?}");
         }
     }
@@ -856,7 +879,10 @@ mod tests {
             r#"{"round": 1, "winner_name": "A", "loser_name": "E", "winner_score": 400, "loser_score": 350, "winner_started": true}"#,
         );
         let r2 = out.iter().find(|r| r.round == 2).expect("round 2 missing");
-        let err = r2.error.as_ref().expect("expected the withdrawal guard to fire");
+        let err = r2
+            .error
+            .as_ref()
+            .expect("expected the withdrawal guard to fire");
         assert!(err.contains("withdrew mid-round-robin"), "{err}");
     }
 
@@ -936,13 +962,22 @@ mod tests {
 
         // Whole field paired Swiss: the 0-win block pairs off adjacent standings.
         let all_swiss = round2(r#", "swiss_config": {"spr_split": 14}"#);
-        assert!(all_swiss.contains(&("P11".into(), "P12".into())), "{all_swiss:?}");
-        assert!(all_swiss.contains(&("P13".into(), "P14".into())), "{all_swiss:?}");
+        assert!(
+            all_swiss.contains(&("P11".into(), "P12".into())),
+            "{all_swiss:?}"
+        );
+        assert!(
+            all_swiss.contains(&("P13".into(), "P14".into())),
+            "{all_swiss:?}"
+        );
 
         // A split of 4 pushes P5..P14 into the random pool, breaking that adjacency.
         let split4 = round2(r#", "swiss_config": {"spr_split": 4}"#);
         assert_ne!(all_swiss, split4);
-        assert!(!split4.contains(&("P13".into(), "P14".into())), "{split4:?}");
+        assert!(
+            !split4.contains(&("P13".into(), "P14".into())),
+            "{split4:?}"
+        );
     }
 
     /// `swiss_weight` trades a repeat off against standings distance. Two players
@@ -972,12 +1007,17 @@ mod tests {
             let out = pair(&inp);
             let r2 = out.iter().find(|r| r.round == 2).unwrap();
             assert!(r2.error.is_none(), "{r2:?}");
-            r2.pairings
-                .iter()
-                .any(|p| matches!((p.first.as_str(), p.second.as_str()), ("P1", "P2") | ("P2", "P1")))
+            r2.pairings.iter().any(|p| {
+                matches!(
+                    (p.first.as_str(), p.second.as_str()),
+                    ("P1", "P2") | ("P2", "P1")
+                )
+            })
         };
         // A heavy repeat penalty must keep the rematch off the board.
-        assert!(!repeat_paired(r#", "swiss_config": {"swiss_weight": 1000}"#));
+        assert!(!repeat_paired(
+            r#", "swiss_config": {"swiss_weight": 1000}"#
+        ));
     }
 
     /// max_distance gates which candidate edges exist at all; setting it to 1
@@ -1042,17 +1082,38 @@ mod tests {
         // P1 draws P2 and P3, then beats P4 and P6 — so P1 has met none of the
         // other 3-point players and repeats cannot be what separates them.
         let slips = [
-            game(1, "P1", "P2", true), game(1, "P3", "P4", false), game(1, "P5", "P6", false),
-            game(1, "P7", "P8", false), game(1, "P9", "P10", false), game(1, "P11", "P12", false),
-            game(2, "P1", "P3", true), game(2, "P2", "P4", false), game(2, "P5", "P8", false),
-            game(2, "P7", "P6", false), game(2, "P9", "P11", false), game(2, "P10", "P12", false),
-            game(3, "P1", "P4", false), game(3, "P2", "P3", false), game(3, "P5", "P9", false),
-            game(3, "P7", "P11", false), game(3, "P6", "P10", false), game(3, "P8", "P12", false),
-            game(4, "P1", "P6", false), game(4, "P2", "P5", false), game(4, "P9", "P7", false),
-            game(4, "P3", "P8", false), game(4, "P4", "P12", false), game(4, "P11", "P10", false),
+            game(1, "P1", "P2", true),
+            game(1, "P3", "P4", false),
+            game(1, "P5", "P6", false),
+            game(1, "P7", "P8", false),
+            game(1, "P9", "P10", false),
+            game(1, "P11", "P12", false),
+            game(2, "P1", "P3", true),
+            game(2, "P2", "P4", false),
+            game(2, "P5", "P8", false),
+            game(2, "P7", "P6", false),
+            game(2, "P9", "P11", false),
+            game(2, "P10", "P12", false),
+            game(3, "P1", "P4", false),
+            game(3, "P2", "P3", false),
+            game(3, "P5", "P9", false),
+            game(3, "P7", "P11", false),
+            game(3, "P6", "P10", false),
+            game(3, "P8", "P12", false),
+            game(4, "P1", "P6", false),
+            game(4, "P2", "P5", false),
+            game(4, "P9", "P7", false),
+            game(4, "P3", "P8", false),
+            game(4, "P4", "P12", false),
+            game(4, "P11", "P10", false),
         ];
         let rps: Vec<String> = (1..=5)
-            .map(|r| format!(r#"{{"round": {r}, "start_round": {}, "pairing": "Swiss"}}"#, r - 1))
+            .map(|r| {
+                format!(
+                    r#"{{"round": {r}, "start_round": {}, "pairing": "Swiss"}}"#,
+                    r - 1
+                )
+            })
             .collect();
         let inp = input(&format!(
             r#"{{"players": [{}], "result_slips": [{}], "round_pairings": [{}]}}"#,
@@ -1229,7 +1290,11 @@ mod tests {
             round,
             pairings: games
                 .iter()
-                .map(|(f, s)| OutPairing { first: f.clone(), second: s.clone(), repeats: 1 })
+                .map(|(f, s)| OutPairing {
+                    first: f.clone(),
+                    second: s.clone(),
+                    repeats: 1,
+                })
                 .collect(),
             error: None,
         }
@@ -1257,7 +1322,12 @@ mod tests {
         // round 4. Round-by-round greedy gave firsts of 2..4 in 6 games; the
         // whole block is known, so everyone can have exactly 3.
         let names = ["Matt", "Sam", "Evans", "Zach", "Barry", "Jennifer", "JL"];
-        let out = pair(&rr_input(&names, 7, "RoundRobin", r#""4": [["Evans", "Matt"]]"#));
+        let out = pair(&rr_input(
+            &names,
+            7,
+            "RoundRobin",
+            r#""4": [["Evans", "Matt"]]"#,
+        ));
         assert!(out.iter().all(|r| r.error.is_none()));
         let tally = firsts_and_games(&out);
         for n in names {
@@ -1282,12 +1352,18 @@ mod tests {
         let mut firsts: HashMap<(String, String), i32> = HashMap::new();
         for r in &out {
             for p in &r.pairings {
-                *firsts.entry((p.first.clone(), p.second.clone())).or_default() += 1;
+                *firsts
+                    .entry((p.first.clone(), p.second.clone()))
+                    .or_default() += 1;
             }
         }
         for ((a, b), n) in &firsts {
             if a != "Bye" && b != "Bye" {
-                assert_eq!((n, firsts.get(&(b.clone(), a.clone()))), (&1, Some(&1)), "{a} v {b}");
+                assert_eq!(
+                    (n, firsts.get(&(b.clone(), a.clone()))),
+                    (&1, Some(&1)),
+                    "{a} v {b}"
+                );
             }
         }
         for (n, (f, g)) in firsts_and_games(&out) {
@@ -1622,7 +1698,12 @@ mod tests {
         // Two blocks paired in one run: the second sees the first's byes as
         // drafts, and whoever sat out the first block's last round doesn't sit
         // out the second's first.
-        for strat in ["Quads_Clustered", "Quads_Distributed", "Quads_Equalized", "Sixes"] {
+        for strat in [
+            "Quads_Clustered",
+            "Quads_Distributed",
+            "Quads_Equalized",
+            "Sixes",
+        ] {
             let len = if strat == "Sixes" { 5 } else { 3 };
             for n in [5, 7, 9, 11, 13, 15, 17] {
                 let players: Vec<String> = (0..n)
@@ -1696,7 +1777,11 @@ mod tests {
                 .iter()
                 .find(|p| p.first == BYE_NAME || p.second == BYE_NAME)
                 .expect("a bye");
-            if p.first == BYE_NAME { p.second.clone() } else { p.first.clone() }
+            if p.first == BYE_NAME {
+                p.second.clone()
+            } else {
+                p.first.clone()
+            }
         };
         assert_eq!([bye_of(4), bye_of(5), bye_of(6)], ["P3", "P1", "P2"]);
     }
@@ -1779,9 +1864,7 @@ mod tests {
             .collect();
         let rounds: Vec<String> = (1..=3)
             .map(|round| {
-                format!(
-                    r#"{{"round":{round},"start_round":0,"pairing":"Quads_Equalized"}}"#
-                )
+                format!(r#"{{"round":{round},"start_round":0,"pairing":"Quads_Equalized"}}"#)
             })
             .collect();
         let json = format!(
@@ -1990,9 +2073,9 @@ mod tests {
         );
         let out = pair(&input(&json));
         assert!(out.iter().all(|r| r.error.is_none()), "{:?}", out);
-        assert!(round_pairs(&out, 2).iter().any(|(a, b)| {
-            (a == "P3" && b == "Bye") || (a == "Bye" && b == "P3")
-        }));
+        assert!(round_pairs(&out, 2)
+            .iter()
+            .any(|(a, b)| { (a == "P3" && b == "Bye") || (a == "Bye" && b == "P3") }));
         assert_eq!(meetings(&out).len(), 10); // C(5, 2)
     }
 
@@ -2029,7 +2112,11 @@ mod tests {
         let out = pair(&input(&json));
         let r4 = out.iter().find(|r| r.round == 4).unwrap();
         assert!(r4.pairings.is_empty());
-        assert!(r4.error.as_deref().unwrap_or("").contains("beyond the rotation"));
+        assert!(r4
+            .error
+            .as_deref()
+            .unwrap_or("")
+            .contains("beyond the rotation"));
         // The valid rounds 1-3 still pair.
         for round in 1..=3 {
             let r = out.iter().find(|x| x.round == round).unwrap();
@@ -2069,7 +2156,10 @@ mod tests {
             .filter_map(|r| r.error.as_deref())
             .find(|m| m.contains("meet only once"))
             .unwrap_or("");
-        assert!(msg.contains("P1") && msg.contains("meet only once"), "got: {msg}");
+        assert!(
+            msg.contains("P1") && msg.contains("meet only once"),
+            "got: {msg}"
+        );
     }
 
     #[test]
@@ -2281,8 +2371,14 @@ mod tests {
         assert!(out.iter().all(|r| r.error.is_none()), "{out:?}");
         for r in [1, 2] {
             let rp = round_pairs(&out, r);
-            assert!(rp.contains(&("P1".into(), "P2".into())), "round {r}: {rp:?}");
-            assert!(rp.contains(&("P3".into(), "P4".into())), "round {r}: {rp:?}");
+            assert!(
+                rp.contains(&("P1".into(), "P2".into())),
+                "round {r}: {rp:?}"
+            );
+            assert!(
+                rp.contains(&("P3".into(), "P4".into())),
+                "round {r}: {rp:?}"
+            );
         }
         let m = meetings(&out);
         assert_eq!(m.len(), 15);
@@ -2367,7 +2463,10 @@ mod tests {
             if out.iter().all(|r| r.error.is_none()) {
                 let m = meetings(&out);
                 assert_eq!(m.len(), n * (n - 1) / 2, "incomplete RR for pins {pins:?}");
-                assert!(m.values().all(|&c| c == 1), "repeat for pins {pins:?}: {m:?}");
+                assert!(
+                    m.values().all(|&c| c == 1),
+                    "repeat for pins {pins:?}: {m:?}"
+                );
                 for (r, (a, b)) in &pins {
                     let mut names = [a.clone(), b.clone()];
                     names.sort();

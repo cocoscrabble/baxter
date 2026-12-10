@@ -66,7 +66,9 @@ fn precomp_trace(pd: &PrecompData, ranks: &(Vec<usize>, Vec<usize>)) -> PrecompT
 fn sim_trace(factor: i32, standings: &Standings, sims: &SimResults) -> SimTrace {
     SimTrace {
         factor,
-        players: (0..standings.num_players()).map(|r| standings.player_index(r)).collect(),
+        players: (0..standings.num_players())
+            .map(|r| standings.player_index(r))
+            .collect(),
         final_ranks: sims.final_ranks.clone(),
         total_sims: sims.total_sims,
     }
@@ -79,15 +81,25 @@ pub fn trace(req: &Request) -> Trace {
         Err(e) => (None, Some(e)),
     };
     let Some(pd) = out.precomp else {
-        return Trace { seed: out.seed, error, ..Default::default() };
+        return Trace {
+            seed: out.seed,
+            error,
+            ..Default::default()
+        };
     };
     let base = &pd.baseline;
     Trace {
         seed: out.seed,
         error,
         initial: Some(sim_trace(base.initial_factor, &pd.standings, &base.initial)),
-        improved: base.improved.as_ref().map(|s| sim_trace(base.max_factor, &pd.standings, s)),
-        precomp: Some(precomp_trace(&pd, out.ranks_before_factor3.as_ref().unwrap())),
+        improved: base
+            .improved
+            .as_ref()
+            .map(|s| sim_trace(base.max_factor, &pd.standings, s)),
+        precomp: Some(precomp_trace(
+            &pd,
+            out.ranks_before_factor3.as_ref().unwrap(),
+        )),
         factor3: out.factor3,
         matching: out.matching,
         pairings,

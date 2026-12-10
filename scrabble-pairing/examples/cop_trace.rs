@@ -8,7 +8,9 @@ use std::io::Read;
 
 fn main() {
     let mut input = String::new();
-    std::io::stdin().read_to_string(&mut input).expect("read stdin");
+    std::io::stdin()
+        .read_to_string(&mut input)
+        .expect("read stdin");
     match scrabble_pairing::strategies::cop_go::trace::trace_json(&input) {
         Ok(out) => println!("{out}"),
         Err(e) => {

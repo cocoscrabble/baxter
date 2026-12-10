@@ -269,7 +269,10 @@ fn validate_block_pins(
     // 5. More distinct fixed pairs at one position than games fit (E/2).
     let mut fixed_edges_at: HashMap<usize, HashSet<&(String, String)>> = HashMap::new();
     for (round, edge) in fixed_by_round {
-        fixed_edges_at.entry(pos_of(*round)).or_default().insert(edge);
+        fixed_edges_at
+            .entry(pos_of(*round))
+            .or_default()
+            .insert(edge);
     }
     for (pos, edges) in &fixed_edges_at {
         if edges.len() > e / 2 {
@@ -401,7 +404,10 @@ fn rr_block_pairings(ctx: &Ctx, rp: &RoundPairing, k: i32) -> Result<Pairings, S
     let layer1: Option<Vec<usize>> = (|| {
         let mut played: HashMap<usize, usize> = HashMap::new();
         for (position, pairset) in &played_names {
-            played.insert(*position, identify_template(pairset, &template_of_pair).ok()?);
+            played.insert(
+                *position,
+                identify_template(pairset, &template_of_pair).ok()?,
+            );
         }
         let fixed: Vec<(usize, (String, String))> = fixed_by_round
             .iter()
@@ -595,11 +601,9 @@ impl BlockSolver<'_> {
     /// Prune (a): every not-yet-processed position's pins must still be free of
     /// the edges already used.
     fn remaining_pins_ok(&self, idx: usize) -> bool {
-        self.order[idx + 1..].iter().all(|&q| {
-            self.pins[q]
-                .iter()
-                .all(|e| !self.used.contains(e))
-        })
+        self.order[idx + 1..]
+            .iter()
+            .all(|&q| self.pins[q].iter().all(|e| !self.used.contains(e)))
     }
 
     /// Whether a perfect matching over all `n` vertices exists using only unused
@@ -793,7 +797,12 @@ pub fn pair_charlottesville(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
     }
 
     // --- General completion over the cross-group edge universe. ---
-    guard_no_dropped_in_block(ctx, &block_rounds, "Charlottesville", "Charlottesville blocks")?;
+    guard_no_dropped_in_block(
+        ctx,
+        &block_rounds,
+        "Charlottesville",
+        "Charlottesville blocks",
+    )?;
 
     let m = g2.len();
     let position_of = |round: i32| (round - rp.start_round) as usize;
@@ -814,8 +823,7 @@ pub fn pair_charlottesville(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
     // Rotation templates as the stability bias (position -> its default matching).
     let templates: Vec<Vec<(usize, usize)>> = (0..m)
         .map(|pos| {
-            let rotated: Vec<usize> =
-                g2[pos..].iter().chain(g2[..pos].iter()).copied().collect();
+            let rotated: Vec<usize> = g2[pos..].iter().chain(g2[..pos].iter()).copied().collect();
             g1.iter()
                 .zip(rotated.iter())
                 .map(|(&p1, &p2)| iedge(p1, p2))

@@ -62,7 +62,11 @@ impl Pargs<'_> {
     }
 
     fn gibsonized(&self, rank: usize) -> bool {
-        self.pd.gibsonized_players.get(rank).copied().unwrap_or(false)
+        self.pd
+            .gibsonized_players
+            .get(rank)
+            .copied()
+            .unwrap_or(false)
     }
 
     /// The definite bye recipient, if the top-down or forced-contender bye
@@ -78,7 +82,11 @@ impl Pargs<'_> {
     }
 
     fn times_played(&self, a: i64, b: i64) -> usize {
-        self.pd.pairing_counts.get(&pairing_key(a as usize, b as usize)).copied().unwrap_or(0)
+        self.pd
+            .pairing_counts
+            .get(&pairing_key(a as usize, b as usize))
+            .copied()
+            .unwrap_or(0)
     }
 
     fn is_last_quarter(&self) -> bool {
@@ -109,7 +117,11 @@ fn compute_top_down_bye_player(p: &Pargs) -> i64 {
 /// with the fewest byes.
 fn compute_forced_contender_bye(p: &Pargs) -> i64 {
     let n = p.nodes.len();
-    if p.req.allow_repeat_byes || p.nodes[n - 1] != BYE || p.gibson_gets_bye || p.top_down_bye_player >= 0 {
+    if p.req.allow_repeat_byes
+        || p.nodes[n - 1] != BYE
+        || p.gibson_gets_bye
+        || p.top_down_bye_player >= 0
+    {
         return -1;
     }
     let mut bye_player = -1;
@@ -186,7 +198,10 @@ fn compute_disallowed_leader_opponent(p: &Pargs) -> i64 {
 /// `computeTop4LockActive`: exactly four hopeful for 1st with two rounds left
 /// (and no Factor 3) keeps those four playing each other.
 fn compute_top4_lock_active(p: &Pargs) -> bool {
-    if !p.factor3_forced.is_empty() || p.rounds_remaining != 2 || p.pd.lowest_possible_hope_nth[0] != 3 {
+    if !p.factor3_forced.is_empty()
+        || p.rounds_remaining != 2
+        || p.pd.lowest_possible_hope_nth[0] != 3
+    {
         return false;
     }
     if p.num_real_nodes() < 4 {
@@ -282,8 +297,9 @@ fn kh(p: &Pargs) -> Verdict {
     let mut forced = Vec::new();
     // The top-down bye recipient has no opponent at all; drop them from the
     // scan so their neighbour is not skipped too.
-    let ranks: Vec<usize> =
-        (0..p.nodes.len()).filter(|&r| !(p.top_down_bye_player >= 0 && p.nodes[r] == p.top_down_bye_player)).collect();
+    let ranks: Vec<usize> = (0..p.nodes.len())
+        .filter(|&r| !(p.top_down_bye_player >= 0 && p.nodes[r] == p.top_down_bye_player))
+        .collect();
     let mut highest_noncontender = 0usize;
     let mut k = 0usize;
     while k + 1 < ranks.len() {
@@ -551,7 +567,9 @@ fn gc(p: &Pargs, ri: usize, rj: usize) -> i64 {
     if p.pd.gibson_groups[ri] != 0 || rj_group != 0 || (gi && gj) {
         return 0;
     }
-    if (gi && rj as i64 <= p.lowest_possible_abs_casher) || (gj && ri as i64 <= p.lowest_possible_abs_casher) {
+    if (gi && rj as i64 <= p.lowest_possible_abs_casher)
+        || (gj && ri as i64 <= p.lowest_possible_abs_casher)
+    {
         return MAJOR_PENALTY;
     }
     0
@@ -639,14 +657,22 @@ pub struct MatchingTrace {
 /// matching as a mate array sized to the highest vertex in any edge, and the
 /// total of the chosen edges' (original) weights.
 fn min_weight_matching(edges: &[(usize, usize, i64)]) -> (Vec<i64>, i64) {
-    let nvertex = edges.iter().map(|&(i, j, _)| i.max(j) + 1).max().unwrap_or(0);
+    let nvertex = edges
+        .iter()
+        .map(|&(i, j, _)| i.max(j) + 1)
+        .max()
+        .unwrap_or(0);
     let max_w = edges.iter().map(|&(_, _, w)| w).max().unwrap_or(-1).max(-1);
-    let inverted: Vec<(usize, usize, i128)> =
-        edges.iter().map(|&(i, j, w)| (i, j, (max_w - w) as i128)).collect();
+    let inverted: Vec<(usize, usize, i128)> = edges
+        .iter()
+        .map(|&(i, j, w)| (i, j, (max_w - w) as i128))
+        .collect();
     let mut mate = vec![-1i64; nvertex];
     let mut total = 0;
-    let weight_of: HashMap<(usize, usize), i64> =
-        edges.iter().map(|&(i, j, w)| ((i.min(j), i.max(j)), w)).collect();
+    let weight_of: HashMap<(usize, usize), i64> = edges
+        .iter()
+        .map(|&(i, j, w)| ((i.min(j), i.max(j)), w))
+        .collect();
     for (a, b) in max_weight_matching_pairs(nvertex, &inverted) {
         mate[a] = b as i64;
         mate[b] = a as i64;
@@ -665,7 +691,9 @@ pub fn cop_min_weight_matching(
     let (prepaired, forced_byes, prepaired_round_idx) = extract_prepaired_players(req);
     let standings = &pd.standings;
     let num_players = standings.num_players();
-    let mut nodes: Vec<i64> = (0..num_players).map(|r| standings.player_index(r) as i64).collect();
+    let mut nodes: Vec<i64> = (0..num_players)
+        .map(|r| standings.player_index(r) as i64)
+        .collect();
     let add_bye = (num_players - forced_byes) % 2 == 1;
     if add_bye {
         nodes.push(BYE);
@@ -697,7 +725,10 @@ pub fn cop_min_weight_matching(
         prepaired_round_idx,
         prepaired,
         lowest_hope_override: HashMap::new(),
-        factor3_forced: factor3_forced.iter().map(|&(a, b)| (a as i64, b as i64)).collect(),
+        factor3_forced: factor3_forced
+            .iter()
+            .map(|&(a, b)| (a as i64, b as i64))
+            .collect(),
         top_down_bye_player: -1,
         disallowed_leader_opponent: -1,
         forced_leader_vs_third: -1,
@@ -746,8 +777,13 @@ pub fn cop_min_weight_matching(
                 let times = p.times_played(p.nodes[i], p.nodes[j]);
                 if let Some(&code) = disallowed.get(&key(p.nodes[i], p.nodes[j])) {
                     rows.push(WeightRow {
-                        i, j, code: Some(code), times_played: times, total: 0,
-                        weights: Vec::new(), selected: false,
+                        i,
+                        j,
+                        code: Some(code),
+                        times_played: times,
+                        total: 0,
+                        weights: Vec::new(),
+                        selected: false,
                     });
                     continue;
                 }
@@ -756,7 +792,13 @@ pub fn cop_min_weight_matching(
                 pc_weights.insert((i, j), weights[1]);
                 edges.push((i, j, total));
                 rows.push(WeightRow {
-                    i, j, code: None, times_played: times, total, weights, selected: false,
+                    i,
+                    j,
+                    code: None,
+                    times_played: times,
+                    total,
+                    weights,
+                    selected: false,
                 });
             }
         }
@@ -773,7 +815,10 @@ pub fn cop_min_weight_matching(
                 return (
                     Err(PairError {
                         code: "INVALID_PAIRINGS_LENGTH",
-                        message: format!("invalid pairings length {} for {num_players} players", mate.len()),
+                        message: format!(
+                            "invalid pairings length {} for {num_players} players",
+                            mate.len()
+                        ),
                     }),
                     trace,
                 );
@@ -796,7 +841,10 @@ pub fn cop_min_weight_matching(
             if pc_weights.get(&(r, opp as usize)).copied().unwrap_or(0) >= MAJOR_PENALTY
                 && r < pd.lowest_possible_hope_nth.len()
             {
-                let current = overrides.get(&r).copied().unwrap_or(pd.lowest_possible_hope_nth[r] as i64);
+                let current = overrides
+                    .get(&r)
+                    .copied()
+                    .unwrap_or(pd.lowest_possible_hope_nth[r] as i64);
                 if current + 1 < num_players as i64 {
                     overrides.insert(r, current + 1);
                     expanded = true;
@@ -814,7 +862,10 @@ pub fn cop_min_weight_matching(
         if opp < r as i64 {
             continue;
         }
-        if let Some(row) = rows.iter_mut().find(|row| row.i == r && row.j == opp as usize) {
+        if let Some(row) = rows
+            .iter_mut()
+            .find(|row| row.i == r && row.j == opp as usize)
+        {
             row.selected = true;
         }
     }
@@ -834,7 +885,10 @@ pub fn cop_min_weight_matching(
             return (
                 Err(PairError {
                     code: "OVERCONSTRAINED",
-                    message: format!("player {} is prepaired but was still paired by COP", req.player_names[player]),
+                    message: format!(
+                        "player {} is prepaired but was still paired by COP",
+                        req.player_names[player]
+                    ),
                 }),
                 trace,
             );
@@ -868,7 +922,13 @@ pub fn cop_min_weight_matching(
             msg.push_str(&req.player_names[u]);
             msg.push('\n');
         }
-        return (Err(PairError { code: "OVERCONSTRAINED", message: msg }), trace);
+        return (
+            Err(PairError {
+                code: "OVERCONSTRAINED",
+                message: msg,
+            }),
+            trace,
+        );
     }
     (Ok(all), trace)
 }

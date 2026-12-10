@@ -215,8 +215,7 @@ pub fn standings_after_round(
         if !dropped.is_empty() {
             s.retain(|p| !dropped.contains(p.name.as_str()));
         }
-        let present: std::collections::HashSet<String> =
-            s.iter().map(|p| p.name.clone()).collect();
+        let present: std::collections::HashSet<String> = s.iter().map(|p| p.name.clone()).collect();
         let mut newcomers: Vec<&PlayerData> = players
             .iter()
             .filter(|p| !p.dropped && !present.contains(&p.name))
@@ -310,7 +309,8 @@ impl Starts {
 
     /// Whether these two have already met (in either order).
     pub fn have_met(&self, name1: &str, name2: &str) -> bool {
-        self.h2h.contains_key(&(name1.to_string(), name2.to_string()))
+        self.h2h
+            .contains_key(&(name1.to_string(), name2.to_string()))
     }
 
     /// Record a known start from a finished round (player1 went first).
@@ -403,11 +403,20 @@ mod tests {
             seed: Some(seed),
             ..player(name, rating)
         };
-        let es = [seeded("Hi", 1700, 1), seeded("Mid", 1600, 2), seeded("Lo", 2000, 3)];
+        let es = [
+            seeded("Hi", 1700, 1),
+            seeded("Mid", 1600, 2),
+            seeded("Lo", 2000, 3),
+        ];
         let names: Vec<_> = seedings(&es).into_iter().map(|p| p.name).collect();
         assert_eq!(names, vec!["Hi", "Mid", "Lo"]);
 
-        let late = [seeded("A", 1500, 1), seeded("B", 1400, 2), seeded("L1", 1000, 3), seeded("L2", 2000, 4)];
+        let late = [
+            seeded("A", 1500, 1),
+            seeded("B", 1400, 2),
+            seeded("L1", 1000, 3),
+            seeded("L2", 2000, 4),
+        ];
         let slips = [slip(1, "A", "B", 500, 400, true)];
         let s = standings_after_round(&late, &slips, 1, &std::collections::HashSet::new());
         let names: Vec<_> = s.iter().map(|p| p.name.clone()).collect();

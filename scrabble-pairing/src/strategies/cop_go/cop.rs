@@ -36,8 +36,10 @@ pub fn cop_pair(req: &Request) -> Outcome {
     }
     let mut rng = Rand::new(seed);
     let mut pd = get_precomp_data(req, &mut rng);
-    let ranks_before_factor3 =
-        Some((pd.highest_rank_hopefully.clone(), pd.highest_rank_absolutely.clone()));
+    let ranks_before_factor3 = Some((
+        pd.highest_rank_hopefully.clone(),
+        pd.highest_rank_absolutely.clone(),
+    ));
     let f3 = compute_factor3_forced_pairings(req, &mut pd, &mut rng);
     if let Some((final_ranks, total_sims)) = &f3.sim {
         pd.apply_factor3_sim(req, final_ranks, *total_sims);

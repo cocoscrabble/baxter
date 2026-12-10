@@ -26,12 +26,21 @@ fn albany_round_17_keeps_both_pinned_games() {
     assert!(round.error.is_none(), "round 17 errored: {:?}", round.error);
 
     let has = |a: &str, b: &str| {
-        round.pairings.iter().any(|p| {
-            (p.first == a && p.second == b) || (p.first == b && p.second == a)
-        })
+        round
+            .pairings
+            .iter()
+            .any(|p| (p.first == a && p.second == b) || (p.first == b && p.second == a))
     };
-    assert!(has("Joey Krafchick", "David Postal"), "pin broken: {:?}", round.pairings);
-    assert!(has("Noah Kalus", "Bye"), "pinned bye broken: {:?}", round.pairings);
+    assert!(
+        has("Joey Krafchick", "David Postal"),
+        "pin broken: {:?}",
+        round.pairings
+    );
+    assert!(
+        has("Noah Kalus", "Bye"),
+        "pinned bye broken: {:?}",
+        round.pairings
+    );
 
     // Everyone still plays exactly once (the withdrawn player not at all).
     let mut seen = std::collections::HashSet::new();

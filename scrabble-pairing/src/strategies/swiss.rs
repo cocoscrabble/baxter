@@ -442,7 +442,11 @@ pub enum SplitRepeats {
 /// anyone across), then how far the two players' gap is from half the group.
 /// A game across groups (a player floated to even a group out) costs its
 /// standings distance, so a floater heads the next group's split.
-pub fn pair_split_swiss(ctx: &mut Ctx, rp: &RoundPairing, mode: SplitRepeats) -> Result<Pairings, String> {
+pub fn pair_split_swiss(
+    ctx: &mut Ctx,
+    rp: &RoundPairing,
+    mode: SplitRepeats,
+) -> Result<Pairings, String> {
     if rp.start_round < 1 {
         return Ok(pair_swiss_initial(&ctx.standings(0)));
     }
@@ -475,7 +479,9 @@ fn pair_split_swiss_players(
     let mut start = 0;
     while start < n {
         let key = points_key(&players[start]);
-        let end = (start..n).find(|&k| points_key(&players[k]) != key).unwrap_or(n);
+        let end = (start..n)
+            .find(|&k| points_key(&players[k]) != key)
+            .unwrap_or(n);
         for k in start..end {
             place[k] = k - start;
             group_size[k] = end - start;
@@ -487,7 +493,8 @@ fn pair_split_swiss_players(
     let mut candidates: Vec<(usize, usize, [i128; 4])> = Vec::new();
     for i in 0..n {
         for j in (i + 1)..n {
-            let meetings = repeats.get(&Pairing::new(players[i].clone(), players[j].clone())) as i128;
+            let meetings =
+                repeats.get(&Pairing::new(players[i].clone(), players[j].clone())) as i128;
             if meetings > 0 && mode == SplitRepeats::Forbidden {
                 continue;
             }
@@ -558,7 +565,6 @@ pub fn pair_swiss_plus_random(ctx: &mut Ctx, rp: &RoundPairing) -> Pairings {
     out
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -589,8 +595,10 @@ mod tests {
     }
 
     fn expect(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
-        let mut g: Vec<(String, String)> =
-            pairs.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let mut g: Vec<(String, String)> = pairs
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
         g.sort();
         g
     }
@@ -601,12 +609,19 @@ mod tests {
             .map(|i| player(&format!("A{i}"), 2.0))
             .chain((1..=8).map(|i| player(&format!("B{i}"), 1.0)))
             .collect();
-        let out = pair_split_swiss_players(&field, &Repeats::default(), SplitRepeats::Minimal, 30).unwrap();
+        let out = pair_split_swiss_players(&field, &Repeats::default(), SplitRepeats::Minimal, 30)
+            .unwrap();
         assert_eq!(
             games(&out),
             expect(&[
-                ("A1", "A5"), ("A2", "A6"), ("A3", "A7"), ("A4", "A8"),
-                ("B1", "B5"), ("B2", "B6"), ("B3", "B7"), ("B4", "B8"),
+                ("A1", "A5"),
+                ("A2", "A6"),
+                ("A3", "A7"),
+                ("A4", "A8"),
+                ("B1", "B5"),
+                ("B2", "B6"),
+                ("B3", "B7"),
+                ("B4", "B8"),
             ])
         );
     }
@@ -635,10 +650,17 @@ mod tests {
             .map(|i| player(&format!("A{i}"), 2.0))
             .chain((1..=5).map(|i| player(&format!("B{i}"), 1.0)))
             .collect();
-        let out = pair_split_swiss_players(&field, &Repeats::default(), SplitRepeats::Minimal, 30).unwrap();
+        let out = pair_split_swiss_players(&field, &Repeats::default(), SplitRepeats::Minimal, 30)
+            .unwrap();
         assert_eq!(
             games(&out),
-            expect(&[("A1", "A3"), ("A2", "A4"), ("A5", "B3"), ("B1", "B4"), ("B2", "B5")])
+            expect(&[
+                ("A1", "A3"),
+                ("A2", "A4"),
+                ("A5", "B3"),
+                ("B1", "B4"),
+                ("B2", "B5")
+            ])
         );
     }
 

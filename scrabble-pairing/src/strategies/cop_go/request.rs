@@ -12,9 +12,15 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 pub struct Request {
     pub player_names: Vec<String>,
     pub player_classes: Vec<i32>,
-    #[serde(deserialize_with = "rounds_of_pairings", serialize_with = "pairings_rows")]
+    #[serde(
+        deserialize_with = "rounds_of_pairings",
+        serialize_with = "pairings_rows"
+    )]
     pub division_pairings: Vec<Vec<i32>>,
-    #[serde(deserialize_with = "rounds_of_results", serialize_with = "results_rows")]
+    #[serde(
+        deserialize_with = "rounds_of_results",
+        serialize_with = "results_rows"
+    )]
     pub division_results: Vec<Vec<i32>>,
     pub class_prizes: Vec<i32>,
     pub gibson_spread: i32,
@@ -44,7 +50,11 @@ pub const DEFAULT_MAX_SIMS: i32 = 1_000_000;
 
 impl Request {
     pub fn max_sims(&self) -> usize {
-        (if self.max_sims > 0 { self.max_sims } else { DEFAULT_MAX_SIMS }) as usize
+        (if self.max_sims > 0 {
+            self.max_sims
+        } else {
+            DEFAULT_MAX_SIMS
+        }) as usize
     }
 
     /// The seed COPPair runs on: `seed`, or when that is 0 a 64-bit FNV-1 hash
@@ -83,12 +93,20 @@ struct ResultsRow {
 }
 
 fn pairings_rows<S: Serializer>(rows: &[Vec<i32>], s: S) -> Result<S::Ok, S::Error> {
-    let rows: Vec<PairingsRow> = rows.iter().map(|r| PairingsRow { pairings: r.clone() }).collect();
+    let rows: Vec<PairingsRow> = rows
+        .iter()
+        .map(|r| PairingsRow {
+            pairings: r.clone(),
+        })
+        .collect();
     rows.serialize(s)
 }
 
 fn results_rows<S: Serializer>(rows: &[Vec<i32>], s: S) -> Result<S::Ok, S::Error> {
-    let rows: Vec<ResultsRow> = rows.iter().map(|r| ResultsRow { results: r.clone() }).collect();
+    let rows: Vec<ResultsRow> = rows
+        .iter()
+        .map(|r| ResultsRow { results: r.clone() })
+        .collect();
     rows.serialize(s)
 }
 

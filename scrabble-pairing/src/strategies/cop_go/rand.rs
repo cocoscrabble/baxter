@@ -19,7 +19,9 @@ impl Rand {
     /// `rand.New(rand.NewSource(seed))`. PCGSource.Seed sets both halves of the
     /// state to the seed.
     pub fn new(seed: u64) -> Self {
-        Rand { state: ((seed as u128) << 64) | seed as u128 }
+        Rand {
+            state: ((seed as u128) << 64) | seed as u128,
+        }
     }
 
     /// PCGSource.Uint64: multiply, add, then an xor-rotate of the two halves.
@@ -79,17 +81,33 @@ mod tests {
         let mut r = Rand::new(1);
         assert_eq!(
             [r.uint64(), r.uint64(), r.uint64()],
-            [3812638179211989351, 9330348978533091121, 10626674221466475072]
+            [
+                3812638179211989351,
+                9330348978533091121,
+                10626674221466475072
+            ]
         );
     }
 
     #[test]
     fn derived_methods_match_upstream() {
         let mut r = Rand::new(0xDEADBEEF);
-        assert_eq!((0..5).map(|_| r.intn(10)).collect::<Vec<_>>(), vec![2, 9, 4, 0, 8]);
-        assert_eq!((0..4).map(|_| r.intn(2)).collect::<Vec<_>>(), vec![1, 0, 0, 1]);
-        assert_eq!((0..3).map(|_| r.intn(6771)).collect::<Vec<_>>(), vec![348, 4414, 422]);
-        assert_eq!([r.int63(), r.int63()], [2833826541520642937, 6070180079028555375]);
+        assert_eq!(
+            (0..5).map(|_| r.intn(10)).collect::<Vec<_>>(),
+            vec![2, 9, 4, 0, 8]
+        );
+        assert_eq!(
+            (0..4).map(|_| r.intn(2)).collect::<Vec<_>>(),
+            vec![1, 0, 0, 1]
+        );
+        assert_eq!(
+            (0..3).map(|_| r.intn(6771)).collect::<Vec<_>>(),
+            vec![348, 4414, 422]
+        );
+        assert_eq!(
+            [r.int63(), r.int63()],
+            [2833826541520642937, 6070180079028555375]
+        );
         let mut s: Vec<usize> = (0..10).collect();
         r.shuffle(&mut s);
         assert_eq!(s, vec![2, 1, 4, 7, 0, 8, 5, 3, 9, 6]);

@@ -27,12 +27,24 @@ impl BaselineSims {
 pub fn baseline_sims(req: &Request, standings: &mut Standings, rng: &mut Rand) -> BaselineSims {
     let initial_factor = req.rounds_remaining();
     let initial = standings
-        .sim_factor_pair_all(req, rng, req.division_sims as usize, initial_factor, -1, None, -1)
+        .sim_factor_pair_all(
+            req,
+            rng,
+            req.division_sims as usize,
+            initial_factor,
+            -1,
+            None,
+            -1,
+        )
         .expect("an initial sim with no previous factors always runs");
     let n = standings.num_players();
 
     // The factor is tightened relative to the highest non-gibsonized rank.
-    let highest_nongibsonized = initial.gibsonized_players.iter().position(|&g| !g).unwrap_or(0);
+    let highest_nongibsonized = initial
+        .gibsonized_players
+        .iter()
+        .position(|&g| !g)
+        .unwrap_or(0);
 
     // If 1st played the (1 + N)th but the (1 + N)th never reached 1st, they
     // should never have played 1st: count how far down anyone reached it.
@@ -54,13 +66,23 @@ pub fn baseline_sims(req: &Request, standings: &mut Standings, rng: &mut Rand) -
     // Only re-sim when the tighter bound shrinks the group's max factor.
     let improved = if (max_factor * 2) < in_group as i32 {
         standings.sim_factor_pair_all(
-            req, rng, req.division_sims as usize, max_factor, -1,
-            Some(&initial.segment_round_factors), -1,
+            req,
+            rng,
+            req.division_sims as usize,
+            max_factor,
+            -1,
+            Some(&initial.segment_round_factors),
+            -1,
         )
     } else {
         None
     };
-    BaselineSims { initial_factor, initial, max_factor, improved }
+    BaselineSims {
+        initial_factor,
+        initial,
+        max_factor,
+        improved,
+    }
 }
 
 use std::collections::{BTreeMap, HashMap};
@@ -154,7 +176,11 @@ fn compute_hopeful_rank_data(
                 absolute_rank = rank;
             }
             sum += cell;
-            let threshold = if runaway && rank <= 1 { half_min_wins } else { min_wins };
+            let threshold = if runaway && rank <= 1 {
+                half_min_wins
+            } else {
+                min_wins
+            };
             if sum >= threshold {
                 hopeful_rank = rank;
                 break;
@@ -162,7 +188,10 @@ fn compute_hopeful_rank_data(
         }
         hopefully[p] = hopeful_rank;
         absolutely[p] = absolute_rank;
-        lowest[p] = (0..num_players).rev().find(|&r| final_ranks[p][r] > 0).unwrap_or(0);
+        lowest[p] = (0..num_players)
+            .rev()
+            .find(|&r| final_ranks[p][r] > 0)
+            .unwrap_or(0);
     }
 
     let round_pairings_remaining = req.rounds - complete_pairings as i32;
@@ -291,7 +320,12 @@ pub fn get_precomp_data(req: &Request, rng: &mut Rand) -> PrecompData {
 
     let base = baseline.effective();
     let hrd = compute_hopeful_rank_data(
-        req, n, complete_pairings, &base.final_ranks, base.total_sims, &base.gibsonized_players,
+        req,
+        n,
+        complete_pairings,
+        &base.final_ranks,
+        base.total_sims,
+        &base.gibsonized_players,
     );
 
     let mut pairing_counts: HashMap<(usize, usize), usize> = HashMap::new();
@@ -374,7 +408,12 @@ impl PrecompData {
     /// `ApplyFactor3Sim`: recompute the hopeful/absolute boundaries from the
     /// Factor-3 sim once the full expansion fires. Gibson status is analytic and
     /// left alone.
-    pub fn apply_factor3_sim(&mut self, req: &Request, final_ranks: &[Vec<u64>], total_sims: usize) {
+    pub fn apply_factor3_sim(
+        &mut self,
+        req: &Request,
+        final_ranks: &[Vec<u64>],
+        total_sims: usize,
+    ) {
         let hrd = compute_hopeful_rank_data(
             req,
             self.standings.num_players(),
