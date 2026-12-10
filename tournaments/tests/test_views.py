@@ -2261,6 +2261,53 @@ class InlineFixedPairingTests(TestCase):
         )
         self.assertEqual(statuses, {RoundPairings.PUBLISHED})
 
+    def _round1_board(self):
+        return {
+            frozenset([p.first_id, p.second_id])
+            for p in self.division.pairings.filter(round=1)
+        }
+
+    def _draw_round1(self):
+        self.client.login(username="owner", password="testpass123")
+        self.client.get(
+            reverse("division_pair_rounds", kwargs=self.division.slug_kwargs())
+        )
+        return self._round1_board()
+
+    def test_redraw_reports_an_unchanged_draw(self):
+        drawn = self._draw_round1()
+        response = self._datastar_post("redraw_drafts", {})
+        self.assertContains(response, "Redrew round 1: the pairings came out the same.")
+        self.assertEqual(self._round1_board(), drawn)
+
+    def test_redraw_replaces_a_stale_draft(self):
+        # A draft the engine would no longer draw, as after an engine update.
+        drawn = self._draw_round1()
+        a, b = self.division.pairings.filter(round=1).order_by("table")
+        a.second, b.first = b.first, a.second
+        a.save()
+        b.save()
+        self.assertNotEqual(self._round1_board(), drawn)
+        response = self._datastar_post("redraw_drafts", {})
+        self.assertContains(response, "Redrew round 1: new pairings.")
+        self.assertEqual(self._round1_board(), drawn)
+
+    def test_redraw_leaves_published_rounds_alone(self):
+        self._draw_round1()
+        self._datastar_post("publish_round", {"round": 1})
+        published = list(self.division.pairings.filter(round=1).values_list("pk"))
+        # Round 2 (KotH) waits on round 1's results, so nothing is unpublished.
+        response = self._datastar_post("redraw_drafts", {})
+        self.assertContains(response, "There are no unpublished rounds to redraw.")
+        self.assertEqual(
+            list(self.division.pairings.filter(round=1).values_list("pk")), published
+        )
+
+    def test_redraw_forbidden_for_non_editor(self):
+        self.client.login(username="other", password="testpass123")
+        response = self._datastar_post("redraw_drafts", {})
+        self.assertEqual(response.status_code, 403)
+
 
 @tag("slow")
 class DivisionEditResultsViewTests(TestCase):

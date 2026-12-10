@@ -1683,6 +1683,66 @@ class PublishPairingsView(LoginRequiredMixin, CanEditDivisionMixin, View):
         return _pairings_body_response(request, division)
 
 
+def _draft_boards(division):
+    """Each draft round's board, comparable before and after a redraw."""
+    boards = {}
+    for p in division.pairings.filter(
+        round_pairings__status=RoundPairings.DRAFT
+    ).select_related("first__player", "second__player"):
+        boards.setdefault(p.round, set()).add((p.table, p.first.key, p.second.key))
+    return boards
+
+
+class RedrawDraftsView(LoginRequiredMixin, CanEditDivisionMixin, View):
+    """Throw away every unpublished round's pairings and draw them again.
+
+    Drafts are otherwise drawn once and kept, so a director needs this after
+    anything that changes what the engine would produce without touching the
+    division (an engine update, most of all). All drafts are redrawn together,
+    as ``regenerate_pairings`` always does: a block's rounds are drawn as one.
+    A published round must be unpublished first. Drafts are derived state, so
+    there is no event (see ``test_event_completeness``).
+    """
+
+    def post(self, request, *args, **kwargs):
+        division = self.division
+        before = _draft_boards(division)
+        try:
+            regenerate_pairings(division)
+        except PairingError as e:
+            return _pairings_body_response(request, division, error=str(e))
+        after = _draft_boards(division)
+        rounds = sorted(set(before) | set(after))
+        if not rounds:
+            return _pairings_body_response(
+                request, division, notice="There are no unpublished rounds to redraw."
+            )
+        changed = [r for r in rounds if before.get(r) != after.get(r)]
+        if not changed:
+            notice = f"Redrew {_rounds_phrase(rounds)}: the pairings came out the same."
+        elif changed == rounds:
+            notice = f"Redrew {_rounds_phrase(rounds)}: new pairings. Check them and publish."
+        else:
+            same = [r for r in rounds if r not in changed]
+            notice = (
+                f"Redrew {_rounds_phrase(rounds)}: {_rounds_phrase(changed)} changed, "
+                f"{_rounds_phrase(same)} came out the same. Check them and publish."
+            )
+        return _pairings_body_response(
+            request,
+            division,
+            select_round=changed[0] if changed else None,
+            notice=notice,
+        )
+
+
+def _rounds_phrase(rounds):
+    """'round 3' / 'rounds 3, 4 and 5'."""
+    if len(rounds) == 1:
+        return f"round {rounds[0]}"
+    return "rounds " + ", ".join(map(str, rounds[:-1])) + f" and {rounds[-1]}"
+
+
 def _read_int(data, key):
     """Parse an integer datastar/POST signal.
 

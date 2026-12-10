@@ -57,6 +57,7 @@ from .views import (
     FakeTournamentCreateView,
     PlayoffSetupView,
     PublishPairingsView,
+    RedrawDraftsView,
     PublishRoundView,
     UnpublishRoundView,
     PublishedPairingsView,
@@ -258,6 +259,7 @@ urlpatterns = [
     path(
         D + "publish-pairings/", PublishPairingsView.as_view(), name="publish_pairings"
     ),
+    path(D + "redraw-drafts/", RedrawDraftsView.as_view(), name="redraw_drafts"),
     path(D + "publish-round/", PublishRoundView.as_view(), name="publish_round"),
     path(D + "unpublish-round/", UnpublishRoundView.as_view(), name="unpublish_round"),
     path(

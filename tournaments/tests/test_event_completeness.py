@@ -95,6 +95,9 @@ EXEMPT = {
     # The ratings database asking for a sync: the same unlogged pull as
     # RosterImportView, triggered from outside.
     "SyncTriggerView",
+    # Redraws draft rounds only: drafts are derived (regenerate_pairings), out
+    # of the digest, and a publish records the board it prints.
+    "RedrawDraftsView",
 }
 
 

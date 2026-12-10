@@ -5,6 +5,9 @@
 {% if has_draft_rounds %}
 <button type="button" class="btn-publish-needed"
     data-on:click="@post('{% url 'publish_pairings' division.tournament.slug division.slug %}', {headers: $_csrfHdr})">Publish All</button>
+<button type="button" class="btn-redraw-drafts"
+    title="Draw every unpublished round again, e.g. after a pairing engine update. To redraw a published round, unpublish it first."
+    data-on:click="@post('{% url 'redraw_drafts' division.tournament.slug division.slug %}', {headers: $_csrfHdr})">Redraw unpublished rounds</button>
 {% endif %}
 {% if has_published_rounds %}
 <a href="{% url 'published_pairings' division.tournament.slug division.slug %}" target="_blank" rel="noopener">View published pairings page</a>
