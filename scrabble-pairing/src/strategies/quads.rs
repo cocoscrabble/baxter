@@ -12,18 +12,10 @@ use crate::standings::{Pairings, Player, BYE_NAME};
 
 use super::{guard_no_dropped_in_block, Ctx};
 
-// Quad pairings for four players 0-3, indexed by round position.
-const PAIRINGS4: [[[usize; 2]; 2]; 3] = [[[0, 3], [1, 2]], [[0, 2], [1, 3]], [[0, 1], [2, 3]]];
-
-// Round robin for six players 0-5, indexed by round position. A sixes block
-// plays all five; a quads block's hex only the first three.
-const PAIRINGS6: [[[usize; 2]; 3]; 5] = [
-    [[0, 1], [2, 3], [4, 5]],
-    [[0, 2], [3, 4], [1, 5]],
-    [[0, 3], [1, 4], [2, 5]],
-    [[0, 4], [1, 2], [3, 5]],
-    [[0, 5], [1, 3], [2, 4]],
-];
+// Rounds in a quads block's rotation (a quad's full round robin) and in a
+// sixes block's (a hex's).
+const QUADS_CYCLE: usize = 3;
+const SIXES_CYCLE: usize = 5;
 
 /// The rounds of `rp`'s block: every entry with its strategy and start round.
 fn block_rounds(ctx: &Ctx, rp: &RoundPairing) -> HashSet<i32> {
@@ -108,9 +100,11 @@ fn place_bye(
     let Some(target) = groups.len().checked_sub(1) else {
         return;
     };
-    let Some((gi, si)) = groups.iter().enumerate().find_map(|(gi, g)| {
-        g.iter().position(Player::is_bye).map(|si| (gi, si))
-    }) else {
+    let Some((gi, si)) = groups
+        .iter()
+        .enumerate()
+        .find_map(|(gi, g)| g.iter().position(Player::is_bye).map(|si| (gi, si)))
+    else {
         return;
     };
     let rank: HashMap<&str, usize> = standings
@@ -159,7 +153,10 @@ fn place_bye(
         };
         arranged[slot] = Some(players.remove(pick));
     }
-    *group = arranged.into_iter().map(|p| p.expect("every slot filled")).collect();
+    *group = arranged
+        .into_iter()
+        .map(|p| p.expect("every slot filled"))
+        .collect();
 }
 
 /// Place the bye (`place_bye`) and pair `groups` for `rp`'s round.
@@ -192,25 +189,23 @@ fn quad_position(rp: &RoundPairing, round_pairings: &[RoundPairing]) -> usize {
     0
 }
 
-/// Round `pos` of a circle-method round robin for an even `n` players: the
-/// last player is fixed and the rest rotate. Rounds `0..n-1` are all distinct.
-fn circle_round(n: usize, pos: usize) -> Vec<[usize; 2]> {
-    let m = n - 1;
-    let pos = pos % m;
-    let mut out = vec![[pos, m]];
-    for i in 1..n / 2 {
-        out.push([(pos + i) % m, (pos + m - i) % m]);
+/// The pairs (by slot) a group of `len` plays at round position `pos`.
+///
+/// A circle-method round robin with the top seed (slot 0) fixed: it meets the
+/// others bottom up, slot `len-1-pos` at round `pos`, so the top seed's
+/// hardest game comes last. The rest sit on a circle around that opponent and
+/// pair off across it. For four this is 1-4 2-3, 1-3 2-4, 1-2 3-4; for six
+/// the first round is the fold (1-6 2-5 3-4). Rounds `0..len-1` are all
+/// distinct.
+fn group_round(len: usize, pos: usize) -> Vec<[usize; 2]> {
+    let m = len - 1;
+    let opp = m - 1 - pos % m; // the opponent's place on the circle of slots 1..len
+    let mut out = vec![[0, opp + 1]];
+    for i in 1..len / 2 {
+        let (a, b) = ((opp + m - i) % m + 1, (opp + i) % m + 1);
+        out.push([a.min(b), a.max(b)]);
     }
     out
-}
-
-/// The pairs (by slot) a group of `len` plays at round position `pos`.
-fn group_round(len: usize, pos: usize) -> Vec<[usize; 2]> {
-    match len {
-        4 => PAIRINGS4[pos % PAIRINGS4.len()].to_vec(),
-        6 => PAIRINGS6[pos % PAIRINGS6.len()].to_vec(),
-        n => circle_round(n, pos),
-    }
 }
 
 /// Add the pairings for one round position across every group.
@@ -273,7 +268,7 @@ pub fn pair_clustered_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
         i += 4;
     }
     maybe_add_hex(&mut quads, &standings, last_quad);
-    Ok(pair_block_round(ctx, rp, &standings, quads, PAIRINGS4.len()))
+    Ok(pair_block_round(ctx, rp, &standings, quads, QUADS_CYCLE))
 }
 
 pub fn pair_distributed_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
@@ -283,7 +278,7 @@ pub fn pair_distributed_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairin
     let (rest, hex) = split_leftover(&standings, standings.len() - last_quad, false);
     let mut quads = deal(&rest, rest.len() / 4);
     push_nonempty(&mut quads, hex);
-    Ok(pair_block_round(ctx, rp, &standings, quads, PAIRINGS4.len()))
+    Ok(pair_block_round(ctx, rp, &standings, quads, QUADS_CYCLE))
 }
 
 pub fn pair_equalized_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
@@ -294,7 +289,7 @@ pub fn pair_equalized_quads(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings
     let stride = rest.len() / 4;
     let mut quads = deal(&snake(&rest, rest.len(), stride), stride);
     push_nonempty(&mut quads, hex);
-    Ok(pair_block_round(ctx, rp, &standings, quads, PAIRINGS4.len()))
+    Ok(pair_block_round(ctx, rp, &standings, quads, QUADS_CYCLE))
 }
 
 pub fn pair_sixes(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> {
@@ -306,7 +301,7 @@ pub fn pair_sixes(ctx: &mut Ctx, rp: &RoundPairing) -> Result<Pairings, String> 
     let stride = rest.len() / 6;
     let mut hexes = deal(&snake(&rest, rest.len(), stride), stride);
     push_nonempty(&mut hexes, leftover);
-    Ok(pair_block_round(ctx, rp, &standings, hexes, PAIRINGS6.len()))
+    Ok(pair_block_round(ctx, rp, &standings, hexes, SIXES_CYCLE))
 }
 
 /// Deal `players` round-robin into `stride` groups (none if `stride` is 0).
@@ -380,7 +375,13 @@ mod tests {
     fn players(names: &str) -> Vec<Player> {
         names
             .split(' ')
-            .map(|n| if n == "bye" { Player::bye() } else { Player::new(n) })
+            .map(|n| {
+                if n == "bye" {
+                    Player::bye()
+                } else {
+                    Player::new(n)
+                }
+            })
             .collect()
     }
 
@@ -403,6 +404,46 @@ mod tests {
                 group[if a == bye { b } else { a }].name.clone()
             })
             .collect()
+    }
+
+    #[test]
+    fn quads_keep_their_rotation() {
+        let rounds: Vec<_> = (0..3).map(|pos| group_round(4, pos)).collect();
+        assert_eq!(
+            rounds,
+            [[[0, 3], [1, 2]], [[0, 2], [1, 3]], [[0, 1], [2, 3]]]
+        );
+    }
+
+    #[test]
+    fn the_top_seed_meets_the_rest_bottom_up() {
+        for len in [4, 6, 8, 10] {
+            let opponents: Vec<usize> = (0..len - 1)
+                .map(|pos| group_round(len, pos)[0][1])
+                .collect();
+            assert_eq!(
+                opponents,
+                (1..len).rev().collect::<Vec<_>>(),
+                "group of {len}"
+            );
+        }
+        assert_eq!(group_round(6, 0), [[0, 5], [1, 4], [2, 3]]);
+    }
+
+    #[test]
+    fn every_group_round_robin_is_complete() {
+        for len in [4, 6, 8, 10] {
+            let mut met = HashSet::new();
+            for pos in 0..len - 1 {
+                let round = group_round(len, pos);
+                let seats: HashSet<usize> = round.iter().flatten().copied().collect();
+                assert_eq!(seats.len(), len, "group of {len}, round {pos}");
+                for [a, b] in round {
+                    assert!(met.insert((a, b)), "group of {len}: {a}-{b} repeats");
+                }
+            }
+            assert_eq!(met.len(), len * (len - 1) / 2);
+        }
     }
 
     #[test]
@@ -440,10 +481,7 @@ mod tests {
     #[test]
     fn a_leftover_group_of_ten_gives_five_byes_in_priority_order() {
         let standings = players("A B C D E F G H I J K L M N O bye");
-        let mut groups = vec![
-            players("A D G J M O"),
-            players("B C E F H I K L N bye"),
-        ];
+        let mut groups = vec![players("A D G J M O"), players("B C E F H I K L N bye")];
         let h = history(&[("N", 1), ("L", 1)], &[]);
         place_bye(&mut groups, &standings, &h, 5, 5);
         assert_eq!(byes_by_round(&groups[1], 5, 5), ["K", "I", "H", "F", "E"]);

@@ -23,6 +23,22 @@ struct Case {
 
 const CORPUS: &str = include_str!("corpus/cases.json");
 
+/// Deterministic cases whose recorded output Baxter has deliberately moved
+/// away from. The fixture stays frozen; these are checked by invariants only,
+/// and the new behaviour is pinned by the engine's own tests.
+const DEPARTURES: &[(&str, &str)] = &[
+    // Groups of six or more play the top seed against the others bottom up,
+    // as quads do (strategies/quads.rs `group_round`); the oracle went top down.
+    (
+        "sixes_n12",
+        "six-player groups: top seed meets the others bottom up",
+    ),
+    (
+        "quads_clustered_hex_n10",
+        "a quads block's hex: top seed meets the others bottom up",
+    ),
+];
+
 #[test]
 fn parity_with_python_oracle() {
     let cases: Vec<Case> = serde_json::from_str(CORPUS).expect("parse corpus/cases.json");
@@ -32,7 +48,14 @@ fn parity_with_python_oracle() {
     let mut invariant = 0;
     for case in &cases {
         let got = pair(&case.input);
-        if case.deterministic {
+        if let Some((_, why)) = DEPARTURES.iter().find(|(n, _)| *n == case.name) {
+            eprintln!(
+                "note: case `{}` is a deliberate departure ({why})",
+                case.name
+            );
+            check_invariants(&case.name, &case.input, &got);
+            invariant += 1;
+        } else if case.deterministic {
             let expected = case.expected.as_ref().unwrap_or_else(|| {
                 panic!("case {} is deterministic but has no expected", case.name)
             });
