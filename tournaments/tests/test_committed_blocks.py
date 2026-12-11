@@ -239,3 +239,44 @@ class QuadBlockWithdrawalTests(CommittedBlockBase):
             names = {p.first.player.name, p.second.player.name}
             if names & upper and not (names & {"Bye"}):
                 self.assertFalse(names & lower, f"quads crossed: {names}")
+
+    def test_a_later_block_pairs_from_a_round_the_absentee_missed(self):
+        # The quads are committed to the field that started them, so the
+        # withdrawn player is put back for the block. That must not make a
+        # round they sat out under OMIT look unfinished: round 4 pairs from
+        # round 2 while round 3 is still being played.
+        division, user = self.build(
+            [
+                {"pairing": "Quads_Clustered", "rounds": 3, "pair_from": 1},
+                {"pairing": "KotH", "rounds": 1, "pair_from": 2},
+            ],
+            DivisionSettings.OMIT,
+            "w",
+            n=8,
+        )
+        regenerate_pairings(division)
+        publish_rounds(division, [1, 2, 3])
+        self.withdraw(division, user, "P1")
+        for r in (1, 2):
+            for p in division.pairings.filter(round=r, result__isnull=True):
+                if p.first.player.is_bye or p.second.player.is_bye:
+                    continue
+                ResultSlip.objects.create(
+                    division=division,
+                    round=r,
+                    pairing=p,
+                    winner=p.first,
+                    winner_score=420,
+                    loser=p.second,
+                    loser_score=380,
+                    winner_started=True,
+                )
+            division.round_pairings_set.get(round=r).update_status()
+
+        regenerate_pairings(division)
+        round4 = division.pairings.filter(round=4)
+        self.assertEqual(round4.count(), 4)  # seven survivors: three games, a bye
+        self.assertFalse(
+            round4.filter(first__player__name="P1").exists()
+            or round4.filter(second__player__name="P1").exists()
+        )

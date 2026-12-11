@@ -146,8 +146,14 @@ def commit_withdrawn_to_field(pd, committed):
     for entrant in pd.entrants:
         if entrant.player.key in restored:
             entrant.dropped = False
+    # A committed round already printed or played is history the engine only
+    # replays, so the template no longer needs them there. Left active, they
+    # would count towards that round's expected field: under OMIT they have no
+    # result in it, the round reads as unfinished, and a later block paired
+    # from it is silently skipped.
+    history = set(pd.published_pairings) | {s.round for s in pd.result_slips}
     for rp in pd.round_pairings:
-        if rp.round not in committed:
+        if rp.round not in committed or rp.round in history:
             pd.inactive_players.setdefault(rp.round, [])
             pd.inactive_players[rp.round] = list(
                 dict.fromkeys([*pd.inactive_players[rp.round], *sorted(restored)])
