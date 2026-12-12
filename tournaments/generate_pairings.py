@@ -798,6 +798,11 @@ def regenerate_pairings(division):
                     continue
                 bye_pairings.append((p, first_entrant, second_entrant))
                 continue
+            if p.first.key in committed_keys and p.second.key in committed_keys:
+                # Two absentees due to meet: nobody is left to take a bye from
+                # it, and each forfeits on their own.
+                dissolved += [(first_entrant, None), (second_entrant, None)]
+                continue
             if p.first.key in committed_keys or p.second.key in committed_keys:
                 if p.first.key in committed_keys:
                     absent, opponent = first_entrant, second_entrant

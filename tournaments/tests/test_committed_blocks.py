@@ -280,3 +280,42 @@ class QuadBlockWithdrawalTests(CommittedBlockBase):
             round4.filter(first__player__name="P1").exists()
             or round4.filter(second__player__name="P1").exists()
         )
+
+
+class TwoWithdrawalsTests(CommittedBlockBase):
+    def test_two_absentees_who_were_due_to_meet_both_forfeit(self):
+        # The template pairs the two withdrawn players with each other in some
+        # remaining round. Neither is there, so neither may gain a bye from it.
+        division, user = self.build(
+            [{"pairing": "RoundRobin", "rounds": 5, "pair_from": 1}],
+            DivisionSettings.FORFEIT,
+            "t",
+        )
+        self.play(division, 1)
+        met_in_round_1 = {
+            frozenset({p.first.player.name, p.second.player.name})
+            for p in division.pairings.filter(round=1)
+        }
+        names = [f"P{i}" for i in range(1, 7)]
+        a, b = next(
+            (x, y)
+            for i, x in enumerate(names)
+            for y in names[i + 1 :]
+            if frozenset({x, y}) not in met_in_round_1
+        )
+        self.withdraw(division, user, a)
+        self.withdraw(division, user, b)
+        for r in (2, 3, 4, 5):
+            self.play(division, r)
+
+        for r in (2, 3, 4, 5):
+            for name in (a, b):
+                rows = division.pairings.filter(round=r, first__player__name=name)
+                self.assertEqual(
+                    [p.forfeit for p in rows], [True], f"{name}, round {r}"
+                )
+                self.assertFalse(
+                    division.pairings.filter(
+                        round=r, second__player__name=name
+                    ).exists()
+                )
