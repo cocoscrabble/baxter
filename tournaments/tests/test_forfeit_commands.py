@@ -163,10 +163,12 @@ class WithdrawFromAPrintedRoundTests(PrintedRoundBase):
             RoundPairings.FINISHED,
         )
 
-    def test_a_played_game_is_refused(self):
+    def test_a_played_game_stands(self):
+        # Mid-tournament: the player finishes their round 1 game and leaves
+        # while the rest of round 1 is still being played.
         self.publish(1)
         pairing = self.rows(1).exclude(second__player__is_bye=True).first()
-        ResultSlip.objects.create(
+        slip = ResultSlip.objects.create(
             division=self.division,
             round=1,
             pairing=pairing,
@@ -176,12 +178,16 @@ class WithdrawFromAPrintedRoundTests(PrintedRoundBase):
             loser_score=380,
             winner_started=True,
         )
-        with self.assertRaises(ForfeitError):
-            withdraw_entrant(
-                self.tournament,
-                self.user,
-                {"division": self.division.name, "player": pairing.first.key},
-            )
+        entrant = pairing.first
+        withdraw_entrant(
+            self.tournament,
+            self.user,
+            {"division": self.division.name, "player": entrant.key},
+        )
+        entrant.refresh_from_db()
+        self.assertTrue(entrant.dropped)
+        self.assertTrue(ResultSlip.objects.filter(pk=slip.pk).exists())
+        self.assertIsNone(self.bye_shaped(1, entrant))
 
     def test_rejoining_leaves_the_printed_rounds_alone(self):
         self.publish(1)

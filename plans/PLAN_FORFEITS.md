@@ -483,7 +483,11 @@ nothing at all, which is the honest reading of "leave the rounds blank".
 `floss`'s defensive check has an analogue: Baxter keeps both players on one
 `Pairing`, so they cannot disagree the way TSH's two-sided record can, but
 `game_in_round` refuses to guess when a player appears in two games in one
-round, and a game that already has a result is refused outright.
+round, and a game that already has a result is refused outright — for a
+single-game forfeit. A withdrawal leaves it standing instead: it takes effect
+from here on, and mid-tournament the player has usually just finished their
+game in a round that is still open (refusing it made withdrawal unusable
+exactly when it is needed).
 
 `save_settings` grew optional `withdrawal` and `bye_spread` keys, so the policy
 reaches the log and a replay rebuilds it. Absent keys leave the fields alone,

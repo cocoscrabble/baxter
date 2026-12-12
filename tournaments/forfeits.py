@@ -81,8 +81,15 @@ def game_in_round(division, round_num, entrant):
     return rows[0] if rows else None
 
 
-def resolve_absence(division, round_pairings, entrant, *, record_absence):
+def resolve_absence(
+    division, round_pairings, entrant, *, record_absence, keep_played=False
+):
     """Give ``entrant`` and their opponent their rows for one printed round.
+
+    A game that already has a result is refused, unless ``keep_played``: a
+    withdrawal takes effect from here on, so a game the player has already
+    played in a round still open (the usual state mid-tournament — they finish
+    their game and leave before the round does) simply stands.
 
     Returns what was done, as ``{"round": n, "opponent": key or None}``, or None
     if there was nothing to do. The caller records that as the payload's account
@@ -108,6 +115,8 @@ def resolve_absence(division, round_pairings, entrant, *, record_absence):
                 division, round_pairings, pairing, record_absence=record_absence
             )
         if getattr(pairing, "result", None) is not None:
+            if keep_played:
+                return None
             raise ForfeitError(
                 f"{entrant.name}'s round {round_num} game already has a result."
             )
@@ -189,7 +198,9 @@ def _resolve_open_rounds(division, entrant, *, record_absence):
     """Repair every printed round the entrant is no longer going to play."""
     resolved = []
     for rp in _open_rounds(division):
-        change = resolve_absence(division, rp, entrant, record_absence=record_absence)
+        change = resolve_absence(
+            division, rp, entrant, record_absence=record_absence, keep_played=True
+        )
         if change is not None:
             resolved.append(change)
     return resolved
