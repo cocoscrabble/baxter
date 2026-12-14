@@ -225,6 +225,23 @@ class SeedTests(ProjectionTestCase):
             abs(projections[absent.key].delta), abs(projections[recent.key].delta)
         )
 
+    def test_a_multi_day_tournament_is_aged_to_its_last_day(self):
+        """The official run dates a tournament by its last day, so a projection
+        aged to the first day of a multi-day event comes out a point off."""
+        ann = self.enter(self.player("Ann", deviation=60.0))
+        bea = self.enter(self.player("Bea", deviation=60.0, rating=1700))
+        self.game(1, ann, bea)
+        first_day = project_ratings(self.division, as_of=self.START)
+        last_day = project_ratings(self.division, as_of=date(2026, 6, 30))
+
+        self.tournament.end_date = date(2026, 6, 30)
+        self.tournament.save(update_fields=["end_date"])
+        projected = project_ratings(self.division)
+        self.assertEqual(projected[ann.key], last_day[ann.key])
+        self.assertNotEqual(
+            first_day[ann.key].new_deviation, last_day[ann.key].new_deviation
+        )
+
     def test_an_entrant_with_no_recorded_deviation_gets_the_maximum(self):
         """A snapshot taken before the roster pull existed carries none."""
         ann = self.enter(self.player("Ann", deviation=None))

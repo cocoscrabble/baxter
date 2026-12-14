@@ -255,7 +255,7 @@ def project_ratings(division) -> dict[player_number, Projection]:
 **IMPLEMENTED.** Details that matter:
 
 - Seed each `core.Player` from the entrant snapshot (`rating`, `deviation`,
-  `career_games`, `last_played`), then call `adjust_initial_deviation(start_date)`
+  `career_games`, `last_played`), then call `adjust_initial_deviation(end_date or start_date)`
   exactly as the official replay does — deviation grows with inactivity, and
   skipping it would make the projection systematically wrong for returning
   players.

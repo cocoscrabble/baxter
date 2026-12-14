@@ -18,7 +18,7 @@ way the official replay assembles them, which is the part that is easy to get
 subtly wrong:
 
 - seed each player from the entrant's frozen snapshot;
-- age their deviation to the tournament's start date, exactly as
+- age their deviation to the tournament's last day, exactly as
   ``ratingsdb.adjust_tournament`` does — deviation grows with inactivity, and
   skipping it makes the projection systematically wrong for returning players;
 - rate unrated players through ``calc_initial_ratings``, the same convergence
@@ -79,8 +79,10 @@ def project_ratings(division, as_of=None) -> dict[str, Projection]:
     """``{player_number: Projection}`` for every entrant with a rating to project.
 
     ``as_of`` is the date the deviation is aged to; it defaults to the
-    tournament's start date, which is what the official run will use when this
-    tournament is eventually rated.
+    tournament's **last day** (``end_date``, else ``start_date``), which is the
+    date the official run gives it in ``data/tournaments.csv``. Aging to the
+    first day of a multi-day event left projections a point off the official
+    numbers.
 
     Returns an empty dict for a division with no entrants or no completed games
     — there is nothing to project, and saying so is better than returning
@@ -92,7 +94,8 @@ def project_ratings(division, as_of=None) -> dict[str, Projection]:
     if not entrants:
         return {}
 
-    as_of = as_of or division.tournament.start_date
+    tournament = division.tournament
+    as_of = as_of or tournament.end_date or tournament.start_date
     players = {e.key: _seed(e, as_of) for e in entrants}
     if not _add_games(division, players):
         return {}
