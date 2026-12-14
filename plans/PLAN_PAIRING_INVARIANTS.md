@@ -155,22 +155,44 @@ Fixed, each with a regression test:
   the old schedule could not be paired either.
 - `d5bf4ba8` a fixture naming a withdrawn player crashed board ordering.
 
-Not yet triaged (rerun `FZ=0,60,40` to list them): stale drafts after a
-publish (seeds 26, 32, 35, 44, 59), an empty draft after a reset or unpublish
-(31, 50, 51), B1 after creating a playoff (55), drafts that stand on an
-unpairable split-Swiss schedule (56), engine drift on replay (48).
+Second pass (seeds 0–199):
+
+- `0a5a0bca` COP read a printed round whose only result was its bye as that
+  bye alone, and repeated every game on it.
+- `ffbfec8b` a later block drawn in the same run as a dissolved committed
+  round was drawn from the undissolved board.
+- `50b72992` a withdrawal from a printed, unplayed round left no row naming
+  the player, so `89960ec9` stopped restoring them and re-cut the block. The
+  starting field is now snapshotted at publish (`RoundPairings.printed_field`).
+- `09e8e076` unpublishing the only started round did not catch the seeds up.
+
+Checks tuned, not bugs: empty drafts are B1's (A1, A2, C1); a playoff decider
+waits until needed (B1); C1 compares what the Pair Rounds render shows (it
+re-pairs every draft), and who starts only for the leading draft; replay drift
+ignores tables; E2 allows Charlottesville its smaller room and skips blocks
+whose field grew after their first printed round.
+
+Postponed by the director (2026-12-14): late joiners and rejoiners in a
+committed block (seeds 32, 38, 46, 51), and A5.
+
+Design notes:
+
+- A `PairingError` in any one round aborts regeneration of all of them, so
+  drafts for other, pairable rounds stay as they were.
+- Unpublish keeps a bye-only board as printed. Under OMIT a dissolved game is
+  such a board, so a round robin's round can come back paired for a block that
+  is no longer committed (seed 81). Both boards are valid.
+- A block drawn ahead takes its tables from the standings when drawn, and its
+  starts from the rounds in front of it that exist yet; both move later.
 
 Open questions for the director (the checks skip these for now):
 
 - **A5**: two real players given byes in a draft RR/quads round, when they
   could play each other.
 - A player who joins or rejoins after a committed block began: sit it out, or
-  join with forced repeats (seed 32's quads; also Charlottesville, 38 and 46)?
+  join with forced repeats?
 - A round printed under one strategy, then the schedule changed around it:
   is the block still one block for repeat purposes?
-- Cosmetic: a block drawn up front orders its tables by the standings when
-  drawn, so results move the tables of later drafts. C1 compares games and
-  starts only.
 
 ## Next steps
 

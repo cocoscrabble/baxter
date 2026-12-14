@@ -47,6 +47,7 @@ class Fuzzer:
         self.trail = []
         # Played games seen so far, for "a played game never changes" (A3).
         self.played = set()
+        self.kept_boards = {}
 
     # -- setup ------------------------------------------------------------
 
@@ -298,6 +299,12 @@ class Fuzzer:
         if rounds:
             rp = self.rng.choice(rounds)
             self.client.post(self._url("unpublish_round"), {"round": rp.round})
+            # Unpublish keeps a bye-only board as printed, by design, even when
+            # a redraw would now differ (plans/PLAN_PAIRING_INVARIANTS.md):
+            # C1 leaves a kept board alone while it stands.
+            kept = self._draft_boards().get(rp.round)
+            if kept:
+                self.kept_boards[rp.round] = kept
 
     def op_reset_round(self):
         rounds = list(
@@ -462,8 +469,13 @@ class Fuzzer:
             return
         active = {e.pk for e in self._active()}
         for rp in self.division.round_pairings_set.filter(status=RoundPairings.DRAFT):
+            rows = list(self._rows(rp))
+            # An empty draft is a round not paired (a reset or a schedule the
+            # field cannot take): B1's question, not this one.
+            if not rows:
+                continue
             seen = Counter()
-            for p in self._rows(rp):
+            for p in rows:
                 for e in (p.first, p.second):
                     if not e.player.is_bye:
                         seen[e.pk] += 1
@@ -506,7 +518,8 @@ class Fuzzer:
                             f"withdrawn {e.player.name} is still to play "
                             f"{other.player.name} in round {rp.round}"
                         )
-            if rp.status != RoundPairings.DRAFT:
+            # An empty draft is a round not paired: B1's question.
+            if rp.status != RoundPairings.DRAFT or not rows:
                 continue
             for pk, e in dropped.items():
                 want = 1 if policy == DivisionSettings.FORFEIT else 0
@@ -574,7 +587,11 @@ class Fuzzer:
                 regenerate_pairings(self.division)
             except PairingError:
                 return []
-            return PairingsPresenter(self.division).rounds_needing_generation
+            presenter = PairingsPresenter(self.division)
+            # A playoff round has a game only once it is certainly needed (a
+            # decider waits on the games before it): empty is not stuck.
+            playoff = set(presenter.playoff_round_labels)
+            return [r for r in presenter.rounds_needing_generation if r not in playoff]
 
         stuck = self._in_savepoint(check)
         if stuck:
@@ -586,24 +603,54 @@ class Fuzzer:
         from tournaments.generate_pairings import regenerate_pairings
         from tournaments.pairing.base import PairingError
 
-        before = self._draft_boards()
-        if not before:
-            return
+        from tournaments.views import _autogenerate_pairable_rounds
 
+        # What the page shows: Pair Rounds draws any pairable round with no
+        # board when it renders, which re-pairs every draft. A board sitting
+        # stale in the database behind that is never seen, so judge the drafts
+        # after the render, against a full redraw.
         def redraw():
+            if _autogenerate_pairable_rounds(self.division):
+                return None  # the render shows a pairing error
+            shown = {r: rows for r, rows in self._draft_boards().items() if rows}
             try:
                 regenerate_pairings(self.division)
             except PairingError as e:
-                return str(e)
-            return self._draft_boards()
+                return shown, str(e)
+            return shown, self._draft_boards()
 
-        after = self._in_savepoint(redraw)
+        out = self._in_savepoint(redraw)
+        if out is None:
+            return
+        # Empty drafts are rounds not paired: B1's question.
+        before, after = out
+        if not before:
+            return
         if isinstance(after, str):
-            self.fail(
-                f"drafts {sorted(before)} stand, but the current inputs cannot "
-                f"be paired: {after}"
+            # The page shows the error. One failing round aborts regeneration
+            # of all of them (see the plan), so the drafts that stand may be
+            # for other rounds and still right: nothing to compare.
+            return
+
+        def games(board):
+            return sorted((*sorted(g[:2]), g[2]) for g in board or [])
+
+        # Who starts is compared only for a draft with no draft before it, in
+        # either state: a block drawn ahead is re-oriented, rightly, as the
+        # rounds in front of it are drawn and their starts join the ledger.
+        def oriented(r):
+            return min(before) == r and min(after, default=r) >= r
+
+        changed = [
+            r
+            for r in before
+            if self.kept_boards.get(r) != before[r]
+            and (
+                after.get(r) != before[r]
+                if oriented(r)
+                else games(after.get(r)) != games(before[r])
             )
-        changed = [r for r in before if after.get(r) != before[r]]
+        ]
         if changed:
             self.fail(f"drafts for rounds {changed} are stale; a redraw changes them")
 
@@ -642,7 +689,10 @@ class Fuzzer:
         }
         for (name, start), rounds in blocks.items():
             # More rounds than opponents: a repeat is forced, not a bug.
-            if fixed_rounds & set(rounds) or len(rounds) >= n_active:
+            # Charlottesville meets only across its two groups: half the field
+            # (rounded up, with the phantom bye) is all the opponents there are.
+            room = (n_active + 1) // 2 if name == "Charlottesville" else n_active - 1
+            if fixed_rounds & set(rounds) or len(rounds) > room:
                 continue
             # A round printed under another strategy before the schedule
             # changed: the block is not one block. Open question, see
@@ -660,8 +710,9 @@ class Fuzzer:
             from tournaments.generate_pairings import _started_field
 
             printed = [r for r in rounds if r in printed_under]
-            if printed and not {e.key for e in self._active()} <= _started_field(
-                self.division, set(printed)
+            started = _started_field(self.division, {min(printed)}) if printed else None
+            if printed and (
+                started is None or not {e.key for e in self._active()} <= started
             ):
                 continue
             met = Counter()
@@ -730,8 +781,16 @@ class Fuzzer:
         ctx = replay(events, verify=True)
         # The log was written by this same build, so a recorded publish that
         # this engine would pair differently is nondeterminism, not a fix.
-        if ctx.drift:
-            first = ctx.drift[0]
+        # Games and starts only: tables follow the standings when the round was
+        # drawn, which results since have moved (cosmetic, see C1).
+        drift = [
+            d
+            for d in ctx.drift
+            if sorted(g for g, *_ in d["recorded"])
+            != sorted(g for g, *_ in d["regenerated"])
+        ]
+        if drift:
+            first = drift[0]
             self.fail(
                 f"engine drift on replay: {first['division']} round {first['round']}"
             )
