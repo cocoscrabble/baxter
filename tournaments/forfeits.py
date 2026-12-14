@@ -301,6 +301,10 @@ def forfeit_game(tournament, actor, payload):
         raise ForfeitError(
             f"{entrant.name} has no game to forfeit in round {round_num}."
         )
+    # The printed game became a bye and a forfeit, which changes the history
+    # the drafts were drawn from: who has started, who has had a bye. Drafts
+    # kept from before would publish the old starts (found by the fuzzer).
+    _invalidate_drafts(division)
     return EventResult(
         payload={**payload, "resolved": [change]}, division=division, result=entrant
     )

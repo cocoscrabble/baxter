@@ -1337,6 +1337,8 @@ class ForfeitGameView(LoginRequiredMixin, CanEditDivisionMixin, View):
             # a forfeit that cannot be applied (the game is played, the player
             # is double-booked) is the director's to resolve, not a 500.
             error = str(exc) or "That entrant is not in this division."
+        # The forfeit dropped the drafts; draw them again before showing the round.
+        error = error or _autogenerate_pairable_rounds(division)
         return _pairings_body_response(
             request, division, select_round=round_num, error=error
         )

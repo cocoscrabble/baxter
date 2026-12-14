@@ -258,6 +258,25 @@ class ForfeitOneGameTests(PrintedRoundBase):
         # Not withdrawn: they play on.
         self.assertFalse(self.division.entrants.get(pk=absentee.pk).dropped)
 
+    def test_a_forfeit_drops_the_drafts_drawn_before_it(self):
+        # The forfeit changes the history drafts are drawn from (who started,
+        # who had a bye), so drafts kept from before it would print stale starts.
+        division = make_division(self.user, 6, 5, pairing="RoundRobin", first_number=50)
+        regenerate_pairings(division)
+        publish_rounds(division, [1])
+        self.assertTrue(
+            division.round_pairings_set.filter(status=RoundPairings.DRAFT).exists()
+        )
+        game = division.pairings.filter(round=1).first()
+        forfeit_game(
+            division.tournament,
+            self.user,
+            {"division": division.name, "round": 1, "player": game.first.key},
+        )
+        self.assertFalse(
+            division.round_pairings_set.filter(status=RoundPairings.DRAFT).exists()
+        )
+
     def test_forfeiting_an_unpublished_round_is_refused(self):
         with self.assertRaises(ForfeitError):
             forfeit_game(
