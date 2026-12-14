@@ -81,6 +81,10 @@ Current plans:
   WESPA and enter them as a guest with their rating already filled in. Fills
   the fetcher-shaped hole `PLAN_ENTRANTS.md` decision 11 left open.
   **Implemented** (all five phases).
+- `PLAN_PAIRING_INVARIANTS.md` — harden the pairing pipeline by stating its
+  rules as invariants (mined from past bug fixes) and checking them with the
+  seeded fuzzer. **Step 1 done** (the invariant list); fuzzer extension not
+  started.
 - `PLAN_FORFEITS.md` — forfeits and dropouts (issue #57): a withdrawn entrant
   keeps accruing **forfeit slips** (a loss by the division's `forfeit_spread`
   against the bye entrant), derived at publish exactly as byes are, so "which
