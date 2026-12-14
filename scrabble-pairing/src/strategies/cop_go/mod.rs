@@ -154,12 +154,29 @@ pub fn build_request(
     for s in ctx.slips {
         add(s.round, &s.winner_name, &s.loser_name)?;
     }
-    // A board without results counts as played: a published one, or a draft
-    // this run paired before this round (pairing off older standings while the
-    // round in between is still a draft, both are paired in one run).
+    // A game on a board without a result counts as played: on a published
+    // board, or a draft this run paired before this round (pairing off older
+    // standings while the round in between is still a draft, both are paired
+    // in one run). Judged game by game, not round by round: a published round
+    // whose only result is its bye (recorded at publish) is otherwise read as
+    // that bye alone, and COP repeats every game on it. Baxter departure: in
+    // liwords a round is complete before the next is paired.
     for (&k, pairs) in ctx.published_pairings.iter().chain(ctx.drafted) {
-        if !ctx.slips.iter().any(|s| s.round == k) {
-            for (a, b) in pairs {
+        let has_result = |name: &str| {
+            !is_bye(name)
+                && ctx
+                    .slips
+                    .iter()
+                    .any(|s| s.round == k && (s.winner_name == name || s.loser_name == name))
+        };
+        for (a, b) in pairs {
+            // A bye's own slip names the bye's taker: covered above.
+            let covered = if is_bye(a) || is_bye(b) {
+                has_result(if is_bye(a) { b } else { a })
+            } else {
+                has_result(a) || has_result(b)
+            };
+            if !covered {
                 add(k, a, b)?;
             }
         }
@@ -648,6 +665,44 @@ mod tests {
             .filter(|g| r1.contains(g))
             .collect();
         assert!(repeated.is_empty(), "round 2 repeats round 1: {repeated:?}");
+    }
+
+    #[test]
+    fn a_printed_round_whose_only_result_is_its_bye_still_counts() {
+        // Round 2 pairs off the seedings ("pair from 2") while round 1 is
+        // printed and unplayed; its bye is the one result it has (byes are
+        // recorded at publish). Its games must still count as history.
+        let players: Vec<String> = (1..=7)
+            .map(|i| format!(r#"{{"name":"P{i}","rating":{}}}"#, 2000 - 10 * i))
+            .collect();
+        let json = format!(
+            r#"{{"players":[{}],
+                "round_pairings":[
+                    {{"round":1,"start_round":0,"pairing":"COP"}},
+                    {{"round":2,"start_round":0,"pairing":"COP"}},
+                    {{"round":3,"start_round":1,"pairing":"COP"}}],
+                "result_slips":[{{"round":1,"winner_name":"P7","loser_name":"Bye",
+                    "winner_score":50,"loser_score":0,"winner_started":true}}],
+                "published_pairings":{{"1":[["P7","Bye"],["P1","P2"],["P3","P4"],["P5","P6"]]}},
+                "cop_config":{{"place_prizes":2,"gibson_spreads":[250],"hopefulness":[0.02],
+                "control_loss_thresholds":[0.3],"simulations":300,"always_wins_simulations":100,
+                "disallow_repeat_byes":true}}}}"#,
+            players.join(","),
+        );
+        let inp: PairingInput = serde_json::from_str(&json).expect("test input");
+        let r1: HashSet<(String, String)> = [("P1", "P2"), ("P3", "P4"), ("P5", "P6")]
+            .iter()
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect();
+        let round2 = games(&inp, 2);
+        let repeated: Vec<_> = round2.iter().filter(|g| r1.contains(*g)).collect();
+        assert!(repeated.is_empty(), "round 2 repeats round 1: {repeated:?}");
+        assert!(
+            !round2
+                .iter()
+                .any(|(a, b)| (a == "Bye" && b == "P7") || (a == "P7" && b == "Bye")),
+            "P7 had round 1's bye and got round 2's: {round2:?}"
+        );
     }
 
     #[test]
