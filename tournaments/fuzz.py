@@ -10,11 +10,20 @@ Used by the fixed-seed tests (CI) and the ``fuzz_tournament`` command.
 
 import json
 import random
+from collections import Counter
 
+from django.db import transaction
 from django.test import Client
 
 from tournaments.events import division_digest
-from tournaments.models import Entrant, Player, RoundPairings, Tournament
+from tournaments.models import (
+    DivisionSettings,
+    Entrant,
+    Player,
+    ResultSlip,
+    RoundPairings,
+    Tournament,
+)
 from tournaments.replay import events_from_tournament, replay
 from users.models import User
 
@@ -24,14 +33,20 @@ class InvariantError(AssertionError):
 
 
 class Fuzzer:
-    def __init__(self, seed, *, n_players=8):
+    def __init__(self, seed, *, n_players=None):
         self.rng = random.Random(seed)
         self.seed = seed
         self.client = Client()
-        self.n_players = n_players
+        # Varied per seed unless pinned: odd fields, tiny fields and fields that
+        # do not divide into quads are where byes and leftover groups go wrong.
+        self.n_players = n_players or self.rng.randint(4, 12)
         self.tournament = None
         self.division = None
         self.players = []
+        # The operations run so far, by name: a failure's context.
+        self.trail = []
+        # Played games seen so far, for "a played game never changes" (A3).
+        self.played = set()
 
     # -- setup ------------------------------------------------------------
 
@@ -131,16 +146,55 @@ class Fuzzer:
             rows.append(row)
         self._post_json("division_entrants_edit", {"rows": rows})
 
+    # Weighted toward the strategies whose corner cases have bitten: blocks
+    # that lay out several rounds at once, and Swiss variants paired off an
+    # older round. An impossible schedule (an over-long round robin, say) is a
+    # PairingError banner, which is an allowed outcome (invariant B1).
+    STRATEGIES = [
+        ("KotH", 3),
+        ("Swiss", 2),
+        ("SplitSwissNoRepeats", 2),
+        ("SwissMinRepeats", 1),
+        ("COP", 1),
+        ("RoundRobin", 2),
+        ("Quads_Clustered", 1),
+        ("Quads_Distributed", 1),
+        ("Quads_Equalized", 2),
+        ("Sixes", 1),
+        ("Charlottesville", 1),
+    ]
+
     def op_save_settings(self):
-        # KotH/Swiss handle any round count. Round-robin/quads have field-size
-        # constraints (an over-long RR block now raises a clear PairingError
-        # rather than crashing, but the fuzzer would then need to tolerate that
-        # expected error mid-run), so they're left out of the random schedules.
-        strategy = self.rng.choice(["KotH", "Swiss"])
-        rounds = self.rng.randint(1, 4)
-        self._post_json(
-            "division_round_pairings",
-            {"blocks": [{"pairing": strategy, "rounds": rounds, "pair_from": 1}]},
+        names = [name for name, w in self.STRATEGIES for _ in range(w)]
+        blocks = []
+        for _ in range(self.rng.choice([1, 1, 2, 2, 3])):
+            strategy = self.rng.choice(names)
+            if strategy in ("Quads_Clustered", "Quads_Distributed", "Quads_Equalized"):
+                rounds = 3
+            elif strategy == "Sixes":
+                rounds = self.rng.choice([3, 5])
+            else:
+                rounds = self.rng.randint(1, 4)
+            blocks.append(
+                {
+                    "pairing": strategy,
+                    "rounds": rounds,
+                    "pair_from": self.rng.choice([1, 1, 2]),
+                }
+            )
+        self._post_json("division_round_pairings", {"blocks": blocks})
+
+    def op_absence_settings(self):
+        self.client.post(
+            self._url("division_settings"),
+            {
+                "absence": "1",
+                "withdrawal": self.rng.choice(
+                    [DivisionSettings.OMIT, DivisionSettings.FORFEIT]
+                ),
+                "bye_spread": 50,
+                "forfeit_spread": 100,
+            },
         )
 
     def op_pair_rounds(self):
@@ -167,6 +221,119 @@ class Fuzzer:
         )
         if published is not None:
             self._post_json("simulate_round", {"round": published.round})
+
+    # -- lifecycle operations -------------------------------------------
+    # The states a director actually acts in: a round part-played, a player
+    # leaving between games, a board printed and then taken back.
+
+    def _open_rounds(self):
+        return list(
+            self.division.round_pairings_set.filter(
+                status__in=[RoundPairings.PUBLISHED, RoundPairings.IN_PROGRESS]
+            ).order_by("round")
+        )
+
+    def _unplayed_games(self, rp):
+        return [
+            p
+            for p in rp.pairings.select_related("first__player", "second__player")
+            if not hasattr(p, "result")
+            and not p.first.player.is_bye
+            and not p.second.player.is_bye
+        ]
+
+    def op_enter_result(self):
+        """One game's result, leaving the rest of the round in progress."""
+        rounds = self._open_rounds()
+        if not rounds:
+            return
+        rp = self.rng.choice(rounds)
+        games = self._unplayed_games(rp)
+        if not games:
+            return
+        p = self.rng.choice(games)
+        self._post_json(
+            "simulate_match",
+            {"round": rp.round, "first": p.first.key, "second": p.second.key},
+        )
+
+    def _active(self):
+        return list(
+            self.division.entrants.select_related("player")
+            .filter(dropped=False)
+            .order_by("number")
+        )
+
+    def op_withdraw(self):
+        active = self._active()
+        if len(active) < 3:
+            return
+        target = self.rng.choice(active)
+        self.client.post(self._url("division_withdraw_entrant"), {"player": target.key})
+
+    def op_rejoin(self):
+        dropped = list(self.division.entrants.filter(dropped=True))
+        if dropped:
+            target = self.rng.choice(dropped)
+            self.client.post(
+                self._url("division_rejoin_entrant"), {"player": target.key}
+            )
+
+    def op_forfeit_game(self):
+        rounds = self._open_rounds()
+        if not rounds:
+            return
+        rp = self.rng.choice(rounds)
+        games = self._unplayed_games(rp)
+        if not games:
+            return
+        p = self.rng.choice(games)
+        player = self.rng.choice([p.first, p.second])
+        self.client.post(
+            self._url("forfeit_game"), {"round": rp.round, "player": player.key}
+        )
+
+    def op_unpublish(self):
+        rounds = self._open_rounds()
+        if rounds:
+            rp = self.rng.choice(rounds)
+            self.client.post(self._url("unpublish_round"), {"round": rp.round})
+
+    def op_reset_round(self):
+        rounds = list(
+            self.division.round_pairings_set.exclude(status=RoundPairings.DRAFT)
+        )
+        if rounds:
+            rp = self.rng.choice(rounds)
+            self.client.post(
+                self._url("unpublish_round"), {"round": rp.round, "reset": "1"}
+            )
+
+    def op_redraw(self):
+        self.client.post(self._url("redraw_drafts"))
+
+    def op_fixed_pairing(self):
+        """Pin a game (or, in an odd field, the bye) in an unpublished round."""
+        from tournaments.fixed_pairings import FIXED_BYE_CHOICE
+
+        configured = self.division.configured_round_numbers(default=[])
+        printed = set(
+            self.division.round_pairings_set.exclude(
+                status=RoundPairings.DRAFT
+            ).values_list("round", flat=True)
+        )
+        rounds = [r for r in configured if r not in printed]
+        active = self._active()
+        if not rounds or len(active) < 2:
+            return
+        a, b = self.rng.sample(active, 2)
+        second = (
+            FIXED_BYE_CHOICE if len(active) % 2 and self.rng.random() < 0.3 else b.pk
+        )
+        self.client.post(
+            self._url("add_fixed_pairing"),
+            {"round": self.rng.choice(rounds), "entrant1": a.pk, "entrant2": second},
+        )
 
     def op_drop_entrant(self):
         entrants = list(
@@ -230,36 +397,299 @@ class Fuzzer:
     OPS = [
         (op_set_entrants, 3),
         (op_save_settings, 3),
+        (op_absence_settings, 1),
         (op_pair_rounds, 2),
-        (op_publish, 3),
-        (op_simulate_round, 3),
+        (op_publish, 4),
+        (op_simulate_round, 2),
+        (op_enter_result, 4),
         (op_drop_entrant, 1),
+        (op_withdraw, 2),
+        (op_rejoin, 1),
+        (op_forfeit_game, 1),
+        (op_unpublish, 1),
+        (op_reset_round, 1),
+        (op_redraw, 1),
+        (op_fixed_pairing, 1),
         (op_edit_registration, 2),
         (op_create_playoff, 2),
     ]
 
+    # Operations allowed to remove a played game (A3).
+    DISCARDS_RESULTS = {"op_reset_round"}
+
     def step(self):
         ops = [op for op, w in self.OPS for _ in range(w)]
-        self.rng.choice(ops)(self)
+        op = self.rng.choice(ops)
+        self.trail.append(op.__name__)
+        op(self)
         self.division.refresh_from_db()
 
     # -- invariants -------------------------------------------------------
 
     def check_invariants(self):
+        """Each names its rule in plans/PLAN_PAIRING_INVARIANTS.md."""
         self._inv_no_double_pairing()
         self._inv_round_status_consistent()
         self._inv_seeded_by_rating()
+        self._inv_drafts_cover_the_field()
+        self._inv_withdrawn_rows()
+        self._inv_played_games_stand()
+        self._inv_pairable_means_paired()
+        self._inv_drafts_are_current()
+        self._inv_no_repeat_in_block()
+
+    def fail(self, message):
+        raise InvariantError(
+            f"seed {self.seed}, step {len(self.trail)} ({self.trail[-1] if self.trail else '-'}): "
+            f"{message}\n  trail: {' '.join(t.removeprefix('op_') for t in self.trail)}"
+        )
+
+    # -- A. field coverage ------------------------------------------------
+
+    def _rows(self, rp):
+        return list(rp.pairings.select_related("first__player", "second__player"))
+
+    def _inv_drafts_cover_the_field(self):
+        """A1: every active entrant has exactly one row in each draft round.
+
+        Drafts only: a published round was printed for the field as it was, and
+        a late entrant is rightly absent from it. A division with a playoff is
+        skipped, since its bracket reserves players out of ordinary rounds.
+        """
+        from tournaments.playoff import playoff_for
+
+        if playoff_for(self.division) is not None:
+            return
+        active = {e.pk for e in self._active()}
+        for rp in self.division.round_pairings_set.filter(status=RoundPairings.DRAFT):
+            seen = Counter()
+            for p in self._rows(rp):
+                for e in (p.first, p.second):
+                    if not e.player.is_bye:
+                        seen[e.pk] += 1
+            missing = active - set(seen)
+            if missing:
+                names = sorted(
+                    self.division.entrants.filter(pk__in=missing).values_list(
+                        "player__name", flat=True
+                    )
+                )
+                self.fail(f"draft round {rp.round} leaves out {names}")
+
+    def _inv_withdrawn_rows(self):
+        """A2: in a draft round a withdrawn entrant has no row (OMIT) or one
+        forfeit row (FORFEIT); in any round not yet finished, never a winning
+        bye or a game against a real opponent still to be played."""
+        try:
+            policy = self.division.settings.withdrawal
+        except DivisionSettings.DoesNotExist:
+            policy = DivisionSettings.OMIT
+        dropped = {e.pk: e for e in self.division.entrants.filter(dropped=True)}
+        if not dropped:
+            return
+        for rp in self.division.round_pairings_set.exclude(
+            status=RoundPairings.FINISHED
+        ):
+            rows = Counter()
+            for p in self._rows(rp):
+                for e, other in ((p.first, p.second), (p.second, p.first)):
+                    if e.pk not in dropped:
+                        continue
+                    rows[e.pk] += 1
+                    if other.player.is_bye and not p.forfeit:
+                        self.fail(
+                            f"withdrawn {e.player.name} holds a winning bye in "
+                            f"round {rp.round}"
+                        )
+                    if not other.player.is_bye and not hasattr(p, "result"):
+                        self.fail(
+                            f"withdrawn {e.player.name} is still to play "
+                            f"{other.player.name} in round {rp.round}"
+                        )
+            if rp.status != RoundPairings.DRAFT:
+                continue
+            for pk, e in dropped.items():
+                want = 1 if policy == DivisionSettings.FORFEIT else 0
+                if rows[pk] != want:
+                    self.fail(
+                        f"withdrawn {e.player.name} has {rows[pk]} rows in draft "
+                        f"round {rp.round} under {policy} (want {want})"
+                    )
+
+    def _inv_played_games_stand(self):
+        """A3: a played game is never removed or changed, except by a reset."""
+        now = {
+            (s.round, s.winner_id, s.loser_id, s.winner_score, s.loser_score)
+            for s in ResultSlip.objects.filter(division=self.division).played()
+        }
+        if self.trail and self.trail[-1] not in self.DISCARDS_RESULTS:
+            lost = self.played - now
+            if lost:
+                self.fail(f"played games disappeared: {sorted(lost)}")
+        self.played = now
+
+    # -- B/C. progress and current drafts ---------------------------------
+
+    def _draft_boards(self):
+        # Games and who starts, not tables: a block drawn up front orders its
+        # tables by the standings when drawn, which results then move. Noted in
+        # plans/PLAN_PAIRING_INVARIANTS.md as cosmetic, not checked.
+        return {
+            rp.round: sorted(
+                (p.first.key, p.second.key, p.forfeit) for p in self._rows(rp)
+            )
+            for rp in self.division.round_pairings_set.filter(
+                status=RoundPairings.DRAFT
+            )
+        }
+
+    def _in_savepoint(self, fn):
+        """Run ``fn`` and throw its writes away: the checks below re-pair, and
+        must not change the state the next operation sees."""
+
+        class _Rollback(Exception):
+            pass
+
+        out = {}
+        try:
+            with transaction.atomic():
+                out["value"] = fn()
+                raise _Rollback
+        except _Rollback:
+            pass
+        return out.get("value")
+
+    def _inv_pairable_means_paired(self):
+        """B1: after regeneration, no round the page calls pairable is left
+        without boards — the engine pairs it or raises a PairingError."""
+        from tournaments.generate_pairings import regenerate_pairings
+        from tournaments.pairing.base import PairingError
+        from tournaments.pairings_view import PairingsPresenter
+
+        if len(self._active()) < 2:
+            return
+
+        def check():
+            try:
+                regenerate_pairings(self.division)
+            except PairingError:
+                return []
+            return PairingsPresenter(self.division).rounds_needing_generation
+
+        stuck = self._in_savepoint(check)
+        if stuck:
+            self.fail(f"rounds {stuck} are pairable but nothing paired them")
+
+    def _inv_drafts_are_current(self):
+        """C1: the drafts on the page are what the current inputs pair.
+        Redrawing them changes nothing, and cannot fail while they stand."""
+        from tournaments.generate_pairings import regenerate_pairings
+        from tournaments.pairing.base import PairingError
+
+        before = self._draft_boards()
+        if not before:
+            return
+
+        def redraw():
+            try:
+                regenerate_pairings(self.division)
+            except PairingError as e:
+                return str(e)
+            return self._draft_boards()
+
+        after = self._in_savepoint(redraw)
+        if isinstance(after, str):
+            self.fail(
+                f"drafts {sorted(before)} stand, but the current inputs cannot "
+                f"be paired: {after}"
+            )
+        changed = [r for r in before if after.get(r) != before[r]]
+        if changed:
+            self.fail(f"drafts for rounds {changed} are stale; a redraw changes them")
+
+    # -- E. history is counted --------------------------------------------
+
+    def _inv_no_repeat_in_block(self):
+        """E2: nobody meets twice inside one round-robin, quads, sixes or
+        Charlottesville block (rounds sharing a strategy and start round), unless
+        a fixed pairing in the block asked for it."""
+        from tournaments.pairing.base import PairingData
+
+        once = {
+            "RoundRobin",
+            "Charlottesville",
+            "Quads_Clustered",
+            "Quads_Distributed",
+            "Quads_Equalized",
+            "Sixes",
+        }
+        pd = PairingData.for_division(self.division)
+        blocks = {}
+        for rp in pd.round_pairings:
+            if str(rp.pairing) in once:
+                blocks.setdefault((str(rp.pairing), rp.start_round), []).append(
+                    rp.round
+                )
+        fixed_rounds = set(
+            self.division.fixed_pairings.values_list("round_number", flat=True)
+        )
+        n_active = len(self._active())
+        printed_under = {
+            r: (w, f)
+            for r, w, f in self.division.round_pairings_set.exclude(
+                status=RoundPairings.DRAFT
+            ).values_list("round", "paired_with", "paired_from")
+        }
+        for (name, start), rounds in blocks.items():
+            # More rounds than opponents: a repeat is forced, not a bug.
+            if fixed_rounds & set(rounds) or len(rounds) >= n_active:
+                continue
+            # A round printed under another strategy before the schedule
+            # changed: the block is not one block. Open question, see
+            # plans/PLAN_PAIRING_INVARIANTS.md.
+            if any(
+                r in printed_under
+                and printed_under[r][0]
+                and printed_under[r] != (name, start)
+                for r in rounds
+            ):
+                continue
+            # Someone who joined (or rejoined) after the block's first board
+            # was printed: the block was cut without them, and where they fit
+            # is an open question (plans/PLAN_PAIRING_INVARIANTS.md).
+            from tournaments.generate_pairings import _started_field
+
+            printed = [r for r in rounds if r in printed_under]
+            if printed and not {e.key for e in self._active()} <= _started_field(
+                self.division, set(printed)
+            ):
+                continue
+            met = Counter()
+            for p in self.division.pairings.filter(round__in=rounds).select_related(
+                "first__player", "second__player"
+            ):
+                if p.first.player.is_bye or p.second.player.is_bye:
+                    continue
+                met[frozenset({p.first.key, p.second.key})] += 1
+            twice = [sorted(k) for k, n in met.items() if n > 1]
+            if twice:
+                self.fail(f"{name} block {sorted(rounds)} repeats {twice}")
 
     def _inv_no_double_pairing(self):
+        """A1 (the "twice" half): no real entrant on two rows of one round. The
+        bye entrant is the opponent on every bye and forfeit row, so it may."""
         for rp in self.division.round_pairings_set.all():
             seen = set()
-            for p in rp.pairings.all():
-                for eid in (p.first_id, p.second_id):
-                    if eid in seen:
-                        raise InvariantError(
-                            f"entrant {eid} paired twice in round {rp.round}"
+            for p in self._rows(rp):
+                for e in (p.first, p.second):
+                    if e.player.is_bye:
+                        continue
+                    if e.pk in seen:
+                        self.fail(
+                            f"{e.player.name} ({e.key}) paired twice in round "
+                            f"{rp.round}"
                         )
-                    seen.add(eid)
+                    seen.add(e.pk)
 
     def _inv_seeded_by_rating(self):
         """A draft division is numbered by rating, whatever just happened to it.
@@ -281,16 +711,14 @@ class Fuzzer:
             for e in self.division.entrants.select_related("player").order_by("number")
         ]
         if actual != expected:
-            raise InvariantError(
-                f"division not seeded by rating: {actual} != {expected}"
-            )
+            self.fail(f"division not seeded by rating: {actual} != {expected}")
 
     def _inv_round_status_consistent(self):
         for rp in self.division.round_pairings_set.all():
             total = rp.pairings.count()
             with_results = rp.pairings.filter(result__isnull=False).count()
             if rp.status == RoundPairings.FINISHED and total and with_results != total:
-                raise InvariantError(
+                self.fail(
                     f"round {rp.round} FINISHED but {with_results}/{total} results"
                 )
 
@@ -304,7 +732,7 @@ class Fuzzer:
         # this engine would pair differently is nondeterminism, not a fix.
         if ctx.drift:
             first = ctx.drift[0]
-            raise InvariantError(
+            self.fail(
                 f"engine drift on replay: {first['division']} round {first['round']}"
             )
         for name, digest in digests_before.items():

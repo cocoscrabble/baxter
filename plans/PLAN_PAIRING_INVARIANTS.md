@@ -125,25 +125,55 @@ not reserved by a playoff for that round. **Checked** = already in
 - **G2. Standings count only rounds up to the latest played game.** Caught:
   `af0745ab`.
 
-## What the fuzzer cannot reach today
+## What the fuzzer reaches
 
-`Fuzzer.OPS`: set entrants, save settings, pair, publish, simulate a whole
-round, drop an entrant, edit registration, create a playoff. Missing, and
-needed for the invariants above:
+`Fuzzer.OPS` now also enters single results (rounds in progress), withdraws
+and rejoins, forfeits a single game, unpublishes, resets, redraws, saves the
+absence policy and adds fixed pairings (pinned byes included). Schedules mix
+1–3 blocks of every strategy except COP, with pair-from 1 or 2; fields are
+4–12 players. Checked after every step: A1–A3, B1, C1, E2, plus the old
+checks and replay. Still missing: fixed tables and board maps, COP config,
+reordering blocks under a published round.
 
-- entering results one game at a time (rounds **in progress** — where
-  `43dbbcbb` and `d78f6f0a` lived);
-- withdraw/rejoin at every lifecycle point, single-game forfeits;
-- unpublish, reset, Redraw;
-- fixed pairings (including pinned byes) and fixed tables / board-map changes;
-- COP config changes; schedules mixing quads/sixes/RR blocks with Swiss/COP
-  paired from an earlier round; odd fields and tiny fields.
+## Findings (first runs, seeds 0–59 at 40 steps)
+
+Fixed, each with a regression test:
+
+- `da2ed1af` the entrants grid honoured a posted withdrawn flag;
+  `3799d722` and a posted seed (frozen once under way).
+- `553af095` a single-game forfeit left the drafts drawn before it.
+- `97d6bb19` a round robin over an empty field hung the engine;
+  `d7587950` an empty field left an empty, publishable draft round.
+- `d99414ca` a late entrant held up the round before they arrived (engine
+  round status now judges a printed round by its board, not the field — the
+  third bug from that count, after `60d0d70d` and `d78f6f0a`).
+- `f418a887`, `7929b35b` "pair from 2" on a block starting at round 1 never
+  paired round 1 (engine, then the presenter's copy of the rule).
+- `89960ec9` a player who withdrew before a committed block began was
+  restored to it when it began, re-cutting it under its drafts.
+- `b3ad8445` a fixed pairing the schedule could not take crashed (500) when
+  the old schedule could not be paired either.
+- `d5bf4ba8` a fixture naming a withdrawn player crashed board ordering.
+
+Not yet triaged (rerun `FZ=0,60,40` to list them): stale drafts after a
+publish (seeds 26, 32, 35, 44, 59), an empty draft after a reset or unpublish
+(31, 50, 51), B1 after creating a playoff (55), drafts that stand on an
+unpairable split-Swiss schedule (56), engine drift on replay (48).
+
+Open questions for the director (the checks skip these for now):
+
+- **A5**: two real players given byes in a draft RR/quads round, when they
+  could play each other.
+- A player who joins or rejoins after a committed block began: sit it out, or
+  join with forced repeats (seed 32's quads; also Charlottesville, 38 and 46)?
+- A round printed under one strategy, then the schedule changed around it:
+  is the block still one block for repeat purposes?
+- Cosmetic: a block drawn up front orders its tables by the standings when
+  drawn, so results move the tables of later drafts. C1 compares games and
+  starts only.
 
 ## Next steps
 
-2. **Extend the fuzzer**: the missing operations above, then the invariants as
-   checks, cheapest first (A1–A3, B1–B3, C1, E1–E3, F1 are all derivable from
-   the database after each step).
 3. **Prove it has teeth**: run it at the parent of each fix cited here (at
    least `d78f6f0a`, `85c3322c`, `43dbbcbb`, `60d0d70d`, `5849fbfa`,
    `97178999`) and confirm it rediscovers the bug. An invariant or operation
