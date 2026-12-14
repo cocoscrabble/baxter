@@ -304,6 +304,34 @@ class QuadBlockWithdrawalTests(CommittedBlockBase):
         )
 
 
+class LaterBlockAfterADissolutionTests(CommittedBlockBase):
+    def test_the_next_blocks_drafts_survive_publishing_the_dissolved_round(self):
+        # Round 5 is the round robin's last, a draft with P1's game dissolved
+        # (P1's opponent gets a bye). The quads block after it pairs off round 4
+        # ("pair from 2"), so it is drawn in the same run. It used to be drawn
+        # from the undissolved board — a game that will not happen, a bye not
+        # counted — and changed once round 5 was published.
+        division, user = self.build(
+            [
+                {"pairing": "RoundRobin", "rounds": 5, "pair_from": 1},
+                {"pairing": "Quads_Equalized", "rounds": 3, "pair_from": 2},
+            ],
+            DivisionSettings.FORFEIT,
+            "l",
+        )
+        for r in (1, 2, 3):
+            self.play(division, r)
+        self.withdraw(division, user, "P1")
+        self.play(division, 4)
+        regenerate_pairings(division)
+        before = {r: self.rows(division, r) for r in (6, 7, 8)}
+        self.assertTrue(all(before.values()), before)
+        publish_rounds(division, [5])
+        regenerate_pairings(division)
+        after = {r: self.rows(division, r) for r in (6, 7, 8)}
+        self.assertEqual(after, before)
+
+
 class TwoWithdrawalsTests(CommittedBlockBase):
     def test_two_absentees_who_were_due_to_meet_both_forfeit(self):
         # The template pairs the two withdrawn players with each other in some

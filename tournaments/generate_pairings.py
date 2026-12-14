@@ -143,6 +143,83 @@ def _started_field(division, committed):
     return keys
 
 
+def _repair_past_dissolved_rounds(
+    division, pd, engine_rounds, committed, committed_keys
+):
+    """Re-pair the rounds after a committed draft round that loses a game.
+
+    The engine pairs a committed block with its absentee in their template slot
+    and draws the rounds after it in the same run; the absentee's games are
+    dissolved only afterwards (the opponent's bye). Those later rounds were
+    drawn from the undissolved board — a game that will not happen, a bye not
+    counted — and changed once the block's round was published. So when a
+    dissolution touches a draft committed round with later rounds outside the
+    block, pair again with the committed drafts handed over as printed boards,
+    in their final shape (with the bye results a publish records), and take
+    the later rounds from that pass.
+    """
+    from tournaments.pairing.base import ResultSlipData
+
+    drafts = sorted(r for r in committed if r in engine_rounds)
+    if not committed_keys or not drafts:
+        return engine_rounds
+
+    def touched(r):
+        return any(
+            p.first.key in committed_keys or p.second.key in committed_keys
+            for p in engine_rounds[r]
+        )
+
+    later = [r for r in engine_rounds if r not in committed and r > drafts[0]]
+    if not later or not any(touched(r) for r in drafts):
+        return engine_rounds
+    # The shape a publish leaves: bye rows bye-first (the ledger convention),
+    # each with its recorded result, the absentee's forfeit included when the
+    # division records absences.
+    record_absence = withdrawal_policy(division) == DivisionSettings.FORFEIT
+    bye_spread = absence_spread(division)
+    forfeit_spread = absence_spread(division, forfeit=True)
+    boards, results = {}, []
+    for r in drafts:
+        board = []
+        for p in engine_rounds[r]:
+            a, b = p.first.key, p.second.key
+            if _is_bye_key(a) or _is_bye_key(b):
+                player = b if _is_bye_key(a) else a
+                if player in committed_keys:
+                    continue  # an absentee's own bye: dissolved to nothing
+                board.append((BYE_PLAYER_NUMBER, player))
+                results.append(
+                    ResultSlipData(r, player, BYE_PLAYER_NUMBER, bye_spread, 0, False)
+                )
+                continue
+            if a not in committed_keys and b not in committed_keys:
+                board.append((a, b))
+                continue
+            for k in (a, b):
+                if k not in committed_keys:
+                    board.append((BYE_PLAYER_NUMBER, k))
+                    results.append(
+                        ResultSlipData(r, k, BYE_PLAYER_NUMBER, bye_spread, 0, False)
+                    )
+                elif record_absence:
+                    board.append((BYE_PLAYER_NUMBER, k))
+                    results.append(
+                        ResultSlipData(r, BYE_PLAYER_NUMBER, k, forfeit_spread, 0, True)
+                    )
+        boards[r] = board
+    saved = pd.published_pairings, pd.result_slips
+    pd.published_pairings = {**saved[0], **boards}
+    pd.result_slips = [*saved[1], *results]
+    try:
+        second = dict(pair_with_engine(pd))
+    finally:
+        pd.published_pairings, pd.result_slips = saved
+    out = {r: games for r, games in engine_rounds.items() if r in committed}
+    out.update({r: games for r, games in second.items() if r not in committed})
+    return out
+
+
 def commit_withdrawn_to_field(pd, committed, started_field):
     """Restore withdrawn entrants to the field for ``committed`` rounds.
 
@@ -684,6 +761,9 @@ def regenerate_pairings(division):
             for r, pairs in pd.fixed_pairings.items()
         }
     engine_rounds = dict(pair_with_engine(pd)) if pd.round_pairings else {}
+    engine_rounds = _repair_past_dissolved_rounds(
+        division, pd, engine_rounds, committed, committed_keys
+    )
     playoff_games = bracket.scheduled_by_round() if bracket is not None else {}
     if bracket is not None and playoff.timing == Playoff.POSTSCRIPT:
         # The main event ended at the qualification round, so a reserved round
