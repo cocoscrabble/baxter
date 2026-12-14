@@ -673,6 +673,16 @@ def regenerate_pairings(division):
     committed_keys = commit_withdrawn_to_field(
         pd, committed, _started_field(division, committed)
     )
+    # A fixture naming a player who is out (withdrawn, and not restored to a
+    # committed block above) lapses: their would-be opponent is paired like
+    # anyone else. Honoured, it put a withdrawn player on a board, and the
+    # board ordering below has no rank for them (a KeyError, a 500).
+    out = {e.player.key for e in pd.entrants if e.dropped}
+    if out:
+        pd.fixed_pairings = {
+            r: [pair for pair in pairs if not out.intersection(pair)]
+            for r, pairs in pd.fixed_pairings.items()
+        }
     engine_rounds = dict(pair_with_engine(pd)) if pd.round_pairings else {}
     playoff_games = bracket.scheduled_by_round() if bracket is not None else {}
     if bracket is not None and playoff.timing == Playoff.POSTSCRIPT:

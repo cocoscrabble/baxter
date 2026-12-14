@@ -23,6 +23,7 @@ from tournaments.models import (
     Division,
     DivisionSettings,
     Entrant,
+    FixedPairing,
     Player,
     ResultSlip,
     RoundPairings,
@@ -840,3 +841,19 @@ class PairFromBeforeRoundOneTests(TestCase):
         self.assertIn(1, PairingsPresenter(division).available_rounds)
         regenerate_pairings(division)
         self.assertEqual(division.pairings.filter(round=1).count(), 2)
+
+
+class WithdrawnFixtureTests(TestCase):
+    def test_a_fixture_naming_a_withdrawn_player_lapses(self):
+        owner = User.objects.create_user(username="wfix", password="p")
+        division = make_division(owner, 4, 2, first_number=900)
+        p1, p2 = division.entrants.order_by("number")[:2]
+        FixedPairing.objects.create(
+            division=division, round_number=1, entrant1=p1, entrant2=p2
+        )
+        Entrant.objects.filter(pk=p1.pk).update(dropped=True)
+        regenerate_pairings(division)
+        round1 = division.pairings.filter(round=1)
+        self.assertFalse(round1.filter(first=p1).exists())
+        self.assertFalse(round1.filter(second=p1).exists())
+        self.assertEqual(round1.count(), 2)  # one game and a bye
