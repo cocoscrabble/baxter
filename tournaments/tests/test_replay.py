@@ -40,6 +40,7 @@ class LoggedTournamentMixin:
                 "name": "Champs",
                 "location": "Reno",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "",
             },
         )
@@ -381,6 +382,7 @@ class V1PayloadUpgradeTests(TestCase):
                 "name": "Legacy Open",
                 "location": "Reno",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editors": [],
                 "default_division": {"name": "Division 1", "pairing_seed": 7},
             },
@@ -704,6 +706,7 @@ class SeedingReplayTests(TestCase):
                 "name": "Champs",
                 "location": "X",
                 "start_date": "2026-04-01",
+                "end_date": "2026-04-01",
                 "default_division": {"name": "Open"},
             },
         )
@@ -784,6 +787,7 @@ class CopSeedReplayTests(TestCase):
                 "name": "Champs",
                 "location": "X",
                 "start_date": "2026-04-01",
+                "end_date": "2026-04-01",
                 "default_division": {"name": "Open"},
             },
         )
@@ -1195,6 +1199,7 @@ class FixedByeReplayTests(LoggedTournamentMixin, TestCase):
                 "name": "Champs",
                 "location": "Reno",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "",
             },
         )

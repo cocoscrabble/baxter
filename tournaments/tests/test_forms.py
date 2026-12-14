@@ -91,10 +91,25 @@ class TournamentFormTests(TestCase):
                 "name": "Test Tournament",
                 "location": "Test Location",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "",
             }
         )
         self.assertTrue(form.is_valid())
+
+    def test_the_end_date_is_required(self):
+        # The official ratings run dates a tournament by its last day, and the
+        # live projection ages deviations to it, so it cannot be left blank.
+        form = TournamentForm(
+            data={
+                "name": "Test Tournament",
+                "location": "Test Location",
+                "start_date": "2026-03-15",
+                "editor_usernames": "",
+            }
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("end_date", form.errors)
 
     def test_valid_form_with_editors(self):
         form = TournamentForm(
@@ -102,6 +117,7 @@ class TournamentFormTests(TestCase):
                 "name": "Test Tournament",
                 "location": "Test Location",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "editor1\neditor2",
             }
         )
@@ -114,6 +130,7 @@ class TournamentFormTests(TestCase):
                 "name": "Test Tournament",
                 "location": "Test Location",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "editor1\nnonexistent",
             }
         )
@@ -127,6 +144,7 @@ class TournamentFormTests(TestCase):
                 "name": "Test Tournament",
                 "location": "Test Location",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "fake1\nfake2",
             }
         )
@@ -140,6 +158,7 @@ class TournamentFormTests(TestCase):
                 "name": "Test Tournament",
                 "location": "Test Location",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "editor1",
             }
         )

@@ -74,13 +74,20 @@ class TournamentForm(forms.ModelForm):
         }
         labels = {"end_date": "End date"}
         help_texts = {
-            "end_date": "Leave blank for a one-day event.",
+            "end_date": "The last day of play: the same as the start date for a "
+            "one-day event. It is the date the tournament is rated on.",
             "director": "As it should be published. Shown on the site and to the "
             "ratings database.",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Required here, though nullable in the model: the official ratings run
+        # dates a tournament by its last day and ages deviations to it, so the
+        # live projection has to know it (a blank one silently projected a
+        # multi-day event as of its first day). The column stays nullable so old
+        # events and imports that never carried an end date still load.
+        self.fields["end_date"].required = True
         if self.instance.pk:
             # Populate editor_usernames for existing tournament
             editor_names = self.instance.editors.exclude(

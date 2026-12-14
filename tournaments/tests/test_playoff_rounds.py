@@ -940,6 +940,7 @@ class PlayoffReplayTests(TestCase):
                 "name": "Champs",
                 "location": "Reno",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "",
             },
         )
@@ -1108,6 +1109,7 @@ class PlayoffOnlyDivisionTests(TestCase):
                 "name": "Final Four",
                 "location": "Reno",
                 "start_date": "2026-03-20",
+                "end_date": "2026-03-20",
                 "editor_usernames": "",
             },
         )

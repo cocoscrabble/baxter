@@ -22,6 +22,7 @@ class TournamentTimeZoneTests(TestCase):
                 "name": "Zoned",
                 "location": "Toronto",
                 "start_date": "2026-01-10",
+                "end_date": "2026-01-10",
                 "editor_usernames": "",
                 **extra,
             },
@@ -40,6 +41,7 @@ class TournamentTimeZoneTests(TestCase):
                 "name": "Zoned",
                 "location": "Toronto",
                 "start_date": "2026-01-10",
+                "end_date": "2026-01-10",
                 "time_zone": "Europe/London",
                 "editor_usernames": "",
             },
@@ -60,6 +62,7 @@ class TournamentTimeZoneTests(TestCase):
                 "name": "Zoned",
                 "location": "Toronto",
                 "start_date": "2026-01-10",
+                "end_date": "2026-01-10",
             },
         )
         t.refresh_from_db()
