@@ -122,7 +122,28 @@ def committed_field_rounds(division, pd):
     }
 
 
-def commit_withdrawn_to_field(pd, committed):
+def _started_field(division, committed):
+    """Keys of everyone with a game on a printed board of a ``committed`` round.
+
+    A forfeit against the bye is an absence row, not a game, so it does not
+    count; a bye that is the block's own odd-field slot (not a forfeit) does.
+    """
+    if not committed:
+        return set()
+    boards = (
+        division.pairings.filter(round__in=committed)
+        .exclude(round_pairings__status=RoundPairings.DRAFT)
+        .select_related("first__player", "second__player")
+    )
+    keys = set()
+    for p in boards:
+        if p.forfeit and (p.first.player.is_bye or p.second.player.is_bye):
+            continue
+        keys |= {p.first.key, p.second.key}
+    return keys
+
+
+def commit_withdrawn_to_field(pd, committed, started_field):
     """Restore withdrawn entrants to the field for ``committed`` rounds.
 
     Two edits to the engine input, no engine change (the rules here are
@@ -140,7 +161,16 @@ def commit_withdrawn_to_field(pd, committed):
     """
     if not committed:
         return set()
-    restored = {e.player.key for e in pd.entrants if e.dropped}
+    # Only the field that *started* a committed block: a withdrawn player
+    # with a game on one of its printed boards. Someone who left before the
+    # block began was never in it; restoring them dissolved fixtures that never
+    # existed, handed their would-be opponents byes, and made the drafts drawn
+    # before the first publish stale the moment it happened. Their absence row
+    # (a forfeit against the bye) is not a place in the block: it is why the
+    # caller passes ``started_field`` from the boards, where it can tell.
+    restored = {
+        e.player.key for e in pd.entrants if e.dropped and e.player.key in started_field
+    }
     if not restored:
         return set()
     for entrant in pd.entrants:
@@ -640,7 +670,9 @@ def regenerate_pairings(division):
     # withdrawn player's remaining fixtures are dissolved below rather than
     # re-cut out of the template.
     committed = committed_field_rounds(division, pd)
-    committed_keys = commit_withdrawn_to_field(pd, committed)
+    committed_keys = commit_withdrawn_to_field(
+        pd, committed, _started_field(division, committed)
+    )
     engine_rounds = dict(pair_with_engine(pd)) if pd.round_pairings else {}
     playoff_games = bracket.scheduled_by_round() if bracket is not None else {}
     if bracket is not None and playoff.timing == Playoff.POSTSCRIPT:
@@ -947,9 +979,10 @@ def regenerate_pairings(division):
         # (``dropped`` removes them from the pairable field), so the odd-field
         # bye above was computed on the remaining players and adding these
         # cannot disturb its parity. A committed round has already dealt with
-        # them just above, so it is skipped here.
-        if round_num not in committed:
-            for entrant in forfeiting:
+        # them just above (the absentees it restored), so they are skipped
+        # here; one who left before the block began was never restored.
+        for entrant in forfeiting:
+            if round_num not in committed or entrant.key not in committed_keys:
                 absence_row(division, rp_obj, entrant, forfeit=True)
 
     if bracket is not None:

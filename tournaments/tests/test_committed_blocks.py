@@ -176,7 +176,7 @@ class RoundRobinWithdrawalTests(CommittedBlockBase):
         division, user = self.build(
             [
                 {"pairing": "KotH", "rounds": 2, "pair_from": 1},
-                {"pairing": "RoundRobin", "rounds": 4, "pair_from": 1},
+                {"pairing": "RoundRobin", "rounds": 5, "pair_from": 1},
             ],
             DivisionSettings.FORFEIT,
             "d",
@@ -184,13 +184,35 @@ class RoundRobinWithdrawalTests(CommittedBlockBase):
         for r in (1, 2):
             self.play(division, r)
         self.withdraw(division, user, "P1")
-        for r in (3, 4, 5, 6):
+        for r in (3, 4, 5, 6, 7):
             self.play(division, r)
         met = self.real_meetings(division)
         survivors = [f"P{i}" for i in range(2, 7)]
         for i, a in enumerate(survivors):
             for b in survivors[i + 1 :]:
                 self.assertGreaterEqual(met.get(frozenset({a, b}), 0), 1)
+
+    def test_a_player_who_left_before_the_block_began_is_not_part_of_it(self):
+        # P1 withdraws before round 1 is printed: the block starts with five.
+        # Publishing round 1 commits that five, not the six on the roster, so
+        # the remaining drafts stand (an even field: four games, one bye) rather
+        # than being re-cut around P1 with byes for P1's would-be opponents.
+        division, user = self.build(
+            [{"pairing": "RoundRobin", "rounds": 5, "pair_from": 1}],
+            DivisionSettings.FORFEIT,
+            "e",
+        )
+        self.withdraw(division, user, "P1")
+        regenerate_pairings(division)
+        before = {r: self.rows(division, r) for r in range(2, 6)}
+        publish_rounds(division, [1])
+        regenerate_pairings(division)
+        after = {r: self.rows(division, r) for r in range(2, 6)}
+        self.assertEqual(after, before)
+        for r in range(2, 6):
+            games = [row for row in after[r] if not row[2]]  # absence rows aside
+            self.assertNotIn("P1", [n for row in games for n in row[:2]])
+            self.assertEqual(sum(1 for row in games if "Bye" in row[:2]), 1)
 
     def test_omit_leaves_the_absentee_out_and_still_finishes(self):
         division, user = self.build(
