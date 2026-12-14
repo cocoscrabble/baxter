@@ -174,7 +174,9 @@ class PairingsPresenter:
             return False
         if RP.is_round_robin(rp.pairing):
             return True
-        if rp.start_round == 0:
+        # A start before round 1 ("pair from 2" on a block starting at round
+        # 1) is the seedings, like round 0; the engine reads it the same way.
+        if rp.start_round <= 0:
             return True
         return self.db_status_map.get(rp.start_round) == RoundPairings.FINISHED
 
@@ -466,7 +468,7 @@ class PairingsPresenter:
             if RP.is_round_robin(rp.pairing):
                 return None
             if (
-                rp.start_round
+                rp.start_round > 0
                 and self.db_status_map.get(rp.start_round) != RoundPairings.FINISHED
             ):
                 return (

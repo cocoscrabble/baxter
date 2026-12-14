@@ -17,6 +17,7 @@ from tournaments.generate_pairings import (
     unpublish_rounds,
 )
 from tournaments.match_simulation import simulate_round
+from tournaments.pairings_view import PairingsPresenter
 from tournaments.models import (
     BYE_PLAYER_NUMBER,
     Division,
@@ -821,3 +822,21 @@ class LateEntrantTests(TestCase):
             round3.filter(first__player=late).exists()
             or round3.filter(second__player=late).exists()
         )
+
+
+class PairFromBeforeRoundOneTests(TestCase):
+    def test_a_lagged_block_from_round_one_pairs_round_one_from_the_seedings(self):
+        # "Pair from 2" on a block that starts at round 1 bases round 1 on
+        # round -1. That is the seedings; read as a round that never finishes,
+        # round 1 never paired and the page said nothing.
+        owner = User.objects.create_user(username="lag", password="p")
+        division = make_division(owner, 4, 3, first_number=800)
+        blocks = [{"pairing": "KotH", "rounds": 3, "pair_from": 2}]
+        DivisionSettings.objects.filter(division=division).update(
+            pairing_blocks=blocks,
+            round_pairings=[rp.to_dict() for rp in blocks_to_round_pairings(blocks)],
+        )
+        division.refresh_from_db()
+        self.assertIn(1, PairingsPresenter(division).available_rounds)
+        regenerate_pairings(division)
+        self.assertEqual(division.pairings.filter(round=1).count(), 2)
