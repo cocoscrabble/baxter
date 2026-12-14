@@ -225,7 +225,11 @@ fn can_pair(rp: &RoundPairing, status: &HashMap<i32, RoundStatus>) -> bool {
         // Round robins don't depend on a previous round's results.
         return true;
     }
-    rp.start_round == 0 || status_of(status, rp.start_round) == RoundStatus::Finished
+    // A schedule can base a block on a round before the first ("pair from 2"
+    // starting at round 1). There are no results there: it pairs from the
+    // seedings, like round 0. Read as a round that never finishes, the block
+    // never paired, silently (found by the Baxter fuzzer).
+    rp.start_round <= 0 || status_of(status, rp.start_round) == RoundStatus::Finished
 }
 
 /// Pairings reconstructed from a round's result slips (starter first).
@@ -2684,6 +2688,31 @@ mod tests {
         let out = pair(&inp);
         let round2 = out.iter().find(|r| r.round == 2).expect("round 2 paired");
         assert_eq!(round2.pairings.len(), 3); // two games and a bye
+    }
+
+    #[test]
+    fn a_block_based_before_round_one_pairs_from_the_seedings() {
+        // "Pair from 2" on a block that starts at round 1 gives start_round -1.
+        for strategy in ["KotH", "Swiss", "Quads_Equalized"] {
+            let inp = input(&format!(
+                r#"{{
+                    "players": [
+                        {{"name": "A", "rating": 1900}},
+                        {{"name": "B", "rating": 1800}},
+                        {{"name": "C", "rating": 1700}},
+                        {{"name": "D", "rating": 1600}}
+                    ],
+                    "round_pairings": [{{"round": 1, "start_round": -1, "pairing": "{strategy}"}}]
+                }}"#
+            ));
+            let out = pair(&inp);
+            let round1 = out.iter().find(|r| r.round == 1);
+            assert_eq!(
+                round1.map(|r| r.pairings.len()),
+                Some(2),
+                "{strategy} left round 1 unpaired"
+            );
+        }
     }
 
     #[test]
