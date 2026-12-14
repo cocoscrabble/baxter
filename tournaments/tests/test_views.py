@@ -3439,6 +3439,29 @@ class DivisionEntrantsEditViewTests(TestCase):
         self.assertFalse(self.division.entrants.get(player=self.player2).dropped)
         self.assertTrue(RoundPairings.objects.filter(pk=draft.pk).exists())
 
+    def test_a_posted_seed_is_ignored_once_under_way(self):
+        # Seeds freeze when the first round leaves draft, and the Seed column
+        # is never typed. A post that swaps two seeds anyway used to stick,
+        # re-seeding a round robin under its drafts.
+        self._seed_entrants()  # player1=1, player2=2
+        RoundPairings.objects.create(
+            division=self.division, round=1, status=RoundPairings.PUBLISHED
+        )
+        self.client.login(username="owner", password="testpass123")
+        payload = {
+            "rows": [
+                {"number": 2, "player": self.player1.pk},
+                {"number": 1, "player": self.player2.pk},
+            ],
+            "_version": 0,
+        }
+        response = self.client.post(
+            self.url, json.dumps(payload), content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.division.entrants.get(player=self.player1).number, 1)
+        self.assertEqual(self.division.entrants.get(player=self.player2).number, 2)
+
     def test_a_save_renumbers_by_rating_whatever_was_posted(self):
         # Entrant numbers are a seeding, not something the grid types: the save
         # renumbers by pinned rating. That swaps these two, which transiently

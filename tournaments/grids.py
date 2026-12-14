@@ -491,13 +491,28 @@ class EntrantsGrid(EditGrid):
     # problem — which is what the disambiguation rule handles.
 
     def from_client(self, rows, division):
-        """The Out column is shown, not set (see its Column above): a client's
-        ``dropped`` is replaced by the stored one, and a new row is never
-        withdrawn. A stale page or a hand-made post could otherwise still
+        """The Out and Seed columns are shown, not set (see their Columns
+        above): a client's ``dropped`` and ``number`` are replaced by the stored
+        ones, and a new row is never withdrawn and is seeded last. A stale page or a hand-made post could otherwise still
         withdraw someone without the repairs ``withdraw_entrant`` makes — the
         fuzzer did exactly that, leaving a printed game nobody could play."""
         stored = dict(division.entrants.values_list("player_id", "dropped"))
-        return [{**r, "dropped": stored.get(r.get("player"), False)} for r in rows]
+        # The seed is shown, never typed (its Column above): an existing entrant
+        # keeps theirs and a new row goes on the end. reseed_entrants re-derives
+        # them before the start; after it, seeds are frozen, and a posted number
+        # used to stick — silently re-seeding a round robin under its drafts.
+        seeds = dict(division.entrants.values_list("player_id", "number"))
+        next_seed = max(seeds.values(), default=0)
+        out = []
+        for r in rows:
+            player = r.get("player")
+            if player in seeds:
+                number = seeds[player]
+            else:
+                next_seed += 1
+                number = next_seed
+            out.append({**r, "dropped": stored.get(player, False), "number": number})
+        return out
 
     def prepare(self, division, validated):
         # The DTO's rating fields never reach to_db_kwargs; _pin_ratings is the
