@@ -11,6 +11,7 @@ from tournaments.pairing.base import (
     ResultSlipData,
 )
 from tournaments.pairing.engine import (
+    _display_names,
     _rounds_to_display,
     pair_with_engine,
     pairing_data_to_input,
@@ -94,7 +95,79 @@ class RoundsToDisplayTests(TestCase):
         rounds = [{"round": 1, "pairings": [], "error": "unsatisfiable fixed pairings"}]
         with self.assertRaises(PairingError) as cm:
             _rounds_to_display(rounds)
-        self.assertIn("unsatisfiable", str(cm.exception))
+        self.assertIn("nsatisfiable fixed pairings", str(cm.exception))
+
+
+class PairingErrorMessageTests(TestCase):
+    """What the director reads when a round cannot be paired."""
+
+    def message(self, rounds, names=None):
+        with self.assertRaises(PairingError) as cm:
+            _rounds_to_display(rounds, names or {})
+        return str(cm.exception)
+
+    def test_a_message_without_its_round_is_given_one(self):
+        rounds = [{"round": 3, "pairings": [], "error": "field too small for quads"}]
+        self.assertEqual(self.message(rounds), "Round 3: Field too small for quads.")
+
+    def test_a_message_that_names_its_round_is_left_alone(self):
+        error = "round 6 has no repeat-free split Swiss pairing"
+        rounds = [{"round": 6, "pairings": [], "error": error}]
+        self.assertEqual(self.message(rounds), error + ".")
+
+    def test_players_are_named_not_numbered(self):
+        rounds = [
+            {
+                "round": 2,
+                "pairings": [],
+                "error": "0042 withdrew mid-round-robin; 0042 and 10042 differ",
+            }
+        ]
+        names = {"0042": "Ann Lee", "10042": "Bo Chu"}
+        self.assertEqual(
+            self.message(rounds, names),
+            "Round 2: Ann Lee withdrew mid-round-robin; Ann Lee and Bo Chu differ.",
+        )
+
+    def test_a_shared_name_keeps_its_number(self):
+        pd = PairingData(
+            result_slips=[],
+            repeats=Repeats(),
+            entrants=[
+                EntrantData(PlayerData(key="0001", name="Sam", rating=1)),
+                EntrantData(PlayerData(key="0002", name="Sam", rating=1)),
+                EntrantData(PlayerData(key="0003", name="Kim", rating=1)),
+            ],
+        )
+        self.assertEqual(
+            _display_names(pd),
+            {"0001": "Sam (#0001)", "0002": "Sam (#0002)", "0003": "Kim"},
+        )
+
+    def test_further_bad_rounds_are_listed_not_repeated(self):
+        rounds = [
+            {"round": r, "pairings": [], "error": "field too small for quads"}
+            for r in (3, 4, 5)
+        ]
+        self.assertEqual(
+            self.message(rounds),
+            "Round 3: Field too small for quads. Rounds 4, 5 cannot be paired either.",
+        )
+
+    def test_the_rounds_held_up_are_named(self):
+        # All or nothing: the rounds that did pair are not re-paired either.
+        game = {"first": "A", "second": "B", "repeats": 1}
+        rounds = [
+            {"round": 2, "pairings": [game], "error": None},
+            {"round": 3, "pairings": [game], "error": None},
+            {"round": 4, "pairings": [], "error": None},
+            {"round": 5, "pairings": [], "error": "field too small for quads"},
+        ]
+        self.assertEqual(
+            self.message(rounds),
+            "Round 5: Field too small for quads. Nothing has been re-paired until "
+            "this is fixed: rounds 2, 3 are left as they were.",
+        )
 
 
 class EnginePathTests(TestCase):

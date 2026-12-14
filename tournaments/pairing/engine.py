@@ -6,6 +6,7 @@ the Rust engine. ``pair_with_engine`` is the single entry point.
 """
 
 import json
+import re
 
 from tournaments.models import DEFAULT_COP_CONFIG
 from tournaments.pairing.base import (
@@ -109,15 +110,77 @@ def pair_with_engine(pd: PairingData) -> list[tuple[int, list[DisplayPairing]]]:
     import scrabble_pairing_py
 
     raw = scrabble_pairing_py.pair_json(json.dumps(pairing_data_to_input(pd)))
-    return _rounds_to_display(json.loads(raw))
+    return _rounds_to_display(json.loads(raw), _display_names(pd))
 
 
-def _rounds_to_display(rounds: list) -> list[tuple[int, list[DisplayPairing]]]:
+def _display_names(pd: PairingData) -> dict[str, str]:
+    """{player number -> name} for error messages, which the engine writes in
+    the keys it was handed. A name two entrants share keeps its number."""
+    names = {e.player.key: e.player.name for e in pd.entrants}
+    counts: dict[str, int] = {}
+    for name in names.values():
+        counts[name] = counts.get(name, 0) + 1
+    return {
+        key: name if counts[name] == 1 else f"{name} (#{key})"
+        for key, name in names.items()
+    }
+
+
+def _readable(message: str, names: dict[str, str]) -> str:
+    """The engine's message with player numbers turned back into names."""
+    if not names:
+        return message
+    keys = sorted(names, key=len, reverse=True)
+    pattern = re.compile(
+        r"(?<![\w-])(" + "|".join(re.escape(k) for k in keys) + r")(?![\w-])"
+    )
+    return pattern.sub(lambda m: names[m.group(1)], message)
+
+
+def _error_message(rounds: list, names: dict[str, str]) -> str | None:
+    """One message for every round the engine could not pair, or None.
+
+    Pairing is all or nothing: one bad round and no round is re-paired, so the
+    message names each bad round and says what else is held up, so the director
+    knows the drafts on the page are not the new ones.
+    """
+    bad = [r for r in rounds if r.get("error")]
+    if not bad:
+        return None
+    # The first failure in full; the rest usually fail the same way, so they
+    # are listed rather than repeated.
+    first = bad[0]
+    text = _readable(first["error"], names)
+    # Most messages already name their round; prefix the rest.
+    if f"round {first['round']}" not in text.lower():
+        text = f"Round {first['round']}: {text[:1].upper()}{text[1:]}"
+    lines = [text if text.endswith(".") else text + "."]
+    if len(bad) > 1:
+        others = [str(r["round"]) for r in bad[1:]]
+        lines.append(
+            f"Round{'s' if len(others) > 1 else ''} {', '.join(others)} "
+            "cannot be paired either."
+        )
+    held = sorted(r["round"] for r in rounds if not r.get("error") and r["pairings"])
+    if held:
+        rounds_text = ", ".join(str(n) for n in held)
+        lines.append(
+            f"Nothing has been re-paired until this is fixed: "
+            f"round{'s' if len(held) > 1 else ''} {rounds_text} "
+            f"{'are' if len(held) > 1 else 'is'} left as "
+            f"{'they were' if len(held) > 1 else 'it was'}."
+        )
+    return " ".join(lines)
+
+
+def _rounds_to_display(
+    rounds: list, names: dict[str, str] | None = None
+) -> list[tuple[int, list[DisplayPairing]]]:
     # The engine reports a bad round as ``error``; surface it as a PairingError
     # so the atomic regenerate_pairings rolls back cleanly (all-or-nothing).
-    for r in rounds:
-        if r.get("error"):
-            raise PairingError(r["error"])
+    error = _error_message(rounds, names or {})
+    if error:
+        raise PairingError(error)
     return [
         (
             r["round"],
