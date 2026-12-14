@@ -89,6 +89,7 @@ class TournamentCreateViewTests(TestCase):
                 "name": "New Tournament",
                 "location": "New Location",
                 "start_date": "2026-05-01",
+                "end_date": "2026-05-01",
                 "editor_usernames": "",
             },
         )
@@ -366,6 +367,7 @@ class TournamentUpdateViewTests(TestCase):
                 "name": "Updated Tournament",
                 "location": "Updated Location",
                 "start_date": "2026-06-01",
+                "end_date": "2026-06-01",
                 "editor_usernames": "",
             },
         )

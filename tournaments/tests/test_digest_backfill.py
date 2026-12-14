@@ -44,6 +44,7 @@ class DigestBackfillTests(TestCase):
                 "name": "Champs",
                 "location": "Reno",
                 "start_date": "2026-03-15",
+                "end_date": "2026-03-15",
                 "editor_usernames": "",
             },
         )
@@ -243,6 +244,7 @@ class ImportedDivisionBackfillTests(TestCase):
                 "name": "What-if",
                 "location": "X",
                 "start_date": "2026-04-01",
+                "end_date": "2026-04-01",
                 "editors": [],
                 "default_division": {"name": "Division 1", "pairing_seed": 3},
             },
