@@ -490,6 +490,15 @@ class EntrantsGrid(EditGrid):
     # it now keys on the player number, so the collision is merely a display
     # problem — which is what the disambiguation rule handles.
 
+    def from_client(self, rows, division):
+        """The Out column is shown, not set (see its Column above): a client's
+        ``dropped`` is replaced by the stored one, and a new row is never
+        withdrawn. A stale page or a hand-made post could otherwise still
+        withdraw someone without the repairs ``withdraw_entrant`` makes — the
+        fuzzer did exactly that, leaving a printed game nobody could play."""
+        stored = dict(division.entrants.values_list("player_id", "dropped"))
+        return [{**r, "dropped": stored.get(r.get("player"), False)} for r in rows]
+
     def prepare(self, division, validated):
         # The DTO's rating fields never reach to_db_kwargs; _pin_ratings is the
         # only thing that may set them, so carry them across by hand first.

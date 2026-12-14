@@ -134,6 +134,13 @@ class EditGrid:
     # host view's on_saved hook records it. Empty = don't log.
     event_type: str = ""
 
+    def from_client(self, rows, parent):
+        """Clean the rows a client posted, before validation. Live saves only:
+        a replay comes in through ``from_portable`` and is not cleaned, so a
+        grid can stop trusting the client for a field without changing what an
+        old log replays to. Default passes them through."""
+        return rows
+
     def to_portable(self, rows, parent):
         """Convert the client's (pk-based) rows into a pk-free, replay-safe
         payload for the event log. Default passes them through — override on

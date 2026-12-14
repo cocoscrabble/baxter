@@ -3415,13 +3415,14 @@ class DivisionEntrantsEditViewTests(TestCase):
         self.assertEqual(self.division.entrants.count(), 2)
         self.assertEqual(self.client.get(self.url).context["grid"].version, 0)
 
-    def test_marking_dropped_persists_and_clears_draft_pairings(self):
-        e1, e2 = self._seed_entrants()
+    def test_a_posted_dropped_flag_is_ignored(self):
+        # The Out column is read-only: withdrawing goes through
+        # withdraw_entrant, which repairs the printed rounds. A post that sets
+        # the flag anyway (a stale page, a hand-made request) changes nothing,
+        # so it cannot strand a printed game.
+        self._seed_entrants()
         draft = RoundPairings.objects.create(
             division=self.division, round=1, status=RoundPairings.DRAFT
-        )
-        published = RoundPairings.objects.create(
-            division=self.division, round=2, status=RoundPairings.PUBLISHED
         )
         self.client.login(username="owner", password="testpass123")
         payload = {
@@ -3435,11 +3436,8 @@ class DivisionEntrantsEditViewTests(TestCase):
             self.url, json.dumps(payload), content_type="application/json"
         )
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(self.division.entrants.get(player=self.player2).dropped)
-        # A changed dropped flag invalidates draft pairings but leaves published
-        # rounds alone.
-        self.assertFalse(RoundPairings.objects.filter(pk=draft.pk).exists())
-        self.assertTrue(RoundPairings.objects.filter(pk=published.pk).exists())
+        self.assertFalse(self.division.entrants.get(player=self.player2).dropped)
+        self.assertTrue(RoundPairings.objects.filter(pk=draft.pk).exists())
 
     def test_a_save_renumbers_by_rating_whatever_was_posted(self):
         # Entrant numbers are a seeding, not something the grid types: the save

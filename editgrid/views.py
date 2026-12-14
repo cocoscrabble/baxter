@@ -79,7 +79,7 @@ class BaseEditGridView(View):
         except json.JSONDecodeError:
             return JsonResponse({"errors": ["Invalid JSON."]}, status=400)
 
-        rows = data.get(self.grid.data_key, [])
+        rows = self.grid.from_client(data.get(self.grid.data_key, []), parent)
         validated, errors = self.grid.validate(rows, parent)
         if errors:
             return JsonResponse({"errors": errors}, status=400)
