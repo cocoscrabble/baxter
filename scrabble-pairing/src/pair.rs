@@ -137,6 +137,7 @@ fn round_status(
     players: &[PlayerData],
     slips: &[ResultSlipData],
     inactive_players: &HashMap<i32, Vec<String>>,
+    published: &HashMap<i32, Vec<(String, String)>>,
 ) -> HashMap<i32, RoundStatus> {
     // Withdrawn players are excluded for the same reason `inactive_players` are
     // below: a round is waiting only on the players who were going to play it.
@@ -159,8 +160,39 @@ fn round_status(
             .count();
         *appearances.entry(s.round).or_insert(0) += real;
     }
+    let is_real = |name: &String| !name.eq_ignore_ascii_case(BYE_NAME);
     let mut counts = HashMap::new();
     for (round, real) in appearances {
+        // A round with a printed board is finished when everyone *on the
+        // board* has a result. Counting against the current field instead is
+        // what kept going wrong: it waited on players who left (withdrawals,
+        // then withdrawals restored to a committed block) and on players who
+        // arrived after the round was played (late entrants), each read as
+        // Partial forever, so a round paired from it never paired, silently.
+        // The field-size count below stays for rounds with results but no
+        // printed board: imported history.
+        if let Some(board) = published.get(&round).filter(|b| !b.is_empty()) {
+            let have: HashSet<&String> = slips
+                .iter()
+                .filter(|s| s.round == round)
+                .flat_map(|s| [&s.winner_name, &s.loser_name])
+                .filter(|n| is_real(n))
+                .collect();
+            let all_in = board
+                .iter()
+                .flat_map(|(a, b)| [a, b])
+                .filter(|n| is_real(n))
+                .all(|n| have.contains(n));
+            let st = if all_in {
+                RoundStatus::Finished
+            } else if real > 0 {
+                RoundStatus::Partial
+            } else {
+                RoundStatus::Empty
+            };
+            counts.insert(round, st);
+            continue;
+        }
         let expected = n_real.saturating_sub(
             inactive_players
                 .get(&round)
@@ -572,7 +604,12 @@ pub fn pair(input: &PairingInput) -> Vec<RoundResult> {
     let mut drafted: HashMap<i32, Vec<(String, String)>> = HashMap::new();
     let mut starts = Starts::new();
     let mut rng = seeded(input.seed);
-    let status = round_status(players, slips, &input.inactive_players);
+    let status = round_status(
+        players,
+        slips,
+        &input.inactive_players,
+        &input.published_pairings,
+    );
 
     let mut ret: Vec<RoundResult> = Vec::new();
     // Newly paired rounds not yet oriented: a single round, or the run of rounds
@@ -2616,6 +2653,37 @@ mod tests {
         let r2 = out.iter().find(|r| r.round == 2).unwrap();
         assert!(r2.pairings.is_empty());
         assert!(r2.error.as_deref().unwrap_or("").contains("withdrew"));
+    }
+
+    #[test]
+    fn a_late_entrant_does_not_hold_up_the_round_before_they_arrived() {
+        // Round 1 was printed and played by A-D; E entered afterwards. Round 2
+        // pairs off round 1, which is finished: everyone on its board has a
+        // result. Counting round 1 against today's five-player field read it as
+        // Partial forever, and round 2 never paired.
+        let inp = input(
+            r#"{
+                "players": [
+                    {"name": "A", "rating": 1900},
+                    {"name": "B", "rating": 1800},
+                    {"name": "C", "rating": 1700},
+                    {"name": "D", "rating": 1600},
+                    {"name": "E", "rating": 1500}
+                ],
+                "round_pairings": [
+                    {"round": 1, "start_round": 0, "pairing": "KotH"},
+                    {"round": 2, "start_round": 1, "pairing": "KotH"}
+                ],
+                "result_slips": [
+                    {"round": 1, "winner_name": "A", "loser_name": "B", "winner_score": 400, "loser_score": 350, "winner_started": true},
+                    {"round": 1, "winner_name": "C", "loser_name": "D", "winner_score": 400, "loser_score": 350, "winner_started": true}
+                ],
+                "published_pairings": {"1": [["A", "B"], ["C", "D"]]}
+            }"#,
+        );
+        let out = pair(&inp);
+        let round2 = out.iter().find(|r| r.round == 2).expect("round 2 paired");
+        assert_eq!(round2.pairings.len(), 3); // two games and a bye
     }
 
     #[test]

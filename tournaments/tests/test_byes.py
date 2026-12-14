@@ -798,3 +798,26 @@ class EmptyFieldTests(TestCase):
         division = make_division(owner, 0, 4, pairing="RoundRobin")
         regenerate_pairings(division)
         self.assertFalse(division.round_pairings_set.exists())
+
+
+class LateEntrantTests(TestCase):
+    def test_a_late_entrant_does_not_stop_the_next_round_pairing(self):
+        # Rounds 1-2 played by four; a fifth enters. Round 3 pairs off round 2,
+        # which is finished: everyone on its board has a result. The engine
+        # used to count it against today's field, wait on the newcomer, and
+        # never pair round 3 — with no error.
+        owner = User.objects.create_user(username="late", password="p")
+        division = make_division(owner, 4, 3, first_number=700)
+        for round_num in (1, 2):
+            regenerate_pairings(division)
+            publish_rounds(division, [round_num])
+            simulate_round(division, round_num)
+        late = Player.objects.create(name="Late", player_number="799", rating=1500)
+        Entrant.objects.create(division=division, player=late, number=5, rating=1500)
+        regenerate_pairings(division)
+        round3 = division.pairings.filter(round=3)
+        self.assertEqual(round3.count(), 3)  # two games and a bye
+        self.assertTrue(
+            round3.filter(first__player=late).exists()
+            or round3.filter(second__player=late).exists()
+        )
