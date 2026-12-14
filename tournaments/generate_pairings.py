@@ -725,6 +725,17 @@ def regenerate_pairings(division):
         rounds_to_build |= set(bracket.rounds)
 
     for round_num in sorted(rounds_to_build):
+        # An ordinary round the engine returned empty (no field to pair yet)
+        # gets no container: an empty draft would be publishable, and a round
+        # printed with nobody in it stays printed after the entrants arrive. A
+        # playoff window is the exception — it exists even when every series
+        # clinched early, and says so.
+        if (
+            not engine_rounds.get(round_num)
+            and not playoff_games.get(round_num)
+            and (bracket is None or round_num not in bracket.rounds)
+        ):
+            continue
         # Create the RoundPairings container for this round.
         rp_obj, _ = RoundPairings.objects.get_or_create(
             division=division,

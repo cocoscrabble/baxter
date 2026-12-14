@@ -788,3 +788,13 @@ class FixedByeTests(TestCase):
         division = make_division(self.user, 4, 3)
         values = FixedPairingsGrid().lookups(division)["entrantValues"]
         self.assertNotIn("Bye", [v["label"] for v in values])
+
+
+class EmptyFieldTests(TestCase):
+    def test_a_division_with_nobody_in_it_gets_no_rounds_to_publish(self):
+        # A schedule saved before any entrant: pairing it must not leave empty
+        # draft rounds behind, which Publish would print and keep printed.
+        owner = User.objects.create_user(username="empty", password="p")
+        division = make_division(owner, 0, 4, pairing="RoundRobin")
+        regenerate_pairings(division)
+        self.assertFalse(division.round_pairings_set.exists())
