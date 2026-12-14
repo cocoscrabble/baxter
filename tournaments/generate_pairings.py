@@ -123,23 +123,23 @@ def committed_field_rounds(division, pd):
 
 
 def _started_field(division, committed):
-    """Keys of everyone with a game on a printed board of a ``committed`` round.
+    """Keys of the field a ``committed`` block started with: everyone not
+    withdrawn when one of its rounds was printed (``printed_field``).
 
-    A forfeit against the bye is an absence row, not a game, so it does not
-    count; a bye that is the block's own odd-field slot (not a forfeit) does.
+    Returns None when a printed round predates the snapshot: then nobody can
+    say, and every withdrawn entrant is restored, as before it was kept.
     """
     if not committed:
         return set()
-    boards = (
-        division.pairings.filter(round__in=committed)
-        .exclude(round_pairings__status=RoundPairings.DRAFT)
-        .select_related("first__player", "second__player")
-    )
     keys = set()
-    for p in boards:
-        if p.forfeit and (p.first.player.is_bye or p.second.player.is_bye):
-            continue
-        keys |= {p.first.key, p.second.key}
+    for field in (
+        division.round_pairings_set.filter(round__in=committed)
+        .exclude(status=RoundPairings.DRAFT)
+        .values_list("printed_field", flat=True)
+    ):
+        if field is None:
+            return None
+        keys.update(field)
     return keys
 
 
@@ -242,11 +242,13 @@ def commit_withdrawn_to_field(pd, committed, started_field):
     # with a game on one of its printed boards. Someone who left before the
     # block began was never in it; restoring them dissolved fixtures that never
     # existed, handed their would-be opponents byes, and made the drafts drawn
-    # before the first publish stale the moment it happened. Their absence row
-    # (a forfeit against the bye) is not a place in the block: it is why the
-    # caller passes ``started_field`` from the boards, where it can tell.
+    # before the first publish stale the moment it happened. The printed rows
+    # cannot say who was there (a withdrawal dissolves the absentee's game),
+    # so ``started_field`` comes from the snapshot taken at publish.
     restored = {
-        e.player.key for e in pd.entrants if e.dropped and e.player.key in started_field
+        e.player.key
+        for e in pd.entrants
+        if e.dropped and (started_field is None or e.player.key in started_field)
     }
     if not restored:
         return set()
@@ -366,7 +368,12 @@ def publish_rounds(division, round_numbers=None, *, regenerate=True):
     # without manual entry).
     with transaction.atomic():
         published = list(qs.values_list("round", flat=True))
-        qs.update(status=RoundPairings.PUBLISHED)
+        field = sorted(
+            division.entrants.filter(dropped=False, player__is_bye=False).values_list(
+                "player__player_number", flat=True
+            )
+        )
+        qs.update(status=RoundPairings.PUBLISHED, printed_field=field)
         for round_num in published:
             materialize_absences(division, round_num)
             rp = division.round_pairings_set.filter(round=round_num).first()

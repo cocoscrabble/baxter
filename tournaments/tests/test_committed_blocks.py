@@ -235,6 +235,24 @@ class RoundRobinWithdrawalTests(CommittedBlockBase):
 
 
 class QuadBlockWithdrawalTests(CommittedBlockBase):
+    def test_a_withdrawal_from_a_printed_unplayed_round_keeps_the_block(self):
+        # Round 1 is printed, not played, when P1 withdraws: their game is
+        # dissolved, so no printed row shows they were there. They still
+        # started the block, and the rest of it stays theirs: no re-cut, so
+        # nobody meets twice.
+        division, user = self.build(
+            [{"pairing": "Quads_Clustered", "rounds": 3, "pair_from": 1}],
+            DivisionSettings.OMIT,
+            "w",
+            n=8,
+        )
+        regenerate_pairings(division)
+        publish_rounds(division, [1])
+        self.withdraw(division, user, "P1")
+        for r in range(1, 4):
+            self.play(division, r)
+        self.assertTrue(all(n == 1 for n in self.real_meetings(division).values()))
+
     def test_the_quads_keep_their_grouping(self):
         division, user = self.build(
             [{"pairing": "Quads_Clustered", "rounds": 3, "pair_from": 1}],

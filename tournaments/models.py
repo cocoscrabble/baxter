@@ -1164,6 +1164,14 @@ class RoundPairings(models.Model):
     # again rather than coming back as a draft (`unpublish_rounds`).
     paired_with = models.CharField(max_length=40, blank=True, default="")
     paired_from = models.IntegerField(null=True, blank=True)
+    # The field the round was printed for: the player numbers of the entrants
+    # not withdrawn when it was published. Derived at publish, so replay writes
+    # it the same way; outside the digest. A committed block belongs to the
+    # field that started it, and a withdrawal rewrites the printed rows (the
+    # dissolved game leaves no trace of the player), so this is what still
+    # says who that was (`generate_pairings._started_field`). Null for a round
+    # published before it was kept.
+    printed_field = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
 
