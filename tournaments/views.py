@@ -1830,7 +1830,23 @@ class UnpublishRoundView(LoginRequiredMixin, CanEditDivisionMixin, View):
                         f"Round {round_number} can't be unpublished. Use Reset round to discard its results."
                     )
                 )
-                if unpublished and data.get("repair") in (True, "1", "true"):
+                # Unpublishing the only started round un-starts the division,
+                # as a reset does: its seeds come off the freeze, so catch them
+                # up. If they moved, the board kept from the publish was drawn
+                # off the old seeding and has been dropped (reseeding drops
+                # drafts): draw it again for the director to check.
+                reseeded = bool(unpublished) and refresh_before_start(
+                    division, request.user
+                )
+                if reseeded:
+                    error = _autogenerate_pairable_rounds(division)
+                    if not error:
+                        notice = (
+                            f"Round {round_number} was unpublished, and the seeds "
+                            "have moved since it was paired, so it has been paired "
+                            "again. Check it and publish again."
+                        )
+                elif unpublished and data.get("repair") in (True, "1", "true"):
                     # From the fixed-pairings grid: the board predates its
                     # fixtures, so draw the round again rather than keep it.
                     try:

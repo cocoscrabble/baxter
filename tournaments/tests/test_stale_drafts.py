@@ -85,3 +85,34 @@ class CopConfigDropsDraftsTests(TestCase):
         self.assertFalse(
             division.round_pairings_set.filter(status=RoundPairings.DRAFT).exists()
         )
+
+
+class UnpublishUnstartsTheSeedsTests(TestCase):
+    def test_unpublishing_the_only_started_round_catches_the_seeds_up(self):
+        # A rating changed while round 1 was out (seeds frozen). Unpublishing it
+        # un-starts the division, as a reset does: the seeds catch up, and the
+        # board drawn off the old seeding is drawn again.
+        from django.urls import reverse
+
+        from tournaments.models import Player
+
+        user = User.objects.create_user(username="d", password="p")
+        division = make_division(user, 4, 3, pairing="KotH")
+        division.tournament.editors.add(user)
+        regenerate_pairings(division)
+        publish_rounds(division, [1])
+        last = division.entrants.get(number=4)
+        Player.objects.filter(pk=last.player_id).update(rating=2500)
+        self.client.force_login(user)
+        self.client.post(
+            reverse("unpublish_round", kwargs=division.slug_kwargs()), {"round": 1}
+        )
+        last.refresh_from_db()
+        self.assertEqual(last.number, 1)
+        rp = division.round_pairings_set.get(round=1)
+        self.assertEqual(rp.status, RoundPairings.DRAFT)
+        self.assertEqual(
+            division.pairings.filter(round=1, first=last).count()
+            + division.pairings.filter(round=1, second=last).count(),
+            1,
+        )
