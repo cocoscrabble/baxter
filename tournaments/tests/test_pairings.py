@@ -470,6 +470,45 @@ class RoundRobinFixedPairingLifecycleTests(PairingDBTestBase):
 # ── _regenerate_pairings with fixed tables ────────────────────────────────────
 
 
+class FixedPairingOnAnUnpairableScheduleTests(PairingDBTestBase):
+    """A schedule that cannot be paired for this field: a four-player round
+    robin given five rounds (it has three)."""
+
+    def setUp(self):
+        DivisionSettings.objects.create(
+            division=self.division,
+            round_pairings=[
+                {"round": i, "pairing": RP.RoundRobin, "start_round": 1}
+                for i in range(1, 6)
+            ],
+        )
+
+    def test_adding_a_fixture_is_refused_and_changes_nothing(self):
+        # Rolling back used to re-pair the old schedule, which raised again.
+        from tournaments.fixed_pairings import add_fixed_pairing
+
+        ok, err = add_fixed_pairing(
+            self.division, 1, self.entrants[0].pk, self.entrants[3].pk
+        )
+        self.assertFalse(ok)
+        self.assertIn("beyond the rotation", err)
+        self.assertFalse(self.division.fixed_pairings.exists())
+
+    def test_removing_a_fixture_stands_and_reports_the_error(self):
+        from tournaments.fixed_pairings import remove_fixed_pairing
+
+        fp = DBFixedPairing.objects.create(
+            division=self.division,
+            round_number=1,
+            entrant1=self.entrants[0],
+            entrant2=self.entrants[3],
+        )
+        ok, err = remove_fixed_pairing(self.division, fp.pk)
+        self.assertTrue(ok)
+        self.assertIn("beyond the rotation", err)
+        self.assertFalse(self.division.fixed_pairings.exists())
+
+
 class FixedTableIntegrationTests(PairingDBTestBase):
     """Tests for fixed table assignment in _regenerate_pairings.
 

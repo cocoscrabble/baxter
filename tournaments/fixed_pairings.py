@@ -6,10 +6,11 @@ fixed points of the round permutation, so a fixed pairing can still be added to
 any *unplayed* round and only those rounds are reverted to draft and regenerated.
 """
 
+from django.db import transaction
 from django.db.models import Q
 
 from .generate_pairings import regenerate_pairings
-from .models import Entrant, FixedPairing
+from .models import Entrant, FixedPairing, RoundPairings
 from .pairing.base import PairingData, PairingError
 from .pairing.round_pairing import RP
 
@@ -129,25 +130,40 @@ def add_fixed_pairing(
     if entrant1_id in already_fixed or entrant2_id in already_fixed:
         return False, "One or both players already have a fixed pairing for this round."
 
-    fp = FixedPairing.objects.create(
-        division=division,
-        round_number=round_number,
-        entrant1_id=entrant1_id,
-        entrant2_id=entrant2_id,
-    )
-    rounds = _rounds_to_regenerate(division, round_number)
-    division.round_pairings_set.revert_published_to_draft(rounds)
+    # All or nothing: a fixture the schedule cannot be paired around is
+    # refused, and the savepoint puts back exactly what was there — the rounds
+    # it unpublished included. Re-pairing to "restore" the old schedule raised
+    # in turn when that schedule could not be paired either (a 500).
+    try:
+        with transaction.atomic():
+            FixedPairing.objects.create(
+                division=division,
+                round_number=round_number,
+                entrant1_id=entrant1_id,
+                entrant2_id=entrant2_id,
+            )
+            rounds = _rounds_to_regenerate(division, round_number)
+            division.round_pairings_set.revert_published_to_draft(rounds)
+            regenerate_pairings(division)
+    except PairingError as e:
+        return False, str(e)
+    except Exception:
+        return False, "Could not regenerate pairings with this fixed pairing."
+    return True, None
+
+
+def _repair_after_removal(division):
+    """Re-pair once fixtures are gone; the removal stands either way.
+
+    Returns the pairing error, if the schedule left behind cannot be paired.
+    The drafts are then dropped rather than left showing the removed fixture.
+    """
     try:
         regenerate_pairings(division)
     except PairingError as e:
-        fp.delete()
-        regenerate_pairings(division)  # restore the prior schedule
-        return False, str(e)
-    except Exception:
-        fp.delete()
-        regenerate_pairings(division)
-        return False, "Could not regenerate pairings with this fixed pairing."
-    return True, None
+        division.round_pairings_set.filter(status=RoundPairings.DRAFT).delete()
+        return str(e)
+    return None
 
 
 def remove_fixed_pairing(division, fp_id) -> tuple[bool, str | None]:
@@ -168,8 +184,7 @@ def remove_fixed_pairing(division, fp_id) -> tuple[bool, str | None]:
     rounds = _rounds_to_regenerate(division, fp.round_number)
     fp.delete()
     division.round_pairings_set.revert_published_to_draft(rounds)
-    regenerate_pairings(division)
-    return True, None
+    return True, _repair_after_removal(division)
 
 
 def remove_fixed_pairings(division, keep_ids) -> str | None:
@@ -192,7 +207,7 @@ def remove_fixed_pairings(division, keep_ids) -> str | None:
         )
     to_remove.delete()
     division.round_pairings_set.revert_published_to_draft(rounds)
-    regenerate_pairings(division)
+    _repair_after_removal(division)
     return None
 
 
