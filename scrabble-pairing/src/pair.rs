@@ -2618,6 +2618,30 @@ mod tests {
         assert!(r2.error.as_deref().unwrap_or("").contains("withdrew"));
     }
 
+    #[test]
+    fn every_strategy_pairs_an_empty_field_to_nothing() {
+        // A schedule saved before any entrant. A round robin's rotation used to
+        // be sized by `n - 1` and never ended.
+        for strategy in [
+            "KotH",
+            "Swiss",
+            "RoundRobin",
+            "DoubleRoundRobin",
+            "Charlottesville",
+            "Quads_Equalized",
+            "Sixes",
+        ] {
+            let inp = input(&format!(
+                r#"{{"players": [], "round_pairings": [{{"round": 1, "start_round": 0, "pairing": "{strategy}"}}]}}"#
+            ));
+            let out = pair(&inp);
+            assert!(
+                out.iter().all(|r| r.pairings.is_empty()),
+                "{strategy} paired an empty field"
+            );
+        }
+    }
+
     // -- inactive players ------------------------------------------------
     //
     // A player marked inactive for a round sits it out entirely: no game, no

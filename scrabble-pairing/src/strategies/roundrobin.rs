@@ -322,6 +322,11 @@ fn rr_block_pairings(ctx: &Ctx, rp: &RoundPairing, k: i32) -> Result<Pairings, S
     // (see `rr_permutation`).
     let players = ctx.standings_with_phantom_bye(0);
     let n = players.len();
+    // Nobody entered yet: nothing to pair. Without this `n - 1` underflows,
+    // and the rotation it sizes never ends (found by the Baxter fuzzer).
+    if n == 0 {
+        return Ok(Pairings::new());
+    }
     let num_positions = n - 1;
     let template_of_pair = rr_template_of_pair(&players);
 
