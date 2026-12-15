@@ -163,25 +163,6 @@ class AdminLogView(LoginRequiredMixin, IsAdminMixin, TemplateView):
         return context
 
 
-def can_set_password_for(actor, target):
-    """May ``actor`` set a new password on ``target``'s account?
-
-    Only on an account ranked strictly below their own. Setting a password is
-    taking the account over, so an admin who could do it to another admin — or
-    to a superuser, or to a Django staff account, whose powers the Admin role
-    does not carry — could use this page to become something they are not. A
-    superuser outranks everything, so may reset anyone. Nobody resets their own
-    here; that is the ordinary change-password page, which asks for the old one.
-    """
-    if actor.pk == target.pk:
-        return False
-    if actor.is_superuser:
-        return True
-    if target.is_superuser or (target.is_staff and not actor.is_staff):
-        return False
-    return not target.has_role_at_least(actor.role)
-
-
 class UserListView(LoginRequiredMixin, IsAdminMixin, TemplateView):
     """Every account, so an admin can help a director without Django's admin."""
 
@@ -192,7 +173,7 @@ class UserListView(LoginRequiredMixin, IsAdminMixin, TemplateView):
         actor = self.request.user
         users = list(User.objects.order_by("username"))
         for user in users:
-            user.can_set_password = can_set_password_for(actor, user)
+            user.can_set_password = actor.can_set_password_for(user)
         context["users"] = users
         return context
 
@@ -213,7 +194,7 @@ class UserSetPasswordView(LoginRequiredMixin, IsAdminMixin, View):
         if not super().test_func():
             return False
         self.target = get_object_or_404(User, pk=self.kwargs["pk"])
-        return can_set_password_for(self.request.user, self.target)
+        return self.request.user.can_set_password_for(self.target)
 
     def get(self, request, pk):
         return self._render(SetPasswordForm(self.target))

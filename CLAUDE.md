@@ -179,7 +179,7 @@ container). See `PLAN_COCO_PROGRAM.md`, `PLAN_RATINGS_INTERCHANGE.md`,
 - Every admin action runs inside `admin_log.logged(kind, actor)` (use
   `entry.fail(...)` for refusals); `test_admin_log` enforces it for POST views.
 - `/manage/users/` password resets only for accounts strictly below the actor
-  (`can_set_password_for`).
+  (`User.can_set_password_for`).
 - `/admin/` is Django's own (gated on `is_staff`, not the role).
 
 ## Login throttling

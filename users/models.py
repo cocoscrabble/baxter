@@ -51,3 +51,22 @@ class User(AbstractUser):
         if self.is_superuser:
             return True
         return self.ROLE_RANK.get(self.role, -1) >= self.ROLE_RANK[role]
+
+    def can_set_password_for(self, target):
+        """May this user set a new password on ``target``'s account?
+
+        Only on an account ranked strictly below their own (``/manage/users/``).
+        Setting a password is taking the account over, so an admin who could do
+        it to another admin — or to a superuser, or to a Django staff account,
+        whose powers the Admin role does not carry — could use the reset page to
+        become something they are not. A superuser outranks everything, so may
+        reset anyone. Nobody resets their own this way; that is the ordinary
+        change-password page, which asks for the old one.
+        """
+        if self.pk == target.pk:
+            return False
+        if self.is_superuser:
+            return True
+        if target.is_superuser or (target.is_staff and not self.is_staff):
+            return False
+        return not target.has_role_at_least(self.role)
