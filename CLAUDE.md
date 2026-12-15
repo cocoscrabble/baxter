@@ -20,6 +20,11 @@ cargo fmt --manifest-path scrabble-pairing/Cargo.toml  # after Rust edits; CI ru
 - Don't add tests that only exercise Django itself.
 - `round` is used as a variable name throughout (a tournament round). Don't
   rename it to avoid shadowing the builtin.
+- Views are the `tournaments/views/` package, one module per area. A module
+  imports only `views.base` (shared mixins, resolvers, the grid base view);
+  anything two areas need goes in `base` or out to a presenter. The package
+  re-exports nothing: import from the submodule, and patch it there
+  (`tournaments.views.entrants.get_player_source`).
 
 ## Commit as you go
 

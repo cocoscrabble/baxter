@@ -1,6 +1,6 @@
 # Split `tournaments/views.py` into a package
 
-Status: **phase 1 done**; phases 2–4 not started. Code references are pinned
+Status: **phases 1–3 done**; phase 4 not started. Code references are pinned
 to `b1e2d7e6`.
 
 ## Goal
@@ -108,7 +108,7 @@ One commit.
 Datastar fragment) for a 37-player field and a placed bracket, before and
 after: byte-identical apart from the "Updated" clock.
 
-### Phase 2: the move (no code changes)
+### Phase 2: the move (no code changes) — done
 
 Done by a script, not by hand, so it can be re-run if `views.py` changes before
 this lands:
@@ -144,7 +144,14 @@ this lands:
 
 One commit, its message marked as move only.
 
-### Phase 3: imports tidy-up
+*Done:* 135 definitions, identical ASTs; URL map identical (171 patterns).
+Two things the script had to handle that the plan did not foresee: relative
+imports gain a dot (including `from . import wespa_sync`), and a patch target
+can be an imported name rather than a definition (`get_player_source`, now
+patched in `views.entrants`). The route sweep (GET every route as admin and
+logged out, empty POST to every POST-only one) found no 500s.
+
+### Phase 3: imports tidy-up — done
 
 Each module ends phase 2 with the original header's imports that it actually
 uses. Confirm that none still imports another feature module except the
@@ -152,6 +159,10 @@ documented `live` edges. Update CLAUDE.md where it names `views.py` (the event
 log section's "direct view writes" rule still reads correctly). The references
 in `plans/PLAN.md` are historical, pinned to their own commit, and stay as
 they are.
+
+*Done:* the sibling imports are as planned (every module imports `base` only;
+`live` also `division` and `playoff`). CLAUDE.md's code standards now state the
+package's rules.
 
 ### Phase 4: presenters out of the views
 
