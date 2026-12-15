@@ -1,12 +1,5 @@
 <div id="resultslip-form-container"
      data-signals="{selectedRound: '', selectedPairing: '', selectedWinner: '', pairingsData: {{ pairings_json }}}">
-{% if saved_result %}
-<div class="result-saved">
-    <span class="success">✓ Saved: {{ saved_result.summary }}</span>
-    <button type="button" class="btn-cancel"
-        data-on:click="@get('{{ saved_result.edit_url }}')">Edit</button>
-</div>
-{% endif %}
 {% if form.non_field_errors %}
 <ul class="errorlist">
     {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
@@ -42,7 +35,7 @@
         <select name="winner" id="id_winner" data-bind="winner">
             <option value="">---</option>
             {% for opt_pk, opt_name, opt_pairings in form.winner_options %}
-            <option value="{{ opt_pk }}" data-show="{{ opt_pairings }}.includes(Number($pairing))">{{ opt_name }}</option>
+            <option value="{{ opt_pk }}" data-show="{{ opt_pairings }}.includes(Number($pairing))"{% if opt_pk == form.initial.winner %} selected{% endif %}>{{ opt_name }}</option>
             {% endfor %}
         </select>
         {% if form.winner.errors %}<ul class="errorlist">{% for e in form.winner.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}

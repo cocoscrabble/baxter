@@ -30,7 +30,7 @@ from django.views.generic import (
     UpdateView,
 )
 
-from .datastar_utils import fragment_response, is_datastar
+from .datastar_utils import fragment_response, is_datastar, redirect_response
 from .display import division_labels, label_entrants, label_standings
 from .entrant_sync import (
     payload_for,
@@ -4318,15 +4318,14 @@ def _result_signals(result):
     }
 
 
-def _result_summary(result):
-    return (
-        f"R{result.round}: {result.winner_name} {result.winner_score}"
-        f"–{result.loser_score} {result.loser_name}"
-    )
+def _result_card_context(result):
+    """Context for ``_result_card.html``."""
+    return {"result": result, "spread": result.winner_score - result.loser_score}
 
 
-class ResultSlipCreateView(DivisionURLMixin, View):
-    template_name = "tournaments/resultslip_form.html"
+class ResultSlipAccessMixin(DivisionURLMixin):
+    """Finding a division's result slip and deciding who may edit it, shared
+    by the submission form and its confirmation page."""
 
     def get_division(self):
         _ensure_visible_division(self.division, self.request.user)
@@ -4354,13 +4353,6 @@ class ResultSlipCreateView(DivisionURLMixin, View):
             division=division,
         )
 
-    def _remember_created_result(self, request, rs):
-        # Re-assign (rather than mutate in place) so the session is reliably
-        # marked dirty and persisted.
-        pks = request.session.get(self.SESSION_KEY, [])
-        if rs.pk not in pks:
-            request.session[self.SESSION_KEY] = pks + [rs.pk]
-
     def _can_edit_result(self, request, division, result):
         """Whether the caller may edit an existing slip.
 
@@ -4375,12 +4367,23 @@ class ResultSlipCreateView(DivisionURLMixin, View):
         rp = division.round_pairings_set.filter(round=result.round).first()
         return rp is None or rp.status != RoundPairings.FINISHED
 
+
+class ResultSlipCreateView(ResultSlipAccessMixin, View):
+    template_name = "tournaments/resultslip_form.html"
+
+    def _remember_created_result(self, request, rs):
+        # Re-assign (rather than mutate in place) so the session is reliably
+        # marked dirty and persisted.
+        pks = request.session.get(self.SESSION_KEY, [])
+        if rs.pk not in pks:
+            request.session[self.SESSION_KEY] = pks + [rs.pk]
+
     def _guard_edit(self, request, division, result):
         """Raise PermissionDenied if ``result`` is being edited without rights."""
         if result is not None and not self._can_edit_result(request, division, result):
             raise PermissionDenied
 
-    def _form_context(self, division, form, *, editing=False, result=None, saved=None):
+    def _form_context(self, division, form, *, editing=False, result=None):
         pbr = form._pairings_by_round
         # Build JSON-safe pairings data for datastar client-side filtering.
         pairings_json = {}
@@ -4410,14 +4413,8 @@ class ResultSlipCreateView(DivisionURLMixin, View):
             "can_edit": division.tournament.can_edit(self.request.user),
             "editing": editing,
             "form_action": form_action,
+            "result_pk": result.pk if result is not None else None,
         }
-        if saved is not None:
-            context["saved_result"] = {
-                "summary": _result_summary(saved),
-                "edit_url": reverse(
-                    "resultslip_edit", kwargs={**slug_kwargs, "result_pk": saved.pk}
-                ),
-            }
         return context
 
     def _render(self, request, context, signals=None):
@@ -4434,8 +4431,8 @@ class ResultSlipCreateView(DivisionURLMixin, View):
         """Show an already-submitted game's result instead of a fresh form."""
         slug_kwargs = division.slug_kwargs()
         context = {
+            **_result_card_context(result),
             "division": division,
-            "result": result,
             "active_tab": "add_result",
             "can_edit": division.tournament.can_edit(request.user),
             "pairings_url": reverse("division_pairings", kwargs=slug_kwargs),
@@ -4542,12 +4539,15 @@ class ResultSlipCreateView(DivisionURLMixin, View):
                 # Let this browser edit its own submission later without opening
                 # up pk-guessing edits of everyone else's slips.
                 self._remember_created_result(request, rs)
-            # Reset to a blank form for the next entry, surfacing the saved
-            # result with an Edit button to correct it if needed.
-            fresh_pbr = _pairings_by_round(division)
-            fresh_form = ResultSlipForm(division=division, pairings_by_round=fresh_pbr)
-            context = self._form_context(division, fresh_form, saved=rs)
-            return self._render(request, context, signals=_BLANK_RESULT_SIGNALS)
+            # Post/redirect/get to a confirmation page showing what was saved,
+            # so a reload cannot resubmit and the submitter sees the result.
+            url = reverse(
+                "resultslip_submitted",
+                kwargs={**division.slug_kwargs(), "result_pk": rs.pk},
+            )
+            if is_datastar(request):
+                return redirect_response(url)
+            return redirect(url)
         context = self._form_context(
             division,
             form,
@@ -4555,6 +4555,30 @@ class ResultSlipCreateView(DivisionURLMixin, View):
             result=result,
         )
         return self._render(request, context)
+
+
+class ResultSlipSubmittedView(ResultSlipAccessMixin, View):
+    """Confirmation shown after a result is submitted: the saved result as a
+    card, with links on to the pairings, the next submission, and (for whoever
+    may still change it) an edit."""
+
+    def get(self, request, *args, **kwargs):
+        division = self.get_division()
+        result = self.get_result(division)
+        slug_kwargs = division.slug_kwargs()
+        context = {
+            **_result_card_context(result),
+            "division": division,
+            "active_tab": "add_result",
+            "can_edit": division.tournament.can_edit(request.user),
+            "can_edit_result": self._can_edit_result(request, division, result),
+            "pairings_url": reverse("division_pairings", kwargs=slug_kwargs),
+            "another_url": reverse("resultslip_create", kwargs=slug_kwargs),
+            "edit_url": reverse(
+                "resultslip_edit", kwargs={**slug_kwargs, "result_pk": result.pk}
+            ),
+        }
+        return render(request, "tournaments/resultslip_submitted.html", context)
 
 
 class DivisionEditResultsView(DivisionEditGridView):

@@ -1,0 +1,19 @@
+{# One game's result as a card: the winner over the opponent, with scores. #}
+{# Shared by the post-submit confirmation and the "already submitted" page. #}
+<section class="card result-card">
+    <p class="result-card-round">
+        Round {{ result.round }}{% if result.pairing and result.pairing.table %} &middot; Table {{ result.pairing.table }}{% endif %}
+    </p>
+    <div class="result-card-player">
+        <span class="result-card-name">{{ result.winner.display_name }}</span>
+        <span class="result-card-score">{{ result.winner_score }}</span>
+    </div>
+    <div class="result-card-player">
+        <span class="result-card-name">{{ result.loser.display_name }}</span>
+        <span class="result-card-score">{{ result.loser_score }}</span>
+    </div>
+    <p class="result-card-detail">
+        {% if result.winner_score == result.loser_score %}Tie{% else %}{{ result.winner.display_name }} wins by {{ spread }}{% endif %}
+        &middot; {% if result.winner_started %}{{ result.winner.display_name }}{% else %}{{ result.loser.display_name }}{% endif %} went first
+    </p>
+</section>

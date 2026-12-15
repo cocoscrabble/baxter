@@ -602,6 +602,7 @@ class ResultSlipCreateViewTests(TestCase):
         )
 
     def test_create_result_slip(self):
+        self._second_open_pairing()  # keep the round open, so it stays editable
         response = self.client.post(
             reverse("resultslip_create", kwargs=self.division.slug_kwargs()),
             {
@@ -614,14 +615,44 @@ class ResultSlipCreateViewTests(TestCase):
                 "verified_by_opponent": True,
             },
         )
-        self.assertEqual(response.status_code, 200)
-        # The saved result is confirmed with an Edit button rather than a
-        # Save-then-Done confirmation step.
-        self.assertContains(response, "Saved:")
-        self.assertContains(response, "Edit")
         self.assertEqual(self.division.result_slips.count(), 1)
         rs = self.division.result_slips.first()
         self.assertEqual(rs.pairing, self.pairing)
+        # Submitting goes on to a confirmation page showing the saved result.
+        confirmation = reverse(
+            "resultslip_submitted",
+            kwargs={**self.division.slug_kwargs(), "result_pk": rs.pk},
+        )
+        self.assertRedirects(response, confirmation)
+        page = self.client.get(confirmation)
+        self.assertTemplateUsed(page, "tournaments/resultslip_submitted.html")
+        self.assertContains(page, "Result submitted")
+        self.assertContains(page, "450")
+        self.assertContains(page, "380")
+        self.assertContains(page, "wins by 70")
+        # The submitter's own session may still correct it.
+        self.assertContains(page, "Edit this result")
+
+    def test_confirmation_page_offers_edit_only_to_those_allowed(self):
+        rs = ResultSlip.objects.create(
+            division=self.division,
+            round=1,
+            pairing=self.pairing,
+            winner=self.entrant1,
+            winner_score=450,
+            loser=self.entrant2,
+            loser_score=380,
+            winner_started=True,
+        )
+        url = reverse(
+            "resultslip_submitted",
+            kwargs={**self.division.slug_kwargs(), "result_pk": rs.pk},
+        )
+        page = self.client.get(url)
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "Edit this result")
+        self.client.login(username="owner", password="testpass123")
+        self.assertContains(self.client.get(url), "Edit this result")
 
     def test_submit_for_already_played_pairing_shows_result_page(self):
         # A stale pairings page clicking Submit on a played game gets the result
@@ -676,7 +707,13 @@ class ResultSlipCreateViewTests(TestCase):
                 "verified_by_opponent": True,
             },
         )
-        self.assertEqual(response.status_code, 200)
+        self.assertRedirects(
+            response,
+            reverse(
+                "resultslip_submitted",
+                kwargs={**self.division.slug_kwargs(), "result_pk": rs.pk},
+            ),
+        )
         # No new slip is created; the existing one is updated in place.
         self.assertEqual(self.division.result_slips.count(), 1)
         rs.refresh_from_db()
@@ -708,6 +745,15 @@ class ResultSlipCreateViewTests(TestCase):
         # already has a result, so the form can render its current selection.
         self.assertContains(response, "Alice")
         self.assertContains(response, "Bob")
+        # A full-page load (the confirmation page's Edit link) shows the
+        # current winner selected, not a blank choice.
+        self.assertContains(
+            response,
+            f'<option value="{self.entrant1.pk}" '
+            f'data-show="[{self.pairing.pk}].includes(Number($pairing))" '
+            "selected>Alice</option>",
+            html=True,
+        )
 
     def test_form_shows_pairing_options(self):
         response = self.client.get(

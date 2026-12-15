@@ -1,0 +1,19 @@
+{% extends "tournaments/base_division.html" %}
+
+{% block title %}Result submitted - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
+
+{% block page_class %}page--narrow{% endblock %}
+
+{% block content %}
+<h1>Result submitted</h1>
+
+<ul class="messages"><li class="success">✓ Thanks — this result has been recorded.</li></ul>
+
+{% include "tournaments/_result_card.html" %}
+
+<p class="result-card-actions">
+    <a class="btn-primary" href="{{ pairings_url }}">Back to pairings</a>
+    <a class="btn-secondary" href="{{ another_url }}">Submit another result</a>
+    {% if can_edit_result %}<a class="btn-secondary" href="{{ edit_url }}">Edit this result</a>{% endif %}
+</p>
+{% endblock %}

@@ -7,18 +7,10 @@
 {% block content %}
 <h1>Result already submitted</h1>
 
-<div class="table-scroll table-narrow">
-<table>
-    <tbody>
-        <tr><th class="num">Round</th><td class="num">{{ result.round }}</td></tr>
-        <tr><th>Winner</th><td>{{ result.winner.display_name }} ({{ result.winner_score }})</td></tr>
-        <tr><th>Opponent</th><td>{{ result.loser.display_name }} ({{ result.loser_score }})</td></tr>
-    </tbody>
-</table>
-</div>
+{% include "tournaments/_result_card.html" %}
 
-<p>
-    <a href="{{ pairings_url }}">Back to pairings</a>
-    {% if can_edit %}&middot; <a href="{{ edit_url }}">Edit result</a>{% endif %}
+<p class="result-card-actions">
+    <a class="btn-primary" href="{{ pairings_url }}">Back to pairings</a>
+    {% if can_edit %}<a class="btn-secondary" href="{{ edit_url }}">Edit result</a>{% endif %}
 </p>
 {% endblock %}

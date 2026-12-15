@@ -10,8 +10,10 @@
 {% include "tournaments/_resultslip_form.html" %}
 
 <p>
-{% if editing %}
+{% if editing and can_edit %}
 <a href="{% url 'division_edit_results' division.tournament.slug division.slug %}">Cancel</a>
+{% elif editing %}
+<a href="{% url 'resultslip_submitted' division.tournament.slug division.slug result_pk %}">Cancel</a>
 {% else %}
 <a href="{% url 'division_all_results' division.tournament.slug division.slug %}">Cancel</a>
 {% endif %}

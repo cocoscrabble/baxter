@@ -940,17 +940,42 @@ h3 { font-size: 1.02rem; margin: var(--space-md) 0 var(--space-sm); }
     padding: 8px 12px;
 }
 
-/* Confirmation shown after a result is saved, with an Edit button to fix it. */
-.result-saved {
+/* A single game's result, shown after it is submitted. */
+.result-card {
+    margin-bottom: var(--space-md);
+}
+
+.result-card-round,
+.result-card-detail {
+    color: var(--color-muted);
+    margin: 0;
+}
+
+.result-card-player {
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-md);
+    padding: var(--space-sm) 0;
+    font-size: 1.25rem;
+}
+
+.result-card-player:first-of-type {
+    font-weight: bold;
+}
+
+.result-card-player + .result-card-player {
+    border-top: 1px solid var(--color-border);
+}
+
+.result-card-score {
+    font-variant-numeric: tabular-nums;
+}
+
+.result-card-actions {
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-sm);
-    background-color: var(--color-success-bg);
-    color: var(--color-success-text);
-    border-radius: var(--radius);
-    padding: 8px 12px;
-    margin-bottom: 15px;
 }
 
 /* ── Forms ─────────────────────────────────────────────────── */

@@ -64,6 +64,7 @@ from .views import (
     RemoveFixedPairingView,
     RemoveFixedPairingsView,
     ResultSlipCreateView,
+    ResultSlipSubmittedView,
     RoundPairingsTabView,
     SimulateMatchView,
     SimulateRoundView,
@@ -189,6 +190,11 @@ urlpatterns = [
         D + "edit-result/<int:result_pk>/",
         ResultSlipCreateView.as_view(),
         name="resultslip_edit",
+    ),
+    path(
+        D + "result/<int:result_pk>/",
+        ResultSlipSubmittedView.as_view(),
+        name="resultslip_submitted",
     ),
     path(D + "standings/", DivisionStandingsView.as_view(), name="division_standings"),
     path(
