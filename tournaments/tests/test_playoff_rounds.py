@@ -783,7 +783,7 @@ class PlayoffViewTests(PlayoffRoundsTestCase):
         Two people in one bracket may share a name; comparing the rendered
         strings would light up both of their rows as the winner.
         """
-        from tournaments.views.playoff import _series_row
+        from tournaments.playoff_view import series_row
 
         self.make_playoff()
         for round_num in (4, 5):
@@ -792,7 +792,7 @@ class PlayoffViewTests(PlayoffRoundsTestCase):
         bracket = playoff_for(self.division).bracket()
         semi = bracket.get(SEMIFINAL, 0)
         # Both participants answer to the same name; only one of them won.
-        row = _series_row(semi, dict.fromkeys(semi.participants, "John Smith"))
+        row = series_row(semi, dict.fromkeys(semi.participants, "John Smith"))
         self.assertEqual(row["high"], "John Smith")
         self.assertEqual(row["low"], "John Smith")
         self.assertTrue(row["high_won"])

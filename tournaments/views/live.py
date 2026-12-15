@@ -31,7 +31,7 @@ from ..playoff import (
 )
 from .base import VisibleDivisionMixin
 from ..division_view import division_standings, results_newest_first
-from .playoff import _playoff_context
+from ..playoff_view import playoff_context
 
 
 LIVE_REFRESH_SECONDS = 15
@@ -240,7 +240,7 @@ class LivePlayoffView(_LiveDisplayMixin, DetailView):
         playoff = playoff_for(division)
         if playoff is None:
             return {"live_columns": [], "live_layout": live_bracket_layout([])}
-        ctx = _playoff_context(division, playoff)
+        ctx = playoff_context(division, playoff)
         bracket, names = ctx["bracket"], ctx["names"]
         series_by_window = {}
         for series in bracket.series:
