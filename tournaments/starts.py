@@ -8,7 +8,7 @@ resolve silently on every regeneration.
 """
 
 from tournaments.events import EventResult, records_event
-from tournaments.models import Division, RoundPairings
+from tournaments.models import RoundPairings, division_named
 
 # Which record owns the start when a result slip and its published pairing
 # disagree about who went first.
@@ -76,7 +76,7 @@ def correct_result_starts(tournament, actor, payload):
     director types. Every other path (``_write_result``, match simulation, the
     historical import) derives the start from the pairing and cannot disagree.
     """
-    division = Division.objects.get(tournament=tournament, name=payload["division"])
+    division = division_named(tournament, payload["division"])
     conflicts = start_conflicts(division)
     if not conflicts:
         return EventResult(payload=payload, division=division, record=False)

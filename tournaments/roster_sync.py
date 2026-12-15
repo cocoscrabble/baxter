@@ -115,19 +115,9 @@ def pending_resolutions(record=None):
     last good one found.
     """
     record = record or RosterSync.latest_successful()
-    if record is None:
-        return []
-    return [PendingResolution.from_json(entry) for entry in record.pending]
+    return record.pending_items(PendingResolution) if record else []
 
 
 def forget_resolution(record, key):
-    """Drop one confirmed resolution from ``record``, leaving the rest.
-
-    Matched through ``PendingResolution.key`` rather than by reassembling the
-    key here, so there is one definition of what identifies a resolution.
-    """
-    remaining = [e for e in record.pending if PendingResolution.from_json(e).key != key]
-    if len(remaining) != len(record.pending):
-        record.pending = remaining
-        record.save(update_fields=["pending"])
-    return record
+    """Drop one confirmed resolution from ``record``, leaving the rest."""
+    return record.forget_pending(PendingResolution, key)

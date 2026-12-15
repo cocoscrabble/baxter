@@ -28,6 +28,8 @@ from tournaments.models import (
     Tournament,
     claim_public_id,
     default_cop_config,
+    division_named,
+    entrant_numbered,
 )
 from tournaments.playoff import refresh_after_results, results_changed
 
@@ -227,10 +229,6 @@ def restore_division(tournament, actor, payload):
 # ---------------------------------------------------------------------------
 
 
-def _division(tournament, name):
-    return Division.objects.get(tournament=tournament, name=name)
-
-
 def _invalidate_drafts(division):
     """Drop draft rounds paired around a field that has since changed.
 
@@ -295,7 +293,7 @@ def publish_all_rounds(tournament, actor, payload):
 
     Publishes every draft round; records which, and what they held.
     """
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     published, out = _publish(division, None, payload)
     out = {**out, "rounds": published}
     return EventResult(
@@ -306,7 +304,7 @@ def publish_all_rounds(tournament, actor, payload):
 @records_event("round_published")
 def publish_round(tournament, actor, payload):
     """payload: {division, round} -> recorded {division, round, pairings}."""
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     published, out = _publish(division, [payload["round"]], payload)
     return EventResult(
         payload=out, division=division, result=published, record=bool(published)
@@ -318,7 +316,7 @@ def unpublish_round(tournament, actor, payload):
     """payload: {division, round}."""
     from tournaments.generate_pairings import unpublish_rounds
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     unpublished = unpublish_rounds(division, [payload["round"]])
     return EventResult(
         payload=payload, division=division, result=unpublished, record=bool(unpublished)
@@ -330,7 +328,7 @@ def reset_round(tournament, actor, payload):
     """Explicitly discard a round's results and boards, retaining its schedule."""
     from tournaments.generate_pairings import reset_round_pairings
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     reset = reset_round_pairings(division, payload["round"])
     refresh_after_results(division)
     return EventResult(
@@ -343,24 +341,14 @@ def reset_round(tournament, actor, payload):
 # ---------------------------------------------------------------------------
 
 
-def _entrant(division, key):
-    """The entrant a payload's player *number* refers to.
-
-    Payloads are pk-free so they replay into a fresh database, but they are not
-    name-keyed: two entrants may share a name, and a payload that named one of
-    them would be ambiguous forever after. See plans/PLAN_PLAYER_IDENTITY.md.
-    """
-    return division.entrants.get(player__player_number=key)
-
-
 def _fixture_entrant(division, key):
-    """Like ``_entrant``, but a fixed pairing may also name the bye — a director
+    """Like ``entrant_numbered``, but a fixed pairing may also name the bye — a director
     deciding who sits out an odd round. Created on demand, as replay does."""
     from tournaments.models import is_reserved_player_number
 
     if is_reserved_player_number(key):
         return division.bye_entrant()
-    return _entrant(division, key)
+    return entrant_numbered(division, key)
 
 
 class StartFixError(ValueError):
@@ -400,10 +388,10 @@ def fix_playoff_start(tournament, actor, payload):
     published the board owns the start like any other. Drafts are dropped so
     the next render redraws with it.
     """
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     playoff = _fixable_playoff(division, payload)
-    _entrant(division, payload["first"])
-    _entrant(division, payload["second"])
+    entrant_numbered(division, payload["first"])
+    entrant_numbered(division, payload["second"])
     pair = {payload["first"], payload["second"]}
     kept = [
         fix
@@ -422,7 +410,7 @@ def fix_playoff_start(tournament, actor, payload):
 def unfix_playoff_start(tournament, actor, payload):
     """payload: {division, round, first, second} — hand that game's start back
     to the starts rule."""
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     playoff = _fixable_playoff(division, payload)
     pair = {payload["first"], payload["second"]}
     kept = [
@@ -445,7 +433,7 @@ def add_fixed_pairing_cmd(tournament, actor, payload):
     """payload: {division, round, player1, player2} — players by number."""
     from tournaments.fixed_pairings import add_fixed_pairing
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     e1 = _fixture_entrant(division, payload["player1"])
     e2 = _fixture_entrant(division, payload["player2"])
     ok, error = add_fixed_pairing(division, payload["round"], e1.pk, e2.pk)
@@ -460,7 +448,7 @@ def remove_fixed_pairing_cmd(tournament, actor, payload):
     from tournaments.fixed_pairings import remove_fixed_pairing
     from tournaments.models import FixedPairing
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     e1 = _fixture_entrant(division, payload["player1"])
     e2 = _fixture_entrant(division, payload["player2"])
     fp = (
@@ -523,7 +511,7 @@ def _write_result(division, pairing, payload, instance):
 def add_result(tournament, actor, payload):
     """payload: {division, round, first_player, second_player, winner_player,
     winner_score, loser_score} — players by number. Records a new game result."""
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     pairing = _find_pairing(
         division, payload["round"], payload["first_player"], payload["second_player"]
     )
@@ -534,7 +522,7 @@ def add_result(tournament, actor, payload):
 @records_event("result_edited")
 def edit_result(tournament, actor, payload):
     """payload as add_result. Updates the pairing's existing slip in place."""
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     pairing = _find_pairing(
         division, payload["round"], payload["first_player"], payload["second_player"]
     )
@@ -564,7 +552,7 @@ def save_settings(tournament, actor, payload):
     """
     from tournaments.pairing.round_pairing import RP, blocks_to_round_pairings
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     blocks = payload["blocks"]
     round_pairings = [rp.to_dict() for rp in blocks_to_round_pairings(blocks)]
     settings_obj, _ = DivisionSettings.objects.get_or_create(division=division)
@@ -589,7 +577,7 @@ def save_settings(tournament, actor, payload):
 @records_event("division_games_per_day_saved")
 def save_games_per_day(tournament, actor, payload):
     """payload: {division, games_per_day} — how the round tabs group into days."""
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     settings_obj, _ = DivisionSettings.objects.get_or_create(division=division)
     settings_obj.games_per_day = payload["games_per_day"]
     settings_obj.save(update_fields=["games_per_day"])
@@ -599,7 +587,7 @@ def save_games_per_day(tournament, actor, payload):
 @records_event("division_cop_config_saved")
 def save_cop_config(tournament, actor, payload):
     """payload: {division, cop_config} — COP's prize/tuning config for the division."""
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     settings_obj, _ = DivisionSettings.objects.get_or_create(division=division)
     settings_obj.cop_config = payload["cop_config"]
     settings_obj.save(update_fields=["cop_config"])
@@ -689,7 +677,7 @@ def create_playoff(tournament, actor, payload):
     overridden it, and freezing it here is what makes the bracket reproducible
     when two qualifiers were exactly level. ``key`` is the identity the bracket
     derives from; ``player`` rides along so the record stays readable."""
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     playoff = _save_playoff(division, payload)
     return EventResult(payload=payload, division=division, result=playoff)
 
@@ -698,7 +686,7 @@ def create_playoff(tournament, actor, payload):
 def update_playoff(tournament, actor, payload):
     """payload as create_playoff. Reconfigures a playoff that has not yet been
     played; the caller checks that no playoff game has a result."""
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     playoff = _save_playoff(division, payload)
     return EventResult(payload=payload, division=division, result=playoff)
 
@@ -709,7 +697,7 @@ def delete_playoff(tournament, actor, payload):
     playoff rounds regenerate away."""
     from tournaments.models import Playoff
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     deleted, _ = Playoff.objects.filter(division=division).delete()
     return EventResult(
         payload=payload, division=division, result=deleted, record=bool(deleted)
@@ -728,7 +716,7 @@ def bulk_import_entrants(tournament, actor, payload):
     hide (see phase 4)."""
     from tournaments.import_entrants import import_entrants
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     result, errors = import_entrants(division, payload["csv"])
     if errors:
         return EventResult(payload=payload, result=(None, errors), record=False)
@@ -932,9 +920,9 @@ def _apply_sim_result(division, round_num, r):
         division=division,
         round=round_num,
         pairing=pairing,
-        winner=_entrant(division, r["winner_player"]),
+        winner=entrant_numbered(division, r["winner_player"]),
         winner_score=r["winner_score"],
-        loser=_entrant(division, r["loser_player"]),
+        loser=entrant_numbered(division, r["loser_player"]),
         loser_score=r["loser_score"],
         winner_started=r["winner_started"],
     )
@@ -949,12 +937,12 @@ def simulate_match_cmd(tournament, actor, payload):
     applies them, not re-rolls)."""
     from tournaments.match_simulation import simulate_match
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     if "result" in payload:  # replay: apply the recorded result
         slip = _apply_sim_result(division, payload["round"], payload["result"])
         return EventResult(payload=payload, division=division, result=slip)
-    first = _entrant(division, payload["first_player"])
-    second = _entrant(division, payload["second_player"])
+    first = entrant_numbered(division, payload["first_player"])
+    second = entrant_numbered(division, payload["second_player"])
     slip = simulate_match(division, payload["round"], first, second)
     out = {**payload, "result": _sim_result_dict(slip)}
     return EventResult(payload=out, division=division, result=slip)
@@ -965,7 +953,7 @@ def simulate_round_cmd(tournament, actor, payload):
     """payload: {division, round}. Records every generated result for replay."""
     from tournaments.match_simulation import simulate_round
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     round_num = payload["round"]
     if "results" in payload:  # replay: apply the recorded results
         for r in payload["results"]:
@@ -1071,7 +1059,7 @@ def reseed_entrants(tournament, actor, payload):
     """
     from tournaments.models import Entrant
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     seeding = payload.get("seeding")
     if seeding is None:
         if division.under_way():
@@ -1118,7 +1106,7 @@ def add_entrant(tournament, actor, payload):
     """
     from tournaments.models import Entrant, Player, canonical_player_number
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     number = canonical_player_number(payload["player"])
     player = Player.objects.filter(player_number=number).first()
     if player is None:
@@ -1176,7 +1164,7 @@ def update_entrant(tournament, actor, payload):
     """
     from tournaments.models import Entrant, canonical_player_number
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     number = canonical_player_number(payload["player"])
     entrant = Entrant.all_objects.filter(
         division=division, player__player_number=number
@@ -1222,7 +1210,7 @@ def refresh_entrant_ratings(tournament, actor, payload):
     from tournaments.entrant_sync import SEED_FIELDS
     from tournaments.models import Entrant, canonical_player_number
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     rows = payload.get("entrants") or []
     if not rows:
         return EventResult(payload=payload, division=division, record=False)
@@ -1406,7 +1394,7 @@ def remove_fixed_pairings_cmd(tournament, actor, payload):
     pairings to keep, by player number; all others are removed."""
     from tournaments.fixed_pairings import remove_fixed_pairings
 
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     kept = {tuple(k) for k in payload.get("kept", [])}
     keep_ids = []
     for fp in division.fixed_pairings.select_related(

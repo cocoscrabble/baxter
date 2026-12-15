@@ -1,10 +1,16 @@
 from django.template.loader import render_to_string
 from datastar_py.django import DatastarResponse, ServerSentEventGenerator as SSE
+from datastar_py.django import read_signals
 
 
 def is_datastar(request):
     """Check if request came from Datastar."""
     return "Datastar-Request" in request.headers
+
+
+def request_data(request):
+    """A POST's fields: the Datastar signals, or the form body for a plain post."""
+    return (read_signals(request) or {}) if is_datastar(request) else request.POST
 
 
 def fragment_response(template_name, context, request=None, signals=None, **kwargs):

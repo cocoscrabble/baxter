@@ -36,9 +36,10 @@ from tournaments.generate_pairings import (
     withdrawal_policy,
 )
 from tournaments.models import (
-    Division,
     DivisionSettings,
     RoundPairings,
+    division_named,
+    entrant_numbered,
 )
 
 # The rounds this module can act on: printed, not yet closed. A DRAFT round is
@@ -48,14 +49,6 @@ OPEN_STATUSES = (RoundPairings.PUBLISHED, RoundPairings.IN_PROGRESS)
 
 class ForfeitError(Exception):
     """A forfeit or withdrawal that cannot be applied to the state as it is."""
-
-
-def _division(tournament, name):
-    return Division.objects.get(tournament=tournament, name=name)
-
-
-def _entrant(division, key):
-    return division.entrants.get(player__player_number=key)
 
 
 def game_in_round(division, round_num, entrant):
@@ -227,7 +220,7 @@ def save_absence_settings(tournament, actor, payload):
     require sending a whole block list, and a block list is not something a
     settings form should be able to get wrong.
     """
-    division = _division(tournament, payload["division"])
+    division = division_named(tournament, payload["division"])
     settings_obj, _ = DivisionSettings.objects.get_or_create(division=division)
     settings_obj.withdrawal = payload["withdrawal"]
     settings_obj.bye_spread = payload["bye_spread"]
@@ -250,8 +243,8 @@ def withdraw_entrant(tournament, actor, payload):
     than reading it back, so the log stays a record of what happened and never
     becomes an instruction that could apply differently a second time.
     """
-    division = _division(tournament, payload["division"])
-    entrant = _entrant(division, payload["player"])
+    division = division_named(tournament, payload["division"])
+    entrant = entrant_numbered(division, payload["player"])
     record_absence = withdrawal_policy(division) == DivisionSettings.FORFEIT
     entrant.dropped = True
     entrant.save(update_fields=["dropped"])
@@ -272,8 +265,8 @@ def rejoin_entrant(tournament, actor, payload):
     while they were out, which is the whole reason a withdrawal needs no "as of
     round N": the log already orders it against the publishes around it.
     """
-    division = _division(tournament, payload["division"])
-    entrant = _entrant(division, payload["player"])
+    division = division_named(tournament, payload["division"])
+    entrant = entrant_numbered(division, payload["player"])
     entrant.dropped = False
     entrant.save(update_fields=["dropped"])
     _invalidate_drafts(division)
@@ -288,8 +281,8 @@ def forfeit_game(tournament, actor, payload):
     setting: that rule governs what a *withdrawal* records, while this is a
     director saying outright that this player forfeited this game.
     """
-    division = _division(tournament, payload["division"])
-    entrant = _entrant(division, payload["player"])
+    division = division_named(tournament, payload["division"])
+    entrant = entrant_numbered(division, payload["player"])
     round_num = payload["round"]
     rp = division.round_pairings_set.filter(round=round_num).first()
     if rp is None or rp.status not in OPEN_STATUSES:

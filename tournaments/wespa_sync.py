@@ -75,19 +75,9 @@ def pending_links(record=None):
     last good one found.
     """
     record = record or WespaSync.latest_successful()
-    if record is None:
-        return []
-    return [PendingLink.from_json(entry) for entry in record.pending]
+    return record.pending_items(PendingLink) if record else []
 
 
 def forget_link(record, key):
-    """Drop one resolved name from ``record``, leaving the rest.
-
-    Matched through ``PendingLink.key`` rather than by reassembling the key here,
-    so there is one definition of what identifies a pending link.
-    """
-    remaining = [e for e in record.pending if PendingLink.from_json(e).key != key]
-    if len(remaining) != len(record.pending):
-        record.pending = remaining
-        record.save(update_fields=["pending"])
-    return record
+    """Drop one resolved name from ``record``, leaving the rest."""
+    return record.forget_pending(PendingLink, key)

@@ -30,7 +30,12 @@ from django.views.generic import (
     UpdateView,
 )
 
-from .datastar_utils import fragment_response, is_datastar, redirect_response
+from .datastar_utils import (
+    fragment_response,
+    is_datastar,
+    redirect_response,
+    request_data,
+)
 from .display import division_labels, label_entrants, label_standings
 from .entrant_sync import (
     payload_for,
@@ -932,7 +937,7 @@ class DivisionRenameView(LoginRequiredMixin, CanEditDivisionMixin, View):
     def post(self, request, *args, **kwargs):
         division = self.division
         tournament = division.tournament
-        data = (read_signals(request) or {}) if is_datastar(request) else request.POST
+        data = request_data(request)
         name = (data.get("name") or "").strip()
         error = None
         if not name:
@@ -1283,7 +1288,7 @@ class FixPlayoffStartView(LoginRequiredMixin, CanEditDivisionMixin, View):
 
     def post(self, request, *args, **kwargs):
         division = self.get_division()
-        data = (read_signals(request) or {}) if is_datastar(request) else request.POST
+        data = request_data(request)
         round_num, bad_round = _read_int(data, "round")
         if bad_round:
             return bad_round
@@ -1319,7 +1324,7 @@ class ForfeitGameView(LoginRequiredMixin, CanEditDivisionMixin, View):
 
     def post(self, request, *args, **kwargs):
         division = self.get_division()
-        data = (read_signals(request) or {}) if is_datastar(request) else request.POST
+        data = request_data(request)
         round_num, bad_round = _read_int(data, "round")
         if bad_round:
             return bad_round
@@ -1769,7 +1774,7 @@ class PublishRoundView(LoginRequiredMixin, CanEditDivisionMixin, View):
 
     def post(self, request, *args, **kwargs):
         division = self.get_division()
-        data = (read_signals(request) or {}) if is_datastar(request) else request.POST
+        data = request_data(request)
         round_number, error = _read_int(data, "round")
         if error:
             return error
@@ -1799,7 +1804,7 @@ class UnpublishRoundView(LoginRequiredMixin, CanEditDivisionMixin, View):
 
     def post(self, request, *args, **kwargs):
         division = self.get_division()
-        data = (read_signals(request) or {}) if is_datastar(request) else request.POST
+        data = request_data(request)
         round_number, error = _read_int(data, "round")
         if error:
             return error
@@ -1882,7 +1887,7 @@ class UnpublishRoundView(LoginRequiredMixin, CanEditDivisionMixin, View):
 class AddFixedPairingView(LoginRequiredMixin, CanEditDivisionMixin, View):
     def post(self, request, *args, **kwargs):
         division = self.get_division()
-        data = (read_signals(request) or {}) if is_datastar(request) else request.POST
+        data = request_data(request)
         round_number, error = _read_int(data, "round")
         if error:
             return error
@@ -1926,7 +1931,7 @@ class RemoveFixedPairingView(LoginRequiredMixin, CanEditDivisionMixin, View):
 
     def post(self, request, *args, **kwargs):
         division = self.get_division()
-        data = (read_signals(request) or {}) if is_datastar(request) else request.POST
+        data = request_data(request)
         fp_id, error = _read_int(data, "fp_id")
         if error:
             return error

@@ -602,6 +602,22 @@ def is_reserved_player_number(number):
     return is_bye_key(number)
 
 
+def division_named(tournament, name):
+    """The division a command payload names. Payloads key divisions on their
+    name within the tournament, so they replay into a fresh database."""
+    return Division.objects.get(tournament=tournament, name=name)
+
+
+def entrant_numbered(division, key):
+    """The entrant a payload's player *number* refers to.
+
+    Payloads are pk-free so they replay into a fresh database, but they are not
+    name-keyed: two entrants may share a name, and a payload that named one of
+    them would be ambiguous forever after. See plans/PLAN_PLAYER_IDENTITY.md.
+    """
+    return division.entrants.get(player__player_number=key)
+
+
 def resolve_player(key, name=None, rating=0, wespa_rating=None):
     """The Player with ``key`` (a player number), created if absent.
 
@@ -1550,7 +1566,47 @@ def repinned_clause(labels, shown=3):
     )
 
 
-class RosterSync(models.Model):
+class SyncRecord(models.Model):
+    """What :class:`RosterSync` and :class:`WespaSync` share: one row per pull,
+    newest first, with the rows held back for a human in ``pending``.
+
+    No fields of its own, so the two tables are untouched; each concrete class
+    declares ``ok`` and ``pending``.
+    """
+
+    class Meta:
+        abstract = True
+
+    @classmethod
+    def latest(cls):
+        """The most recent attempt, successful or not, or None."""
+        return cls.objects.first()
+
+    @classmethod
+    def latest_successful(cls):
+        """The most recent attempt that actually read its list, or None.
+
+        Held-back rows come from here rather than from :meth:`latest`, so a
+        failed pull does not hide what the last good one found.
+        """
+        return cls.objects.filter(ok=True).first()
+
+    def pending_items(self, item_class):
+        """``pending`` as ``item_class`` objects (``from_json`` on each)."""
+        return [item_class.from_json(entry) for entry in self.pending]
+
+    def forget_pending(self, item_class, key):
+        """Drop the held-back row whose ``item_class.key`` is ``key``, leaving
+        the rest — matched through the item's own key, so there is one
+        definition of what identifies it."""
+        remaining = [e for e in self.pending if item_class.from_json(e).key != key]
+        if len(remaining) != len(self.pending):
+            self.pending = remaining
+            self.save(update_fields=["pending"])
+        return self
+
+
+class RosterSync(SyncRecord):
     """The outcome of one pull of the central roster.
 
     A scheduled pull has nobody watching it. Without a record, two things go
@@ -1636,20 +1692,6 @@ class RosterSync(models.Model):
             .first()
         )
         return record.feed_etag if record else ""
-
-    @classmethod
-    def latest(cls):
-        """The most recent attempt, successful or not, or None."""
-        return cls.objects.first()
-
-    @classmethod
-    def latest_successful(cls):
-        """The most recent attempt that actually read a roster, or None.
-
-        Held-back rows come from here rather than from :meth:`latest`, so a
-        failed pull does not hide the resolutions the last good one found.
-        """
-        return cls.objects.filter(ok=True).first()
 
     @property
     def total(self):
@@ -1955,7 +1997,7 @@ class AdminAction(models.Model):
         return f"{self.get_kind_display()} ({outcome})"
 
 
-class WespaSync(models.Model):
+class WespaSync(SyncRecord):
     """The outcome of one pull of the WESPA rating list.
 
     :class:`RosterSync`'s twin, for the same two reasons: a scheduled pull has
@@ -2004,20 +2046,6 @@ class WespaSync(models.Model):
     def __str__(self):
         outcome = "ok" if self.ok else "failed"
         return f"{self.get_source_display()} WESPA pull ({outcome})"
-
-    @classmethod
-    def latest(cls):
-        """The most recent attempt, successful or not, or None."""
-        return cls.objects.first()
-
-    @classmethod
-    def latest_successful(cls):
-        """The most recent attempt that actually read a list, or None.
-
-        Held-back links come from here rather than from :meth:`latest`, so a
-        failed pull does not hide what the last good one found.
-        """
-        return cls.objects.filter(ok=True).first()
 
     @property
     def total(self):
