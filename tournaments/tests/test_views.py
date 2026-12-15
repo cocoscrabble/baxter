@@ -16,7 +16,7 @@ from tournaments.models import (
     RoundPairings,
     Tournament,
 )
-from tournaments.views import edit_key
+from tournaments.views.base import edit_key
 from editgrid.models import EditPresence, EditVersion
 from users.models import User
 

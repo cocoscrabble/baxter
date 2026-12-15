@@ -38,7 +38,7 @@ class CompletenessTests(TestCase):
             if "logged(" not in source and "run_sync(" not in source:
                 silent.append(name)
         # The password page takes an argument, so the URL sweep cannot see it.
-        from tournaments.views import UserSetPasswordView
+        from tournaments.views.admin import UserSetPasswordView
 
         self.assertIn("logged(", inspect.getsource(UserSetPasswordView))
         self.assertEqual(silent, [], "Wrap the action in admin_log.logged.")

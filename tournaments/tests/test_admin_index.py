@@ -11,7 +11,7 @@ from django.test import TestCase
 from django.urls import URLPattern, reverse
 
 from tournaments.models import Player, RosterSync
-from tournaments.views import IsAdminMixin
+from tournaments.views.base import IsAdminMixin
 from users.models import User
 
 

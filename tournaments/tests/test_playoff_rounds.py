@@ -783,7 +783,7 @@ class PlayoffViewTests(PlayoffRoundsTestCase):
         Two people in one bracket may share a name; comparing the rendered
         strings would light up both of their rows as the winner.
         """
-        from tournaments.views import _series_row
+        from tournaments.views.playoff import _series_row
 
         self.make_playoff()
         for round_num in (4, 5):

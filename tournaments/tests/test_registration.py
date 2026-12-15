@@ -531,7 +531,7 @@ class PlayerSourceSeamTests(RegistrationTestCase):
         fake = self._fake_source(
             [PlayerRecord(player_number="9900", name="Remote Rita", rating=1710)]
         )
-        with patch("tournaments.views.get_player_source", return_value=fake):
+        with patch("tournaments.views.entrants.get_player_source", return_value=fake):
             response = self.client.get(self.url(), {"q": "rita"})
 
         self.assertEqual(fake.searched, ["rita"])
@@ -549,7 +549,7 @@ class PlayerSourceSeamTests(RegistrationTestCase):
         fake = self._fake_source(
             [PlayerRecord(player_number="0001", name="Ann Lee", rating=1600)]
         )
-        with patch("tournaments.views.get_player_source", return_value=fake):
+        with patch("tournaments.views.entrants.get_player_source", return_value=fake):
             self._post(action="add", player="0001", number=1, payment_note="")
 
         self.assertEqual(self.division.entrants.get().player, self.ann)
@@ -558,7 +558,7 @@ class PlayerSourceSeamTests(RegistrationTestCase):
         from unittest.mock import patch
 
         fake = self._fake_source([])
-        with patch("tournaments.views.get_player_source", return_value=fake):
+        with patch("tournaments.views.entrants.get_player_source", return_value=fake):
             self._guest_post(name="Sourced Sam", payment_note="")
 
         player = Player.objects.get(name="Sourced Sam")
@@ -901,7 +901,7 @@ class EntrantDisplayOrderTests(RegistrationTestCase):
     """
 
     def _rows(self):
-        from tournaments.views import entrants_for_display
+        from tournaments.views.division import entrants_for_display
 
         entrants, _ = entrants_for_display(self.division)
         return [(e.number, e.player.name) for e in entrants]

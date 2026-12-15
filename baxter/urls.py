@@ -20,7 +20,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from tournaments.pairing_diagram.views import PairingDiagramView
-from tournaments.views import SyncTriggerView
+from tournaments.views.tournament import SyncTriggerView
 
 urlpatterns = [
     path("", RedirectView.as_view(pattern_name="tournament_list"), name="home"),
@@ -28,7 +28,7 @@ urlpatterns = [
     path("accounts/", include("users.urls")),
     path("tournaments/", include("tournaments.urls")),
     # The ratings database asking for a sync after its feed changed. Machine-
-    # facing, token-authenticated (tournaments.views.SyncTriggerView).
+    # facing, token-authenticated (tournaments.views.tournament.SyncTriggerView).
     path("api/sync/", SyncTriggerView.as_view(), name="sync_trigger"),
     # Public and unlinked for now: early testers are given the URL directly.
     path("pairing-diagram/", PairingDiagramView.as_view(), name="pairing_diagram"),

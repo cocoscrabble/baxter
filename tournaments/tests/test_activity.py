@@ -133,7 +133,7 @@ class ActivityFilterTests(TestCase):
         for i in range(3):
             record_event(self.tournament, "round_published", {"round": i + 1})
         with self.settings():
-            from tournaments.views import TournamentActivityView
+            from tournaments.views.tournament import TournamentActivityView
 
             original, TournamentActivityView.per_page = (
                 TournamentActivityView.per_page,
