@@ -131,3 +131,8 @@ Current plans:
   cocodb's deploy pings Baxter, which shows the official numbers and renumbers
   guests. Corrections replace files in place, with a milestone amendment when
   frozen. **Implemented and in production** (phases 1–5, 2026-11-29).
+- `PLAN_VIEWS_SPLIT.md` — split the 5,000-line `tournaments/views.py` into a
+  `views/` package of feature modules that depend only on a shared `base`:
+  live-display layout maths out to a stdlib-only module, a scripted
+  move-only commit verified definition by definition, then presenters out of
+  the views. **Not started**; 4 phases.
