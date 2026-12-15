@@ -1,15 +1,23 @@
 """The live display pages: chrome-free, self-refreshing standings, pairings and
 recent results for a screen at the venue."""
 
+import ast
+import sys
 from datetime import timedelta
+from pathlib import Path
 
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from tournaments import live_layout
+from tournaments.live_layout import (
+    live_columns,
+    live_overhead,
+    live_shape,
+    split_columns,
+)
 from tournaments.models import Entrant, Pairing, Player, ResultSlip, RoundPairings
-
-from tournaments.views import live_columns, live_overhead, live_shape, split_columns
 
 from .test_views import setUpTournament
 
@@ -40,6 +48,20 @@ class LiveLayoutTests(SimpleTestCase):
     def test_split_reads_down_then_across(self):
         self.assertEqual(split_columns(list(range(7)), 3), [[0, 1, 2], [3, 4, 5], [6]])
         self.assertEqual(split_columns([], 2), [])
+
+    def test_the_layout_imports_only_the_standard_library(self):
+        """No Django, no Baxter: the arithmetic stays readable on its own."""
+        tree = ast.parse(Path(live_layout.__file__).read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                self.assertEqual(node.level, 0, "no relative imports")
+                names = [node.module]
+            else:
+                continue
+            for name in names:
+                self.assertIn(name.split(".")[0], sys.stdlib_module_names, name)
 
 
 class LiveDisplayTests(TestCase):

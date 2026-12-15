@@ -1,6 +1,7 @@
 # Split `tournaments/views.py` into a package
 
-Status: **planned**, not started. Code references are pinned to `b1e2d7e6`.
+Status: **phase 1 done**; phases 2–4 not started. Code references are pinned
+to `b1e2d7e6`.
 
 ## Goal
 
@@ -81,7 +82,7 @@ editor context, and the simulate views re-render the pairings body through
 
 ## Phases
 
-### Phase 1: the live layout maths leaves views
+### Phase 1: the live layout maths leaves views — done
 
 Move `ceil_div`, `live_overhead`, `live_shape`, `live_columns`,
 `split_columns`, `live_card_ems`, `live_bracket_layout` and the layout
@@ -100,6 +101,12 @@ the module.
 *Verify:* `test_live_display` (update its import), plus the live pages
 rendered by `/verify` at the usual sizes; the layout must be pixel-identical.
 One commit.
+
+*Done:* `tournaments/live_layout.py`, with `bracket_column_ems` and
+`placements_column_ems` for the bracket's heights, and a stdlib-only test in
+`test_live_display`. Checked by rendering all five live pages (full page and
+Datastar fragment) for a 37-player field and a placed bracket, before and
+after: byte-identical apart from the "Updated" clock.
 
 ### Phase 2: the move (no code changes)
 
