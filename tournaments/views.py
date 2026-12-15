@@ -745,7 +745,7 @@ class TournamentActivityView(
     def get_context_data(self, **kwargs):
         from django.core.paginator import Paginator
 
-        from tournaments.events import describe_events
+        from tournaments.event_display import describe_events
 
         context = super().get_context_data(**kwargs)
         events = self.object.events.order_by("-seq").select_related("actor", "division")

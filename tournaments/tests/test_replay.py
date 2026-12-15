@@ -954,7 +954,7 @@ class RecordedPublishTests(LoggedTournamentMixin, TestCase):
         )
 
     def test_the_activity_log_shows_the_board(self):
-        from tournaments.events import event_detail
+        from tournaments.event_display import event_detail
 
         tournament, division = self._build_logged_tournament()
         detail = event_detail(self._publish_event(tournament))

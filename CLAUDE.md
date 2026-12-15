@@ -98,7 +98,9 @@ Every state change is an append-only `TournamentEvent` (`plans/PLAN_EVENT_LOG.md
   intent ("sync from roster"), so the log replays exactly into a fresh DB.
 - Pieces: `events.py` (recorder, `division_digest` — excludes DRAFT rounds,
   `strict_write_guard`), `replay.py` + `replay_tournament --verify`, `fuzz.py` +
-  `fuzz_tournament` (meta-invariant: replay reproduces the digest).
+  `fuzz_tournament` (meta-invariant: replay reproduces the digest),
+  `event_display.py` (the Activity page's wording; `events.py` must not import
+  grids).
 - **A publish records the board it printed**; replay installs it rather than
   re-running the engine, so engine fixes never rewrite a played tournament. A
   difference on regeneration is reported as drift (`ReplayContext.drift`), fatal

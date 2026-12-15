@@ -363,7 +363,7 @@ class GridDeltaEventTests(TestCase):
         self.assertEqual((payload["added"], payload["changed"]), ([], []))
 
     def test_the_activity_line_says_what_changed(self):
-        from tournaments.events import describe_event
+        from tournaments.event_display import describe_event
 
         self.save(self.rows())
         self.save(self.rows({self.player1.pk: {"paid": True}}))
@@ -378,7 +378,7 @@ class ActivityDescriptionTests(TestCase):
         setUpTournament(self)
 
     def _describe(self, payload):
-        from tournaments.events import describe_event
+        from tournaments.event_display import describe_event
 
         event = record_event(self.tournament, "fixed_pairing_added", payload)
         return describe_event(event)

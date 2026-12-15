@@ -9,13 +9,8 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from tournaments.commands import create_division
-from tournaments.events import (
-    describe_event,
-    describe_events,
-    event_detail,
-    export_jsonl,
-    record_event,
-)
+from tournaments.event_display import describe_event, describe_events, event_detail
+from tournaments.events import export_jsonl, record_event
 from tournaments.models import TournamentEvent
 from tournaments.tests.test_models import setUpTournament
 from users.models import User
@@ -260,7 +255,7 @@ class EventDetailTests(TestCase):
         setUpTournament(self)
 
     def detail(self, event_type, payload, summary=""):
-        from tournaments.events import describe_event
+        from tournaments.event_display import describe_event
 
         event = record_event(
             self.tournament, event_type, payload, division=self.division
@@ -568,7 +563,7 @@ class EventDetailTests(TestCase):
         self.assertIn("new name Division 1", line)
 
     def test_a_long_payload_is_cut_rather_than_run_off_the_row(self):
-        from tournaments.events import MAX_LINE_CHARS
+        from tournaments.event_display import MAX_LINE_CHARS
 
         detail = self.detail(
             "division_imported",
@@ -608,7 +603,7 @@ class EventDetailTests(TestCase):
     # -- the cap -----------------------------------------------------------
 
     def test_a_bulk_save_is_capped_and_says_how_much_it_held_back(self):
-        from tournaments.events import MAX_DETAIL_ROWS
+        from tournaments.event_display import MAX_DETAIL_ROWS
 
         count = MAX_DETAIL_ROWS + 150
         detail = self.detail(
