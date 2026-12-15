@@ -1,4 +1,6 @@
-"""Division setup: settings, the round-pairings schedule editor and its previews, and the fixed pairings, tables, fixtures and board-table grids."""
+"""Division setup: settings, the round-pairings schedule editor and its previews,
+and the fixed pairings, tables, fixtures and board-table grids.
+"""
 
 import json
 

@@ -1,4 +1,7 @@
-"""The Pair Rounds tab and its actions (publish, unpublish, redraw, fixed pairings, playoff starts, forfeits, simulation), and the published pairings players see."""
+"""The Pair Rounds tab and its actions (publish, unpublish, redraw, fixed
+pairings, playoff starts, forfeits, simulation), and the published pairings
+players see.
+"""
 
 import json
 

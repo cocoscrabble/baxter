@@ -1,7 +1,7 @@
 # Split `tournaments/views.py` into a package
 
-Status: **phases 1–3 done**; phase 4 not started. Code references are pinned
-to `b1e2d7e6`.
+Status: **implemented** (all four phases). Code references are pinned to
+`b1e2d7e6`.
 
 ## Goal
 
@@ -164,7 +164,7 @@ they are.
 `live` also `division` and `playoff`). CLAUDE.md's code standards now state the
 package's rules.
 
-### Phase 4: presenters out of the views
+### Phase 4: presenters out of the views — done
 
 Each step is its own commit:
 
@@ -179,6 +179,11 @@ Each step is its own commit:
 
 After this, `live` depends only on `base` and the presenters, and no view
 module imports another feature module.
+
+*Done:* `tournaments/division_view.py` and `tournaments/playoff_view.py` (the
+playoff builders are now the public `playoff_context` and `series_row`), and
+`User.can_set_password_for`. Each moved body is unchanged (checked by AST). The
+package's module docstrings were rewrapped in the same pass.
 
 ## Risks
 

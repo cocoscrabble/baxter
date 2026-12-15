@@ -1,4 +1,6 @@
-"""The live display: chrome-free, self-refreshing pages for a screen at the venue. The layout arithmetic is ``tournaments.live_layout``."""
+"""The live display: chrome-free, self-refreshing pages for a screen at the venue.
+The layout arithmetic is ``tournaments.live_layout``.
+"""
 
 from urllib.parse import urlencode
 

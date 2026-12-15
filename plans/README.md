@@ -135,4 +135,4 @@ Current plans:
   `views/` package of feature modules that depend only on a shared `base`:
   live-display layout maths out to a stdlib-only module, a scripted
   move-only commit verified definition by definition, then presenters out of
-  the views. Phases 1–3 **done**; phase 4 (presenters) not started.
+  the views. **Implemented** (all four phases).

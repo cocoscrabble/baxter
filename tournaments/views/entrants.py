@@ -1,4 +1,6 @@
-"""Entering players: registration, bulk import, the entrants grid, re-pinning ratings and reseeding, and withdrawing or rejoining."""
+"""Entering players: registration, bulk import, the entrants grid, re-pinning
+ratings and reseeding, and withdrawing or rejoining.
+"""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin

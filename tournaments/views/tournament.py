@@ -1,4 +1,6 @@
-"""Tournament pages: the list, create (including fake and what-if imports), detail, edit, delete, rating submission, and the activity log."""
+"""Tournament pages: the list, create (including fake and what-if imports),
+detail, edit, delete, rating submission, and the activity log.
+"""
 
 import secrets
 from urllib.parse import urlencode

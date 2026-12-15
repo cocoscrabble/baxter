@@ -1,4 +1,6 @@
-"""Site administration: the admin index and log, accounts, the database export, and the player, roster and WESPA imports."""
+"""Site administration: the admin index and log, accounts, the database export,
+and the player, roster and WESPA imports.
+"""
 
 from datetime import timedelta
 from urllib.parse import urlencode

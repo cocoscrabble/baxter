@@ -1,4 +1,6 @@
-"""Shared plumbing for the views: the permission and URL mixins, the slug resolvers, and the grid-editing base view."""
+"""Shared plumbing for the views: the permission and URL mixins, the slug
+resolvers, and the grid-editing base view.
+"""
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.models import AnonymousUser

@@ -1,4 +1,7 @@
-"""Division pages: create, rename, delete and restore, and the public tabs (standings, entrants, results, statistics, a player's games, projected ratings) with their embeds."""
+"""Division pages: create, rename, delete and restore, and the public tabs
+(standings, entrants, results, statistics, a player's games, projected ratings)
+with their embeds.
+"""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
