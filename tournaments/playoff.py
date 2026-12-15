@@ -1200,11 +1200,27 @@ def close_empty_rounds(division, bracket):
             rp.save(update_fields=["status"])
 
 
+def results_changed(division, *round_pairings):
+    """The bookkeeping after results are written: settle the status of each
+    round touched (``None`` entries are skipped, so a pairing's nullable
+    ``round_pairings`` can be passed as it is), then drop the playoff games the
+    results have made unnecessary.
+
+    Inside the command, so the recorded digest sees the settled state (a replay
+    must too). ``update_status`` is idempotent, so passing every round is safe.
+    """
+    for rp in round_pairings:
+        if rp is not None:
+            rp.update_status()
+    return refresh_after_results(division)
+
+
 def refresh_after_results(division):
     """Drop playoff games the latest results have made unnecessary.
 
-    Called wherever a result is written, alongside ``RoundPairings.update_status``.
-    A no-op for a division without a playoff.
+    Called wherever a result is written, through ``results_changed`` unless the
+    caller has no round status to settle. A no-op for a division without a
+    playoff.
     """
     playoff = playoff_for(division)
     if playoff is None:

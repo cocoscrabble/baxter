@@ -29,7 +29,7 @@ from tournaments.models import (
     claim_public_id,
     default_cop_config,
 )
-from tournaments.playoff import refresh_after_results
+from tournaments.playoff import refresh_after_results, results_changed
 
 # Imported for its @records_event side effect: the start-correction command lives
 # with the policy it enforces, but has to be registered before a replay can
@@ -515,12 +515,7 @@ def _write_result(division, pairing, payload, instance):
         slip = instance
     else:
         slip = ResultSlip.objects.create(**fields)
-    # Recompute round status inside the command so the recorded digest reflects
-    # it (a replay must see the same status). Same for retiring the playoff games
-    # this result may just have made unnecessary.
-    if pairing.round_pairings_id:
-        pairing.round_pairings.update_status()
-    refresh_after_results(division)
+    results_changed(division, pairing.round_pairings)
     return slip
 
 
@@ -943,9 +938,7 @@ def _apply_sim_result(division, round_num, r):
         loser_score=r["loser_score"],
         winner_started=r["winner_started"],
     )
-    if pairing is not None and pairing.round_pairings_id:
-        pairing.round_pairings.update_status()
-    refresh_after_results(division)
+    results_changed(division, pairing and pairing.round_pairings)
     return slip
 
 
@@ -963,9 +956,6 @@ def simulate_match_cmd(tournament, actor, payload):
     first = _entrant(division, payload["first_player"])
     second = _entrant(division, payload["second_player"])
     slip = simulate_match(division, payload["round"], first, second)
-    if slip.pairing_id and slip.pairing.round_pairings_id:
-        slip.pairing.round_pairings.update_status()
-    refresh_after_results(division)
     out = {**payload, "result": _sim_result_dict(slip)}
     return EventResult(payload=out, division=division, result=slip)
 
@@ -983,10 +973,9 @@ def simulate_round_cmd(tournament, actor, payload):
         # Mirror the live path even when there was nothing to apply: simulating
         # an empty round still settles its status (a playoff window round whose
         # series all clinched early is finished, not merely published).
-        rp = division.round_pairings_set.filter(round=round_num).first()
-        if rp:
-            rp.update_status()
-        refresh_after_results(division)
+        results_changed(
+            division, division.round_pairings_set.filter(round=round_num).first()
+        )
         return EventResult(payload=payload, division=division, result=None)
     before = set(
         division.result_slips.filter(round=round_num).values_list("pk", flat=True)

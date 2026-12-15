@@ -53,13 +53,17 @@ def _build_slip(
 def simulate_match(division, round_num, first_entrant, second_entrant) -> ResultSlip:
     """Simulate one match and persist a ResultSlip.
 
-    Looks up the matching Pairing object (if any) and links the slip to it.
-    Caller is responsible for calling ``update_status`` on the round.
+    Looks up the matching Pairing object (if any) and links the slip to it,
+    then settles the round as ``simulate_round`` does.
     """
+    from tournaments.playoff import results_changed
+
     pairing_obj = division.pairings_by_round_pair().get(
         (round_num, frozenset({first_entrant.pk, second_entrant.pk}))
     )
-    return _build_slip(division, round_num, first_entrant, second_entrant, pairing_obj)
+    slip = _build_slip(division, round_num, first_entrant, second_entrant, pairing_obj)
+    results_changed(division, pairing_obj and pairing_obj.round_pairings)
+    return slip
 
 
 def simulate_round(division, round_num) -> int:
@@ -81,11 +85,10 @@ def simulate_round(division, round_num) -> int:
         _build_slip(division, round_num, pairing.first, pairing.second, pairing)
         created += 1
 
-    rp_obj = division.round_pairings_set.filter(round=round_num).first()
-    if rp_obj:
-        rp_obj.update_status()
     # Simulated results clinch series like real ones; retire what they retire.
-    from tournaments.playoff import refresh_after_results
+    from tournaments.playoff import results_changed
 
-    refresh_after_results(division)
+    results_changed(
+        division, division.round_pairings_set.filter(round=round_num).first()
+    )
     return created

@@ -1256,14 +1256,11 @@ class ResultsGrid(EditGrid):
         }
 
     def after_save(self, division):
-        # Recreating the slips can change which rounds have results; refresh the
-        # status of every round (update_status is idempotent).
-        for rp in division.round_pairings_set.all():
-            rp.update_status()
-        # A result can clinch a series, which retires its remaining games.
-        from tournaments.playoff import refresh_after_results
+        # Recreating the slips can change which rounds have results, so every
+        # round is settled.
+        from tournaments.playoff import results_changed
 
-        refresh_after_results(division)
+        results_changed(division, *division.round_pairings_set.all())
 
 
 class BoardTableMapGrid(JsonBlobGrid):
