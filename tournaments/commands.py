@@ -760,13 +760,13 @@ def import_division(tournament, actor, payload):
         absence_row,
         absence_spread,
     )
-    from tournaments.grids import resolve_player
     from tournaments.models import (
         BYE_PLAYER_NAME,
         Entrant,
         Pairing,
         Player,
         RoundPairings,
+        resolve_player,
     )
     from tournaments.pairing.round_pairing import blocks_to_round_pairings
 

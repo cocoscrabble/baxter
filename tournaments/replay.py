@@ -355,9 +355,7 @@ def _replay_snapshot(ctx, payload):
     pre-log tournament has no input history to re-derive from)."""
     from datetime import date
 
-    from tournaments.grids import resolve_player
     from tournaments.models import (
-        is_reserved_player_number,
         DIVISION_ID_PREFIX,
         TOURNAMENT_ID_PREFIX,
         Division,
@@ -368,6 +366,8 @@ def _replay_snapshot(ctx, payload):
         RoundPairings,
         Tournament,
         claim_public_id,
+        is_reserved_player_number,
+        resolve_player,
     )
 
     t = payload["tournament"]
@@ -508,7 +508,7 @@ def apply_event(ctx, event):
 
     # An added entrant names its player by number alone; one this database
     # lacks comes from the export header. (Grid rows carry the name and rating
-    # themselves, and ``grids.resolve_player`` rebuilds from those.)
+    # themselves, and ``models.resolve_player`` rebuilds from those.)
     if event_type == "entrant_added":
         ctx.ensure_player(payload.get("player"))
         if "rating" not in payload:

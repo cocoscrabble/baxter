@@ -602,6 +602,38 @@ def is_reserved_player_number(number):
     return is_bye_key(number)
 
 
+def resolve_player(key, name=None, rating=0, wespa_rating=None):
+    """The Player with ``key`` (a player number), created if absent.
+
+    Used by replay to rebuild a roster in a fresh database. The number is the
+    identity, so a replayed player keeps the number the log recorded — including
+    a ``T-`` number, which is portable precisely because it was minted locally.
+    ``name`` and ``rating`` are creation data, never lookup keys.
+
+    ``key=None`` falls back to matching on name, for the two name-keyed payloads
+    that carry no numbers at all (``entrants_bulk_imported`` and
+    ``division_imported``, whose payloads are the historical documents
+    themselves). That path mints a fresh ``T-`` number for anyone new.
+    """
+    if key:
+        player = Player.objects.filter(
+            player_number=canonical_player_number(key)
+        ).first()
+        if player is not None:
+            return player
+    elif name is not None:
+        player = Player.objects.filter(name__iexact=name).first()
+        if player is not None:
+            return player
+    return Player.objects.create(
+        name=name or key,
+        player_number=key or next_temp_player_number(),
+        rating=rating,
+        wespa_rating=wespa_rating,
+        is_provisional=not key or str(key).startswith("T-"),
+    )
+
+
 def effective_rating(rating, wespa_rating):
     """``(rating, source)`` — CoCo, else WESPA, else 0.
 
