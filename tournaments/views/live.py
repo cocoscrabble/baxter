@@ -30,7 +30,7 @@ from ..playoff import (
     series_sides,
 )
 from .base import VisibleDivisionMixin
-from .division import division_standings, results_newest_first
+from ..division_view import division_standings, results_newest_first
 from .playoff import _playoff_context
 
 

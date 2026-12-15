@@ -901,7 +901,7 @@ class EntrantDisplayOrderTests(RegistrationTestCase):
     """
 
     def _rows(self):
-        from tournaments.views.division import entrants_for_display
+        from tournaments.division_view import entrants_for_display
 
         entrants, _ = entrants_for_display(self.division)
         return [(e.number, e.player.name) for e in entrants]

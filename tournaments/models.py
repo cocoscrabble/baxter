@@ -946,7 +946,7 @@ class Entrant(models.Model):
         (``division.entrants`` is the manager that hides it).
 
         Two other places order a field and must not drift from this one:
-        ``views.entrants_for_display`` reads the number this writes, and
+        ``division_view.entrants_for_display`` reads the number this writes, and
         ``pairing.base.seedings`` re-sorts by rating with the order
         ``PairingData`` was built in as its tiebreak — which is this order.
         """

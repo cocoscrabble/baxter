@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from tournaments.fake_tournament import create_fake_tournament
 from tournaments.models import Division, Player, ResultSlip, TournamentEvent
-from tournaments.views.division import division_standings
+from tournaments.division_view import division_standings
 from users.models import User
 
 INDEX_KEYS = {"schema", "generated_at", "tournaments"}
