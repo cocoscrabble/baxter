@@ -75,6 +75,17 @@ class CompletedRoundResetTests(TestCase):
         self.assertFalse(self.division.pairings.filter(round=1, forfeit=True).exists())
         self.assertEqual(self.division.result_slips.count(), 0)
 
+    def test_forfeit_buttons_only_on_a_printed_unfinished_round(self):
+        def page(round_num):
+            url = reverse(
+                "round_pairings_tab",
+                kwargs={**self.division.slug_kwargs(), "round": round_num},
+            )
+            return self.client.get(url).content.decode()
+
+        self.assertIn("btn-forfeit", page(1))  # published
+        self.assertNotIn("btn-forfeit", page(2))  # still a draft
+
     def test_partial_deletion_reopens_finished_round_with_played_results(self):
         slips = []
         for pairing in self.division.pairings.filter(round=1):

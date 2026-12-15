@@ -16,7 +16,7 @@ here; withdrawing them does the same thing for every round at once
 there is nothing left to take.
 {% endcomment %}
 {% if entry.result %}{{ entry.result }}{% endif %}
-{% if can_edit and selected_status == 'published' or can_edit and selected_status == 'in_progress' %}
+{% if can_edit and can_forfeit_selected %}
     {% if entry.absence == 'bye' %}
     <button type="button" class="btn-forfeit unimportant"
         title="{{ entry.absent_player.display_name }} was absent: turn this bye into a forfeit loss"

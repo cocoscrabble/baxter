@@ -2948,7 +2948,11 @@ class DivisionRoundPairingsEditView(LoginRequiredMixin, CanEditDivisionMixin, Vi
 
     def get(self, request, *args, **kwargs):
         division = self.get_division()
-        settings_obj, _ = DivisionSettings.objects.get_or_create(division=division)
+        # Read-only: an unsaved row with the defaults stands in for a missing
+        # one, which the save command creates.
+        settings_obj = DivisionSettings.objects.filter(
+            division=division
+        ).first() or DivisionSettings(division=division)
         blocks = settings_obj.pairing_blocks
         # Seed the editor from an existing schedule if blocks were never saved.
         if not blocks and settings_obj.round_pairings:

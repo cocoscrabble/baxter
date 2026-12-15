@@ -481,6 +481,11 @@ class PairingsPresenter:
                 sel["status"] in ("published", "in_progress")
                 and sel["round"] not in self.rounds_with_real_results
             )
+            # A forfeit takes a printed, unfinished round (forfeits.py).
+            context["can_forfeit_selected"] = sel["status"] in (
+                "published",
+                "in_progress",
+            )
             context["can_reset_selected"] = sel["status"] in (
                 "published",
                 "in_progress",
