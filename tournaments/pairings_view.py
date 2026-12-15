@@ -17,6 +17,7 @@ from functools import cached_property
 from itertools import groupby
 
 from .display import division_labels, label_entrants
+from .generate_pairings import can_pair_round, pairable_rounds
 from .models import Pairing, RoundPairings
 from .pairing.base import PairingData
 from .pairing.round_pairing import RP
@@ -160,25 +161,7 @@ class PairingsPresenter:
         return dict(self.division.round_pairings_set.values_list("round", "status"))
 
     def _can_pair(self, rp) -> bool:
-        """Whether the settings entry's round can currently be (re)paired.
-
-        Mirrors ``pairing.pair.can_pair`` but reads the DB lifecycle status
-        from ``db_status_map`` instead of inferring from result slips.
-        """
-        db_status = self.db_status_map.get(rp.round)
-        if db_status in (
-            RoundPairings.PUBLISHED,
-            RoundPairings.IN_PROGRESS,
-            RoundPairings.FINISHED,
-        ):
-            return False
-        if RP.is_round_robin(rp.pairing):
-            return True
-        # A start before round 1 ("pair from 2" on a block starting at round
-        # 1) is the seedings, like round 0; the engine reads it the same way.
-        if rp.start_round <= 0:
-            return True
-        return self.db_status_map.get(rp.start_round) == RoundPairings.FINISHED
+        return can_pair_round(rp, self.db_status_map)
 
     @cached_property
     def rounds_with_pairings(self) -> set[int]:
@@ -439,21 +422,9 @@ class PairingsPresenter:
 
     @cached_property
     def available_rounds(self):
-        rounds = [rp.round for rp in self.pd.round_pairings if self._can_pair(rp)]
-        # A postscript playoff's rounds are outside the configured schedule, so
-        # they'd otherwise never be offered for pairing (or auto-generated).
-        scheduled = {rp.round for rp in self.pd.round_pairings}
-        for round_num in self.playoff_round_labels:
-            if round_num in scheduled:
-                continue
-            if self.db_status_map.get(round_num) in (
-                RoundPairings.PUBLISHED,
-                RoundPairings.IN_PROGRESS,
-                RoundPairings.FINISHED,
-            ):
-                continue
-            rounds.append(round_num)
-        return sorted(rounds)
+        return pairable_rounds(
+            self.pd.round_pairings, self.db_status_map, self.playoff_round_labels
+        )
 
     @cached_property
     def waiting_message(self) -> str | None:

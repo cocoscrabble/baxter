@@ -600,17 +600,20 @@ class Fuzzer:
     def _inv_drafts_are_current(self):
         """C1: the drafts on the page are what the current inputs pair.
         Redrawing them changes nothing, and cannot fail while they stand."""
-        from tournaments.generate_pairings import regenerate_pairings
+        from tournaments.generate_pairings import (
+            pair_unpaired_rounds,
+            regenerate_pairings,
+        )
         from tournaments.pairing.base import PairingError
-
-        from tournaments.views import _autogenerate_pairable_rounds
 
         # What the page shows: Pair Rounds draws any pairable round with no
         # board when it renders, which re-pairs every draft. A board sitting
         # stale in the database behind that is never seen, so judge the drafts
         # after the render, against a full redraw.
         def redraw():
-            if _autogenerate_pairable_rounds(self.division):
+            try:
+                pair_unpaired_rounds(self.division)
+            except PairingError:
                 return None  # the render shows a pairing error
             shown = {r: rows for r, rows in self._draft_boards().items() if rows}
             try:

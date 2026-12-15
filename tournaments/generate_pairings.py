@@ -720,6 +720,72 @@ def _add_missing_playoff_games(
     rp_obj.update_status()
 
 
+# A round in any of these states has printed boards: it is never re-paired.
+_PRINTED = (RoundPairings.PUBLISHED, RoundPairings.IN_PROGRESS, RoundPairings.FINISHED)
+
+
+def can_pair_round(rp, status_by_round) -> bool:
+    """Whether a schedule entry's round can currently be (re)paired.
+
+    The Python mirror of the engine's ``can_pair`` (``scrabble-pairing/src/
+    pair.rs``), reading the lifecycle status (``{round: RoundPairings.status}``)
+    rather than inferring it from result slips.
+    """
+    if status_by_round.get(rp.round) in _PRINTED:
+        return False
+    if RP.is_round_robin(rp.pairing):
+        return True
+    # A start before round 1 ("pair from 2" on a block starting at round 1) is
+    # the seedings, like round 0; the engine reads it the same way.
+    if rp.start_round <= 0:
+        return True
+    return status_by_round.get(rp.start_round) == RoundPairings.FINISHED
+
+
+def pairable_rounds(round_pairings, status_by_round, bracket_rounds=()) -> list[int]:
+    """The rounds that can be paired now: the schedule's, by ``can_pair_round``,
+    and any unprinted round a bracket owns. A postscript playoff's rounds are
+    outside the configured schedule, so they would otherwise never be paired."""
+    rounds = [rp.round for rp in round_pairings if can_pair_round(rp, status_by_round)]
+    scheduled = {rp.round for rp in round_pairings}
+    rounds += [
+        r
+        for r in bracket_rounds
+        if r not in scheduled and status_by_round.get(r) not in _PRINTED
+    ]
+    return sorted(set(rounds))
+
+
+def rounds_needing_pairings(division) -> list[int]:
+    """Pairable rounds with no boards yet."""
+    pd = PairingData.for_division(division)
+    status_by_round = dict(division.round_pairings_set.values_list("round", "status"))
+    playoff = playoff_for(division)
+    bracket_rounds = (
+        build_bracket(playoff.config(), pd.result_slips).rounds if playoff else ()
+    )
+    paired = set(division.pairings.values_list("round", flat=True))
+    return [
+        r
+        for r in pairable_rounds(pd.round_pairings, status_by_round, bracket_rounds)
+        if r not in paired
+    ]
+
+
+def pair_unpaired_rounds(division) -> list[int]:
+    """Draw every pairable round that has no boards, returning those rounds.
+
+    Makes "pairable" imply "has draft pairings", so the Pair Rounds tab needs
+    only a Publish action. A no-op once every pairable round has boards;
+    otherwise a full ``regenerate_pairings``, which touches only drafts and is
+    atomic, so a ``PairingError`` leaves the schedule as it was.
+    """
+    needing = rounds_needing_pairings(division)
+    if needing:
+        regenerate_pairings(division)
+    return needing
+
+
 @transaction.atomic
 @as_derived
 def regenerate_pairings(division):

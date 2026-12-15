@@ -155,7 +155,9 @@ from .wespa_api import wespa_endpoint_configured
 from .wespa_ratings import link_player, unlink_player
 from users.models import User
 from .generate_pairings import (
+    pair_unpaired_rounds,
     regenerate_pairings,
+    rounds_needing_pairings,
     withdrawal_policy,
 )
 from .pairing.base import PairingData, PairingError, standings_after_round
@@ -1648,7 +1650,7 @@ def _unseen_drafts(request, division, round_numbers=None, select_round=None):
     ahead and publish. A round that still has no boards once paired (a playoff
     window every series clinched early) is publishable as it stands.
     """
-    needing = PairingsPresenter(division).rounds_needing_generation
+    needing = rounds_needing_pairings(division)
     if round_numbers is not None:
         needing = [r for r in needing if r in round_numbers]
     if not needing:
@@ -2002,23 +2004,17 @@ def _editor_pairings_context(division, presenter):
 
 
 def _autogenerate_pairable_rounds(division):
-    """Generate pairings for any pairable round that has none yet, returning an
-    error message if generation fails (else None).
+    """``pair_unpaired_rounds``, with a ``PairingError`` (a stored set of fixed
+    pairings the field no longer satisfies, say) returned as the banner message
+    rather than raised as a 500. None when nothing went wrong.
 
-    Makes 'pairable' imply 'has draft pairings', so the pairings tab only needs
-    a Publish action rather than a manual Generate step. Regeneration only
-    touches draft rounds and is idempotent for the deterministic strategies, so
-    running it lazily on render is safe; it is a no-op once every pairable round
-    has pairings. A ``PairingError`` (e.g. a stored set of fixed pairings that
-    became unsatisfiable after the field changed) is caught here — regeneration
-    is atomic so the schedule is untouched — and surfaced as a banner instead of
-    a 500.
+    Run lazily on render: it touches only drafts and is a no-op once every
+    pairable round has boards.
     """
-    if PairingsPresenter(division).rounds_needing_generation:
-        try:
-            regenerate_pairings(division)
-        except PairingError as e:
-            return str(e)
+    try:
+        pair_unpaired_rounds(division)
+    except PairingError as e:
+        return str(e)
     return None
 
 
