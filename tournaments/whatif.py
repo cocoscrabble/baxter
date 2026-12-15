@@ -12,18 +12,9 @@ import copy
 from collections import defaultdict
 from dataclasses import dataclass, replace
 
-from tournaments.pairing.base import PairingData, standings_after_round
+from tournaments.pairing.base import PairingData, is_bye_key, standings_after_round
 from tournaments.pairing.engine import pair_with_engine
 from tournaments.pairing.round_pairing import RoundPairing
-
-# The bye's reserved player number (BYE_PLAYER_NUMBER), casefolded for the
-# comparison below. Pairings key on the number now, so this is what a bye looks
-# like everywhere in this module.
-_BYE = "bye"
-
-
-def _is_bye(key: str) -> bool:
-    return key.casefold() == _BYE
 
 
 @dataclass(frozen=True)
@@ -77,7 +68,9 @@ def _meeting_rounds(pd, upto):
     """{pair -> sorted rounds ≤ upto they met}, byes excluded."""
     meetings: dict[frozenset, list[int]] = defaultdict(list)
     for s in pd.result_slips:
-        if s.round <= upto and not (_is_bye(s.winner_key) or _is_bye(s.loser_key)):
+        if s.round <= upto and not (
+            is_bye_key(s.winner_key) or is_bye_key(s.loser_key)
+        ):
             meetings[frozenset({s.winner_key, s.loser_key})].append(s.round)
     return {pair: tuple(sorted(rounds)) for pair, rounds in meetings.items()}
 
@@ -119,7 +112,7 @@ def _bye_rows(byes, record, names):
     """Bye rows (real player first, no board), carrying the real player's record."""
     rows = []
     for first, second in byes:
-        if _is_bye(first):
+        if is_bye_key(first):
             first, second = second, first
         rows.append(
             ExploreRow(
@@ -147,7 +140,7 @@ def decorate(division, target_round, based_on, pairings, pd=None):
     real, byes = [], []
     for p in pairings:
         first, second = p.first.key, p.second.key
-        if _is_bye(first) or _is_bye(second):
+        if is_bye_key(first) or is_bye_key(second):
             byes.append((first, second))
             continue
         pair = frozenset({first, second})
@@ -170,7 +163,7 @@ def actual_rows(division, target_round, pd=None):
     real, byes = [], []
     for s in slips:
         first, second = s.first_key, s.second_key
-        if _is_bye(first) or _is_bye(second):
+        if is_bye_key(first) or is_bye_key(second):
             byes.append((first, second))
             continue
         pair = frozenset({first, second})

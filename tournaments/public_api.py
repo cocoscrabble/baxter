@@ -21,7 +21,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .live_ratings import project_ratings
-from .models import BYE_PLAYER_NUMBER, Player, RoundPairings, Tournament
+from .models import Player, RoundPairings, Tournament
 from .pairing.base import PairingData, standings_after_round
 
 SCHEMA_INDEX = "baxter.tournaments/1"
@@ -252,10 +252,8 @@ def _division(division):
         PairingData.for_division(division), through, include_dropped=True
     )
     players = []
-    for rank, p in enumerate(
-        (p for p in standings if p.key.casefold() != BYE_PLAYER_NUMBER.casefold()),
-        start=1,
-    ):
+    # standings_after_round never includes the bye.
+    for rank, p in enumerate(standings, start=1):
         e = entrants.get(p.key)
         counts = unplayed.get(p.key, {"byes": 0, "forfeits": 0})
         players.append(

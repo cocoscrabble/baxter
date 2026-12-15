@@ -357,7 +357,7 @@ def _replay_snapshot(ctx, payload):
 
     from tournaments.grids import resolve_player
     from tournaments.models import (
-        BYE_PLAYER_NUMBER,
+        is_reserved_player_number,
         DIVISION_ID_PREFIX,
         TOURNAMENT_ID_PREFIX,
         Division,
@@ -439,7 +439,7 @@ def _replay_snapshot(ctx, payload):
                 )
 
             def resolve(key):
-                if key.casefold() == BYE_PLAYER_NUMBER.casefold():
+                if is_reserved_player_number(key):
                     return division.bye_entrant()
                 return ent_by_key.get(key) or Entrant.enter(
                     division,

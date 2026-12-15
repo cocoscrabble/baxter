@@ -41,7 +41,7 @@ import io
 
 from coco_ratings.core import is_bye
 
-from tournaments.models import BYE_PLAYER_NAME, BYE_PLAYER_NUMBER
+from tournaments.models import BYE_PLAYER_NAME, is_reserved_player_number
 from tournaments.results_export import (
     HEADERS as CSV_HEADERS,
     LEGACY_HEADERS as CSV_LEGACY_HEADERS,
@@ -80,7 +80,7 @@ def _parse_json_bundle(text: str) -> tuple[str, list[dict]]:
     by_number = {p.player_number: p for p in bundle.players}
 
     def name_of(player_number: str) -> str:
-        if player_number.casefold() == BYE_PLAYER_NUMBER.casefold():
+        if is_reserved_player_number(player_number):
             return BYE_PLAYER_NAME
         p = by_number.get(player_number)
         if p is None:

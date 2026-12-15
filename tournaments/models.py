@@ -10,6 +10,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 
+from .pairing.base import is_bye_key
+
 
 def random_pairing_seed():
     """A fresh non-negative seed that fits both a signed BigInteger column and
@@ -595,13 +597,9 @@ BYE_PLAYER_NUMBER = "BYE"
 
 
 def is_reserved_player_number(number):
-    """True for the bye's reserved number, in any casing.
-
-    Bye detection is case-insensitive on both sides of the engine boundary
-    (``scrabble-pairing/src/standings.rs`` compares with
-    ``eq_ignore_ascii_case``), so the reservation has to be too.
-    """
-    return str(number or "").strip().casefold() == BYE_PLAYER_NUMBER.casefold()
+    """True for the bye's reserved number, in any casing (``is_bye_key``, which
+    the Django-free pairing layer defines)."""
+    return is_bye_key(number)
 
 
 def effective_rating(rating, wespa_rating):

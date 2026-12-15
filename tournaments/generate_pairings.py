@@ -21,7 +21,13 @@ from .models import (
     ResultSlip,
     RoundPairings,
 )
-from .pairing.base import PairingData, PairingError, Starts, standings_after_round
+from .pairing.base import (
+    PairingData,
+    PairingError,
+    Starts,
+    is_bye_key,
+    standings_after_round,
+)
 from .pairing.base import Pairing as EnginePairing
 from .pairing.base import Player as EnginePlayer
 from .pairing.base import Repeats as EngineRepeats
@@ -184,8 +190,8 @@ def _repair_past_dissolved_rounds(
         board = []
         for p in engine_rounds[r]:
             a, b = p.first.key, p.second.key
-            if _is_bye_key(a) or _is_bye_key(b):
-                player = b if _is_bye_key(a) else a
+            if is_bye_key(a) or is_bye_key(b):
+                player = b if is_bye_key(a) else a
                 if player in committed_keys:
                     continue  # an absentee's own bye: dissolved to nothing
                 board.append((BYE_PLAYER_NUMBER, player))
@@ -286,12 +292,6 @@ def absence_row(division, round_pairings, entrant, *, forfeit):
         table=0,
         forfeit=forfeit,
     )
-
-
-def _is_bye_key(key):
-    """The engine identifies the bye by the key it was handed, which is now the
-    bye player's reserved *number* rather than its name."""
-    return key.casefold() == BYE_PLAYER_NUMBER.casefold()
 
 
 def materialize_absences(division, round_num):
@@ -795,7 +795,7 @@ def regenerate_pairings(division):
 
     def resolve_entrant(key):
         nonlocal bye_entrant
-        if _is_bye_key(key):
+        if is_bye_key(key):
             if bye_entrant is None:
                 bye_entrant = division.bye_entrant()
             return bye_entrant
@@ -925,7 +925,7 @@ def regenerate_pairings(division):
             second_entrant = resolve_entrant(p.second.key)
             if not first_entrant or not second_entrant:
                 continue
-            if _is_bye_key(p.first.key) or _is_bye_key(p.second.key):
+            if is_bye_key(p.first.key) or is_bye_key(p.second.key):
                 if p.first.key in committed_keys or p.second.key in committed_keys:
                     # The template handed the withdrawn player the round's bye.
                     # It is theirs to forfeit; nobody else gains one.
@@ -1049,7 +1049,7 @@ def regenerate_pairings(division):
         # is published (see materialize_absences). Show the real player first for
         # readability — orientation is display-only, the result encodes the win.
         for p, first_entrant, second_entrant in bye_pairings:
-            if _is_bye_key(p.first.key):
+            if is_bye_key(p.first.key):
                 first_entrant, second_entrant = second_entrant, first_entrant
             Pairing.objects.create(
                 division=division,

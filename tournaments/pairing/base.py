@@ -14,6 +14,18 @@ from tournaments.pairing.round_pairing import (
 # dependencies. test_pairing_base pins the two together.
 BYE_PLAYER_NUMBER = "BYE"
 
+
+def is_bye_key(key) -> bool:
+    """True for the bye's reserved number, in any casing.
+
+    Bye detection is case-insensitive on both sides of the engine boundary
+    (``scrabble-pairing/src/standings.rs`` compares with
+    ``eq_ignore_ascii_case``), so the reservation has to be too. The one
+    definition: ``models.is_reserved_player_number`` delegates here.
+    """
+    return str(key or "").strip().casefold() == BYE_PLAYER_NUMBER.casefold()
+
+
 # ---------------------------------------------------------------------------
 # Snapshot of db objects
 # ---------------------------------------------------------------------------
@@ -290,9 +302,8 @@ class Player:
 
     @property
     def is_bye(self) -> bool:
-        # The bye is identified by its reserved *number*, matching the engine's
-        # case-insensitive compare in scrabble-pairing/src/standings.rs.
-        return self.key.casefold() == BYE_PLAYER_NUMBER.casefold()
+        # The bye is identified by its reserved *number*, not its name.
+        return is_bye_key(self.key)
 
     @property
     def record(self) -> str:
