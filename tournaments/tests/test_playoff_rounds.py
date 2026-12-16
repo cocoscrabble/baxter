@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from tournaments.commands import create_playoff, delete_playoff
 from tournaments.events import division_digest
+from tournaments.forfeits import ForfeitError, forfeit_game, withdraw_entrant
 from tournaments.generate_pairings import publish_rounds, regenerate_pairings
 from tournaments.replay import events_from_tournament, replay
 from tournaments.models import (
@@ -898,6 +899,91 @@ class PlayoffViewTests(PlayoffRoundsTestCase):
 
 
 @tag("slow")
+class BracketAbsenceTests(PlayoffRoundsTestCase):
+    """A forfeit or withdrawal inside the bracket. A forfeit is a result on the
+    series game; a withdrawal is refused (plans/PLAN_PLAYOFFS.md)."""
+
+    def setUp(self):
+        super().setUp()
+        self.make_playoff()
+        # Semifinal 1 is P1 v P4, best of three, in rounds 4-6. P1 takes game 1
+        # and game 2 is on the boards.
+        self.record(4, "P1", "P4")
+        publish_rounds(self.division, [5])
+
+    def forfeit(self, name, round_num=5):
+        return forfeit_game(
+            self.tournament,
+            self.user,
+            {
+                "division": self.division.name,
+                "round": round_num,
+                "player": self.entrants[name].key,
+            },
+        )
+
+    def semifinal_1(self):
+        return playoff_for(self.division).bracket().get(SEMIFINAL, 0)
+
+    def test_a_forfeit_is_a_result_on_the_series_game(self):
+        self.forfeit("P4")
+        game = next(
+            p
+            for p in self.pairings_in(5)
+            if p.series_id is not None
+            and {p.first.player.name, p.second.player.name} == {"P1", "P4"}
+        )
+        self.assertFalse(game.forfeit)  # a board between two players, not a bye row
+        self.assertEqual(game.result.winner, self.entrants["P1"])
+        self.assertEqual(game.result.loser_score, 0)
+        # No bye rows took its place.
+        self.assertFalse(
+            any(
+                p.first.player.is_bye or p.second.player.is_bye
+                for p in self.pairings_in(5)
+            )
+        )
+
+    def test_a_forfeit_clinches_the_series_and_retires_its_last_game(self):
+        self.forfeit("P4")
+        regenerate_pairings(self.division)
+        semi = self.semifinal_1()
+        self.assertEqual(semi.status, SeriesStatus.CLINCHED)
+        self.assertEqual(semi.winner, self.entrants["P1"].key)
+        self.assertNotIn(frozenset({"P1", "P4"}), self.names_in(6))
+
+    def test_a_redraw_after_a_forfeit_puts_nobody_in_two_games(self):
+        self.forfeit("P4")
+        regenerate_pairings(self.division)
+        seen = [k for p in self.pairings_in(5) for k in (p.first.key, p.second.key)]
+        self.assertEqual(len(seen), len(set(seen)))
+
+    def test_a_played_game_cannot_be_forfeited(self):
+        with self.assertRaisesMessage(ForfeitError, "already has a result"):
+            self.forfeit("P4", round_num=4)
+
+    def test_a_bracket_player_cannot_withdraw(self):
+        before = self.names_in(5)
+        with self.assertRaisesMessage(ForfeitError, "cannot withdraw from a bracket"):
+            withdraw_entrant(
+                self.tournament,
+                self.user,
+                {"division": self.division.name, "player": self.entrants["P4"].key},
+            )
+        self.entrants["P4"].refresh_from_db()
+        self.assertFalse(self.entrants["P4"].dropped)
+        self.assertEqual(self.names_in(5), before)
+
+    def test_a_player_outside_the_bracket_can_withdraw(self):
+        withdraw_entrant(
+            self.tournament,
+            self.user,
+            {"division": self.division.name, "player": self.entrants["P5"].key},
+        )
+        self.entrants["P5"].refresh_from_db()
+        self.assertTrue(self.entrants["P5"].dropped)
+
+
 class PlayoffReplayTests(TestCase):
     """A playoff run entirely through the real views replays from its log.
 
@@ -933,7 +1019,9 @@ class PlayoffReplayTests(TestCase):
         )
         self._post_json("simulate_round", division, {"round": round_num})
 
-    def test_a_full_playoff_replays_to_the_same_digest(self):
+    def _champs_with_playoff(self):
+        """A four-player division, two rounds played through the views, and a
+        best-of-three championship for the top two, ready to pair round 3."""
         self.client.post(
             reverse("tournament_create"),
             {
@@ -984,6 +1072,18 @@ class PlayoffReplayTests(TestCase):
             },
         )
         self.client.get(reverse("division_pair_rounds", kwargs=division.slug_kwargs()))
+        return tournament, division
+
+    def assert_replays(self, tournament, division):
+        recorded = division_digest(division)
+        events = events_from_tournament(tournament)
+        ctx = replay(events, verify=True)
+        replayed = ctx.tournament.divisions.get()
+        self.assertEqual(division_digest(replayed), recorded)
+        return replayed
+
+    def test_a_full_playoff_replays_to_the_same_digest(self):
+        tournament, division = self._champs_with_playoff()
         for round_num in (3, 4, 5):
             self._play_round(division, round_num)
 
@@ -1001,6 +1101,36 @@ class PlayoffReplayTests(TestCase):
         self.assertEqual(
             replayed_bracket.get(CHAMPIONSHIP).winner,
             bracket.get(CHAMPIONSHIP).winner,
+        )
+
+    def test_forfeits_clinch_the_final_and_replay(self):
+        """The Forfeit button on a playoff board, as a director uses it: two
+        forfeits win the best-of-three, and the third game is never printed."""
+        tournament, division = self._champs_with_playoff()
+        seeds = playoff_for(division).config().seeds
+        for round_num in (3, 4):
+            self.client.get(
+                reverse("division_pair_rounds", kwargs=division.slug_kwargs())
+            )
+            self.client.post(
+                reverse("publish_round", kwargs=division.slug_kwargs()),
+                {"round": round_num},
+            )
+            response = self.client.post(
+                reverse("forfeit_game", kwargs=division.slug_kwargs()),
+                {"round": round_num, "player": seeds[1]},
+            )
+            # A plain post is redirected back to the tab, banner and all.
+            self.assertEqual(response.status_code, 302)
+        self.client.get(reverse("division_pair_rounds", kwargs=division.slug_kwargs()))
+
+        final = playoff_for(division).bracket().get(CHAMPIONSHIP)
+        self.assertTrue(final.decided)
+        self.assertEqual(final.winner, seeds[0])
+        self.assertFalse(division.pairings.filter(round=5).exists())
+        replayed = self.assert_replays(tournament, division)
+        self.assertEqual(
+            playoff_for(replayed).bracket().get(CHAMPIONSHIP).winner, seeds[0]
         )
 
 

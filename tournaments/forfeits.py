@@ -37,9 +37,15 @@ from tournaments.generate_pairings import (
 )
 from tournaments.models import (
     DivisionSettings,
+    ResultSlip,
     RoundPairings,
     division_named,
     entrant_numbered,
+)
+from tournaments.playoff import (
+    conflicts_for_single_result,
+    playoff_for,
+    results_changed,
 )
 
 # The rounds this module can act on: printed, not yet closed. A DRAFT round is
@@ -181,6 +187,64 @@ def _retire_bye(division, round_pairings, pairing, *, record_absence):
     return {"round": round_pairings.round, "opponent": None}
 
 
+def forfeit_series_game(division, round_pairings, pairing, entrant):
+    """``entrant`` forfeits a playoff game: the opponent wins it by the
+    division's forfeit spread, as an ordinary result on the series game.
+
+    Not a bye and a forfeit, as an ordinary game becomes: a series game is
+    derived from the bracket, which counts only a result between the series'
+    two players. Dissolving the game would leave the series waiting on it, and
+    the next redraw would print it again beside the bye rows, with both players
+    in two games that round (plans/PLAN_PLAYOFFS.md: a withdrawal inside the
+    bracket is recorded as a forfeit result). As a result, it clinches the
+    series exactly as a played game would, and retires the games that makes
+    unnecessary.
+
+    ``Pairing.forfeit`` stays off: it marks a bye-shaped row, and a series game
+    is a board between two players.
+    """
+    round_num = round_pairings.round
+    if getattr(pairing, "result", None) is not None:
+        raise ForfeitError(
+            f"{entrant.name}'s round {round_num} game already has a result."
+        )
+    opponent = pairing.second if pairing.first_id == entrant.pk else pairing.first
+    winner_score = absence_spread(division, forfeit=True)
+    conflicts = conflicts_for_single_result(
+        division, pairing, opponent.key, winner_score, BYE_LOSER_SCORE
+    )
+    if conflicts:
+        raise ForfeitError(" ".join(conflicts))
+    ResultSlip.objects.create(
+        division=division,
+        round=round_num,
+        pairing=pairing,
+        winner=opponent,
+        winner_score=winner_score,
+        loser=entrant,
+        loser_score=BYE_LOSER_SCORE,
+        # The board owns the start, as for any result on a printed game.
+        winner_started=opponent.pk == pairing.first_id,
+    )
+    results_changed(division, round_pairings)
+    return {"round": round_num, "opponent": opponent.key, "playoff": True}
+
+
+def in_unfinished_bracket(division, entrant):
+    """Whether ``entrant`` qualified for the division's playoff and the bracket
+    still has a series to decide.
+
+    Every qualifier is held out of ordinary pairing for the whole playoff
+    (``Bracket.reserved_keys_by_round``), so the whole field of qualifiers is in
+    the bracket until it is complete, not only the players with a game today.
+    """
+    playoff = playoff_for(division)
+    if playoff is None:
+        return False
+    bracket = playoff.bracket()
+    return entrant.key in bracket.config.seeds and not bracket.complete
+
+
 def _open_rounds(division):
     return division.round_pairings_set.filter(status__in=OPEN_STATUSES).order_by(
         "round"
@@ -245,6 +309,14 @@ def withdraw_entrant(tournament, actor, payload):
     """
     division = division_named(tournament, payload["division"])
     entrant = entrant_numbered(division, payload["player"])
+    if in_unfinished_bracket(division, entrant):
+        # A dropped bracket player's series could never reach a majority, so
+        # nothing after it would ever be scheduled (plans/PLAN_PLAYOFFS.md).
+        raise ForfeitError(
+            f"{entrant.name} is in the playoff, and a player cannot withdraw from "
+            "a bracket. Forfeit their playoff games instead, on Pair Rounds, as "
+            "each one is published."
+        )
     record_absence = withdrawal_policy(division) == DivisionSettings.FORFEIT
     entrant.dropped = True
     entrant.save(update_fields=["dropped"])
@@ -289,7 +361,11 @@ def forfeit_game(tournament, actor, payload):
         raise ForfeitError(
             f"Round {round_num} is not published, so it has no game to forfeit."
         )
-    change = resolve_absence(division, rp, entrant, record_absence=True)
+    pairing = game_in_round(division, round_num, entrant)
+    if pairing is not None and pairing.series_id is not None:
+        change = forfeit_series_game(division, rp, pairing, entrant)
+    else:
+        change = resolve_absence(division, rp, entrant, record_absence=True)
     if change is None:
         raise ForfeitError(
             f"{entrant.name} has no game to forfeit in round {round_num}."

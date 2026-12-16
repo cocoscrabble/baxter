@@ -74,6 +74,10 @@ See `plans/PLAN_PLAYOFFS.md`.
 - `PlayoffSeries` rows are structure only; never store a score or winner on them.
 - Concurrent mode reserves bracket players via the engine's `inactive_players`;
   never touch `Entrant.dropped`.
+- A forfeit in a series game is a result on that game (opponent wins by the
+  forfeit spread), never the bye-and-forfeit rows an ordinary forfeit becomes:
+  the bracket counts only results between the series' players. A player still
+  in an unfinished bracket cannot withdraw (`forfeits.in_unfinished_bracket`).
 
 ## Starts
 

@@ -25,10 +25,13 @@ there is nothing left to take.
     {% comment %}
     Named after the players rather than "1st"/"2nd": a director looking at a
     board knows who did not turn up, not which side of the slip they were on.
-    The opponent takes a bye, so neither game is rated.
+    The opponent takes a bye, so neither game is rated. A playoff game is the
+    exception: the opponent wins the game itself by forfeit, because the bracket
+    counts only results between the series' two players
+    (forfeits.forfeit_series_game).
     {% endcomment %}
     {% for side in entry.sides %}
-    <button type="button" class="btn-forfeit unimportant" title="{{ side.display_name }} forfeits this game; their opponent takes a bye"
+    <button type="button" class="btn-forfeit unimportant" title="{{ side.display_name }} forfeits this game; {% if entry.playoff_label %}their opponent wins it by forfeit{% else %}their opponent takes a bye{% endif %}"
         data-on:click="@post('{% url 'forfeit_game' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}, player: '{{ side.key }}'}})">{{ side.display_name }} forfeits</button>
     {% endfor %}
     {% endif %}
