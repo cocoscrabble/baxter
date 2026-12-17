@@ -450,7 +450,10 @@ class EntrantsGrid(EditGrid):
             .filter(Q(first_id__in=removed) | Q(second_id__in=removed))
             .exists()
         )
-        return unpublish_rounds(division) if on_a_board else []
+        if not on_a_board:
+            return []
+        # A bye-only round finished the moment it was published.
+        return unpublish_rounds(division, include_finished=True)
 
     # Two entrants in one division may share a name. The guard that used to
     # reject that existed because the pairing engine keyed on the display name;

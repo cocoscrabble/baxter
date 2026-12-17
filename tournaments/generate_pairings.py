@@ -508,21 +508,50 @@ def install_published(division, recorded):
     return drifted
 
 
-def unpublish_rounds(division, round_numbers=None):
+def _boards_miss_the_field(division, round_nums) -> list[int]:
+    """The rounds among ``round_nums`` whose boards leave out an active entrant:
+    one who joined or rejoined after the round was printed. A bracket's
+    reserved players are out of ordinary pairing, so their absence is not a
+    gap."""
+    active = set(
+        division.entrants.filter(dropped=False, player__is_bye=False).values_list(
+            "player__player_number", flat=True
+        )
+    )
+    playoff = playoff_for(division)
+    reserved = playoff.bracket().reserved_keys_by_round() if playoff else {}
+    present = defaultdict(set)
+    for round_num, first, second in division.pairings.filter(
+        round__in=round_nums
+    ).values_list(
+        "round", "first__player__player_number", "second__player__player_number"
+    ):
+        present[round_num].update((first, second))
+    return [r for r in round_nums if active - set(reserved.get(r, ())) - present[r]]
+
+
+def unpublish_rounds(division, round_numbers=None, *, include_finished=False):
     """Revert published rounds with no real results back to draft.
 
     A round is eligible when it is PUBLISHED or IN_PROGRESS and carries no
     contested results — auto-materialized byes and forfeits do not count.
     Their slips are deleted and the status returns to DRAFT. Forfeited boards
     are removed so the editor regenerates real games rather than recreating
-    the same forfeits on publish; ordinary bye-only boards remain editable.
+    the same forfeits on publish; ordinary bye-only boards remain editable,
+    unless they leave out an entrant who joined after they were printed.
     ``round_numbers=None`` considers every published round.
+
+    ``include_finished`` also takes back FINISHED rounds with no real results:
+    bye-only rounds, which finish as soon as they are published. Removing an
+    entrant before any game is played needs this, or deleting the entrant
+    empties those rounds of boards and slips while they stay FINISHED.
 
     Returns the rounds actually unpublished (empty if none were eligible).
     """
-    qs = division.round_pairings_set.filter(
-        status__in=[RoundPairings.PUBLISHED, RoundPairings.IN_PROGRESS]
-    )
+    statuses = [RoundPairings.PUBLISHED, RoundPairings.IN_PROGRESS]
+    if include_finished:
+        statuses.append(RoundPairings.FINISHED)
+    qs = division.round_pairings_set.filter(status__in=statuses)
     if round_numbers is not None:
         qs = qs.filter(round__in=round_numbers)
     candidates = list(qs.values_list("round", flat=True))
@@ -563,6 +592,9 @@ def unpublish_rounds(division, round_numbers=None):
             for rp in division.round_pairings_set.filter(round__in=to_unpublish)
             if not rp.paired_under(schedule)
         ]
+        # A board printed before an entrant joined (or rejoined) has no row for
+        # them; kept as the draft, it would be published again without them.
+        reset_rounds += _boards_miss_the_field(division, to_unpublish)
         division.pairings.filter(round__in=reset_rounds).delete()
     return to_unpublish
 

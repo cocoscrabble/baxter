@@ -12,6 +12,7 @@ from django.urls import reverse
 from tournaments.fake_tournament import create_fake_tournament
 from tournaments.generate_pairings import (
     BYE_WINNER_SCORE,
+    pair_unpaired_rounds,
     publish_rounds,
     regenerate_pairings,
     unpublish_rounds,
@@ -180,6 +181,59 @@ class ByePairingTests(TestCase):
         self.assertFalse(division.result_slips.filter(round=1).exists())
         # Pairings survive so the round can be edited and republished.
         self.assertTrue(rp.pairings.exists())
+
+    def test_unpublishing_redraws_a_board_printed_before_a_late_entrant(self):
+        # Kept as the draft, the printed board would go out again without them.
+        division = make_division(self.user, 5, 3)
+        regenerate_pairings(division)
+        publish_rounds(division, [1])
+        late = Entrant.objects.create(
+            division=division,
+            player=Player.objects.create(name="Late", player_number="99", rating=1),
+            number=6,
+        )
+
+        self.assertEqual(unpublish_rounds(division, [1]), [1])
+        # What the Pair Rounds tab runs: it draws only rounds without boards.
+        pair_unpaired_rounds(division)
+
+        on_boards = {
+            e for p in division.pairings.filter(round=1) for e in (p.first, p.second)
+        }
+        self.assertIn(late, on_boards)
+
+    def test_removing_the_only_player_takes_back_their_finished_bye_rounds(self):
+        # A one-player round is a bye, finished the moment it is published.
+        # Replacing that player before any game is played used to delete the
+        # round's boards and slips but leave it FINISHED, so the engine (which
+        # reads "finished" from the slips) never paired the round after it.
+        division = make_division(self.user, 1, 3)
+        regenerate_pairings(division)
+        publish_rounds(division, [1])
+        self.assertEqual(
+            division.round_pairings_set.get(round=1).status, RoundPairings.FINISHED
+        )
+        newcomers = [
+            Player.objects.create(name=f"N{i}", player_number=f"N{i}", rating=1500)
+            for i in (1, 2)
+        ]
+        self.client.force_login(self.user)
+        self.client.post(
+            reverse("division_entrants_edit", kwargs=division.slug_kwargs()),
+            {
+                "rows": [
+                    {"number": i + 1, "player": p.pk, "dropped": False}
+                    for i, p in enumerate(newcomers)
+                ]
+            },
+            content_type="application/json",
+        )
+
+        self.assertFalse(
+            division.round_pairings_set.exclude(status=RoundPairings.DRAFT).exists()
+        )
+        regenerate_pairings(division)
+        self.assertEqual(division.pairings.filter(round=1).count(), 1)
 
     def test_unpublishing_blocked_by_a_real_result(self):
         division = make_division(self.user, 5, 3)
