@@ -173,7 +173,10 @@ ignores tables; E2 allows Charlottesville its smaller room and skips blocks
 whose field grew after their first printed round.
 
 Postponed by the director (2026-12-14): late joiners and rejoiners in a
-committed block (seeds 32, 38, 46, 51), and A5.
+committed block (seeds 32, 38, 46, 51; also 25 and 35 at 80 steps, both a
+stale round-3 draft after the field changed inside a quads or round-robin
+block — seed 35's round robin also prints rounds 1 and 2 as the same pairs,
+sides swapped), and A5.
 
 Design notes:
 
