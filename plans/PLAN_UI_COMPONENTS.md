@@ -197,6 +197,10 @@ screen. Each item names the phase that should fix it.
    `{% split %}` was a `1fr` column, which cannot shrink below its content,
    so a wide table widened it instead of scrolling. **Fixed:** collapsed
    columns are `minmax(0, 1fr)`.
+8. **Between the sweep's two widths:** Explore's two tables side by side need
+   about 1200px, so from 1000 to about 1180px (above its 980px collapse) the
+   page was up to 178px too wide. **Fixed:** Explore collapses at the
+   *wide* breakpoint (`collapse="wide"`, below 1200px).
 
 Recorded but out of scope (decision 7): the Tabulator grids scroll sideways on
 every editor grid page (100–500px hidden), and the live results and statistics

@@ -2476,8 +2476,20 @@ h3 + .note {
     }
 }
 
-/* The width Pair Rounds and Explore stacked at before the component; they move
-   to tablet with the phone fixes. */
+/* Below the wide breakpoint: for two columns that each need about 600px
+   (Explore's two pairings tables side by side). */
+@media (max-width: 1199px) {
+    .split--collapse-wide {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .split.split--collapse-wide > * {
+        grid-column: 1;
+        grid-row: auto;
+    }
+}
+
+/* The width Pair Rounds stacked at before the component; it moves to tablet
+   with the phone fixes. */
 @media (max-width: 980px) {
     .split--collapse-980 {
         grid-template-columns: minmax(0, 1fr);

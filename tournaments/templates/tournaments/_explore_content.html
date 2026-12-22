@@ -5,7 +5,7 @@
 {% elif explore_error %}
 {% message kind="error" %}{{ explore_error }}{% endmessage %}
 {% else %}
-{% split layout="halves" collapse=980 on=actual_rows %}
+{% split layout="halves" collapse="wide" on=actual_rows %}
     <div class="pairings-main">
         <div class="round-header">
             <h2>Round {{ target_round }}
