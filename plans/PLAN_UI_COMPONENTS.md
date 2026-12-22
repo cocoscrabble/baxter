@@ -186,6 +186,8 @@ screen. Each item names the phase that should fix it.
    question on the page head): on a playoff division the extra Playoff tab
    pushes Settings ▾ right, and its panel, anchored at its left edge, sticks
    out 59px when opened. Every editor division page.
+   **Fixed:** on a phone a menu's panel hangs from the whole tab block, at its
+   left edge, just below it.
 6. **An unwrapped command line**: player import, a `<code>` line, 8px (phase 5,
    with the base text styles).
 

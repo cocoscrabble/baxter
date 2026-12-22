@@ -811,6 +811,19 @@ h3 { font-size: 1.02rem; margin: var(--space-md) 0 var(--space-sm); }
     line-height: 1;
 }
 
+/* Phone: the tabs wrap, so a menu's summary can land anywhere along a line,
+   and a panel hung from a summary near the right edge opens off screen.
+   Hang it from the whole tab block instead, at its left edge, just below. */
+@media (max-width: 600px) {
+    .nav-tabs {
+        position: relative;
+    }
+
+    .nav-menu {
+        position: static;
+    }
+}
+
 .nav-menu-panel {
     position: absolute;
     top: 100%;
