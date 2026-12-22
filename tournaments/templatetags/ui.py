@@ -58,7 +58,7 @@ def data_table(content, scroll=True, narrow=False):
     )
 
 
-SPLIT_LAYOUTS = ("main-side", "main-panel", "halves", "halves-shrink")
+SPLIT_LAYOUTS = ("main-side", "main-fit", "main-panel", "halves", "halves-shrink")
 SPLIT_COLLAPSE = ("tablet", 980)
 
 
@@ -70,6 +70,8 @@ def split(content, layout, collapse="tablet", on=True, id="", hidden=False):
 
     - ``layout``, the column shapes, by name:
       - ``main-side``: the main content, and a side column up to 340px.
+      - ``main-fit``: the main content, and a side column as wide as its
+        content (a figure).
       - ``main-panel``: the main content up to 860px, and a 300px panel. The
         panel is written *first* and shown on the right, so on a narrow
         screen it stacks above the main content.

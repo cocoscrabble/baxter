@@ -1641,23 +1641,12 @@ dd {
 .toolbar {
     margin-bottom: var(--space-md);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-md);
 }
 
-.board-table-map-layout {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-lg);
-}
-
-.board-table-map-main {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
 .board-table-map-explainer {
-    flex: 0 0 auto;
     margin: 0;
 }
 
@@ -2424,6 +2413,12 @@ h3 + .note {
 .split--main-panel > :last-child {
     grid-column: 1;
     grid-row: 1;
+}
+
+/* Main content and a side column as wide as its content (the board-tables
+   explainer figure). */
+.split--main-fit {
+    grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .split--halves {

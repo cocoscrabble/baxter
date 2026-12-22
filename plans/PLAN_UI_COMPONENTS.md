@@ -176,6 +176,11 @@ screen. Each item names the phase that should fix it.
 4. **Form controls wider than the screen** (phase 6): the result form's game
    picker, `select#id_pairing`, by 65px (public: the submit-a-result page);
    the board-tables editor's label and Generate button, by up to 316px.
+   **Fixed (board tables):** the page is `{% split layout="main-fit" %}` (a
+   side column as wide as its figure), so the explainer stacks under the
+   editor at tablet width, and `.toolbar` wraps. On a wide screen the
+   toolbar's labels now sit beside their inputs on two lines, where the
+   squeezed single row had stacked each label over its input.
 5. **The Settings ▾ menu opens off screen** (navigation, see the open
    question on the page head): on a playoff division the extra Playoff tab
    pushes Settings ▾ right, and its panel, anchored at its left edge, sticks
