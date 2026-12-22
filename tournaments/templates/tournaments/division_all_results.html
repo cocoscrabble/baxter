@@ -14,9 +14,7 @@
 </div>
 
 {% if result_slips %}
-<div class="table-scroll table-narrow">
-{% include "tournaments/_results_table.html" %}
-</div>
+{% include "tournaments/_results_table.html" with table_scroll=True table_narrow=True %}
 {% else %}
 {% include "components/empty_state.html" with message="No results yet." only %}
 {% endif %}

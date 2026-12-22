@@ -1,5 +1,7 @@
+{% load ui %}
 {# Result slips as a table; shared by the all-results page and the live display #}
 {# (which passes hide_started: a room reading the screen has no use for it). #}
+{% data_table scroll=table_scroll narrow=table_narrow %}
 <table{% if table_class %} class="{{ table_class }}"{% endif %}>
     <thead>
         <tr>
@@ -22,3 +24,4 @@
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}

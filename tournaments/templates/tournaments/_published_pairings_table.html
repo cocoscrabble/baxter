@@ -1,3 +1,4 @@
+{% load ui %}
 {% comment %}
 One round of published pairings: ``rows`` of AnnotatedPairing. A played game
 shows its score; an unplayed one a Submit result link unless ``readonly``.
@@ -5,6 +6,7 @@ shows its score; an unplayed one a Submit result link unless ``readonly``.
 pairings get the whole width). Shared by the public pairings pages and the
 live display.
 {% endcomment %}
+{% data_table scroll=table_scroll narrow=table_narrow %}
 <table class="published-pairings-table{% if table_class %} {{ table_class }}{% endif %}">
     {% if hide_result %}
     <colgroup><col style="width: 12%"><col style="width: 44%"><col style="width: 44%"></colgroup>
@@ -39,3 +41,4 @@ live display.
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}

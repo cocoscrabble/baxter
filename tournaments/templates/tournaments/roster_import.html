@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}PlayerDB Sync - Baxter{% endblock %}
 
@@ -81,6 +82,7 @@ nothing.
 This is a guess, so nothing has been changed for them yet. Confirming keeps the
 guest's entrants and results and moves them onto the real number.</p>
 
+{% data_table scroll=False %}
 <table>
     <thead>
         <tr><th>Player</th><th>Now</th><th>Becomes</th><th>Rating</th><th></th></tr>
@@ -104,6 +106,7 @@ guest's entrants and results and moves them onto the real number.</p>
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}
 {% endif %}
 
 <p>Note: To sync the WESPA database, <a href="{% url 'wespa_import' %}">go here</a>.</p>

@@ -1,3 +1,4 @@
+{% load ui %}
 {% comment %}
 One table of tournaments, used for all three groups on the list page (real,
 test, what-if) so the row markup lives once.
@@ -12,6 +13,7 @@ Parameters:
 The date is always ``start_date``: for a real tournament that is when it is
 played, and both sandbox kinds set it to the day they were made.
 {% endcomment %}
+{% data_table scroll=False %}
 <table>
     <thead>
         <tr>
@@ -43,3 +45,4 @@ played, and both sandbox kinds set it to the day they were made.
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}WESPA Ratings - Baxter{% endblock %}
 
@@ -84,6 +85,7 @@ one.</p>
 
 {% for entry in pending %}
 <h3>{{ entry.name }}</h3>
+{% data_table scroll=False %}
 <table>
     <thead>
         <tr><th>Baxter player</th><th>CoCo</th><th>WESPA</th><th>Link to</th></tr>
@@ -111,6 +113,7 @@ one.</p>
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}
 {% endfor %}
 {% endif %}
 
@@ -126,6 +129,7 @@ right is the usual reason a pull could not match them.</p>
 </form>
 
 {% if search_results %}
+{% data_table scroll=False %}
 <table>
     <thead>
         <tr><th>WESPA player</th><th>Country</th><th>Rating</th><th></th></tr>
@@ -149,6 +153,7 @@ right is the usual reason a pull could not match them.</p>
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}
 {% elif search_query %}
 <p class="note">Nobody in the WESPA list matches “{{ search_query }}”.
 {% if not mirror_count %}The list is empty — pull it first.{% endif %}</p>
@@ -169,6 +174,7 @@ answer. Unlinked ones sort first — those are the rows with work in them.
 could be seeded from. Most of the unlinked ones have never played a WESPA event
 and there is nothing to find; link the ones that are spelled differently in the
 two lists.</p>
+{% data_table scroll=False %}
 <table>
     <thead>
         <tr><th>Player</th><th>Number</th><th>WESPA rating</th><th>Linked to</th><th></th></tr>
@@ -200,6 +206,7 @@ two lists.</p>
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}
 {% if guests_truncated %}
 <p class="note">Showing the first {{ guests|length }} of
 {{ guest_total }}, unlinked first.</p>

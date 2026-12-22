@@ -1,4 +1,5 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Playoff settings - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
@@ -84,6 +85,7 @@
       optional series to 0 to leave it out. Note that a concurrent playoff has to play
       every series, since we want every player in the room to have a game.
     </p>
+    {% data_table scroll=False %}
     <table>
       <thead>
         <tr><th>Series</th><th class="num">Games</th></tr>
@@ -102,6 +104,7 @@
         {% endfor %}
       </tbody>
     </table>
+    {% enddata_table %}
   </section>
 
   <section class="page-section">
@@ -118,6 +121,7 @@
       since the order confirmed here is the one the bracket keeps for good.
       {% endif %}
     </p>
+    {% data_table scroll=False %}
     <table>
       <thead>
         <tr><th class="num">Seed</th><th>Player</th>{% if form.qualification_round %}<th class="num">Record</th><th class="num">Spread</th>{% endif %}</tr>
@@ -141,6 +145,7 @@
         {% endfor %}
       </tbody>
     </table>
+    {% enddata_table %}
   </section>
 
   {% if not has_results %}

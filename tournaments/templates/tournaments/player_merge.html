@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Merge Guest Players - Baxter{% endblock %}
 
@@ -22,6 +23,7 @@ the guest played in, and cannot be undone from here.</p>
 refused if both players are entered in the same division.</p>
 
 {% if candidates %}
+{% data_table scroll=False %}
 <table>
     <thead>
         <tr><th>Guest</th><th>Played in</th><th>Merge into</th></tr>
@@ -52,6 +54,7 @@ refused if both players are entered in the same division.</p>
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}
 {% else %}
 <p>No guest player shares a name with a CoCo player.</p>
 {% endif %}

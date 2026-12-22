@@ -140,6 +140,6 @@ Current plans:
   small component layer on Django's own tools (includes with `only`, block
   tags, template partials, the form renderer), not django-cotton; three named
   breakpoints; tables, two-column layouts, badges, messages and forms moved
-  onto it, with a guard test. Not a visual redesign. **Phases 0–1 done** (the `tools/ui-sweep/`
-  screenshot sweep and its phone acceptance list; the component scaffolding);
-  phases 2–7 not started.
+  onto it, with a guard test. Not a visual redesign. **Phases 0–2 done** (the `tools/ui-sweep/`
+  screenshot sweep and its phone acceptance list; the component scaffolding;
+  every table in the table shell); phases 3–7 not started.

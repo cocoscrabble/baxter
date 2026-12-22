@@ -1,6 +1,6 @@
 # UI components: consistent views, mobile fixed in one place
 
-Status: **phases 0–1 done**; phases 2–7 not started. Code references are pinned
+Status: **phases 0–2 done**; phases 3–7 not started. Code references are pinned
 to `10a8685`.
 
 ## Goal
@@ -220,6 +220,17 @@ table, and the rest stay on `.standings-table`.
 
 This is first because it has the most bare uses and is where pages most often
 break on a phone.
+
+**Done, as a refactor only.** 31 tables are in the shell; the 32nd, the
+standings embed's `coco-results`, is markup for other websites and is exempt.
+To change no page, the shell takes `scroll=False` for the 22 tables that had no
+wrapper and renders them as they were. That argument marks every table the
+phone fix has to decide: `git grep "data_table scroll=False"`. The four feature
+table partials whose wrapping depends on the page (standings, results, stats,
+published pairings) take `table_scroll`/`table_narrow` from their includer,
+following the `table_class` they already took. The standings table's own
+phone rules stay on `.standings-table` until that fix. Sweep: no capture
+changed outside the known noise.
 
 ### Phase 3: the two-column layout
 

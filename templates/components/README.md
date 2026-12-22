@@ -23,5 +23,10 @@ fix, is made once. The rules and the reasons are in
 
 | Component | Kind | Inputs | Phone behaviour |
 |---|---|---|---|
+| `data_table.html`, `{% data_table %}` | wrapper | `scroll` (default on), `narrow`; a feature table partial passes its includer's `table_scroll` / `table_narrow` | with `scroll`, a table wider than the page scrolls sideways in its box; `scroll=False` tables are unwrapped and widen the page (sweep finding 1) |
 | `empty_state.html` | leaf | `message` | none needed |
 | `settings_field.html` | leaf | `field` (a bound form field) | none yet: rows keep two columns (sweep finding 3) |
+
+Every `<table>` sits inside `{% data_table %}`, except the standings embed's
+`coco-results` table (`division_standings_embed.html`), which is markup for
+other websites and carries its own styles.

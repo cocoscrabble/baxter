@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Users - Baxter{% endblock %}
 
@@ -16,6 +17,7 @@
 below your own; to change your own, use
 <a href="{% url 'password_change' %}">Change password</a>.</p>
 
+{% data_table scroll=False %}
 <table>
     <thead>
         <tr>
@@ -40,4 +42,5 @@ below your own; to change your own, use
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}
 {% endblock %}

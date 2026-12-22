@@ -1,3 +1,4 @@
+{% load ui %}
 <div id="division-management" data-signals="{showForm: '', renamingPk: 0, renameName: ''}">
 
 {% if rename_error %}<p class="error">{{ rename_error }}</p>{% endif %}
@@ -27,6 +28,7 @@
     </form>
 </div>
 
+{% data_table scroll=False %}
 <table>
     <thead>
         <tr>
@@ -78,5 +80,6 @@
         {% endif %}
     </tbody>
 </table>
+{% enddata_table %}
 
 </div>

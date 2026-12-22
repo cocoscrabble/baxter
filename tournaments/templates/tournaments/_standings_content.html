@@ -31,9 +31,7 @@ numbers of games, and they are not the finishing order — the bracket is.
 <h2>After round {{ round }}</h2>
 </div>
 {% if standings %}
-<div class="table-scroll table-narrow">
-{% include "tournaments/_standings_table.html" %}
-</div>
+{% include "tournaments/_standings_table.html" with table_scroll=True table_narrow=True %}
 {% else %}
 {% include "components/empty_state.html" with message="No results yet." only %}
 {% endif %}

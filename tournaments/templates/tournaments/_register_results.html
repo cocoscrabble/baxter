@@ -1,3 +1,4 @@
+{% load ui %}
 {% comment %}
 Search results for the registration page. Its own fragment so the search can be
 re-run without disturbing the registration form beside it.
@@ -20,6 +21,7 @@ above it would only be telling the director something they can already see.
 {% endcomment %}
 {% if search_results %}
   <h3>Players Found ({{ search_results|length }})</h3>
+  {% data_table scroll=False %}
   <table>
     <thead>
       <tr>
@@ -45,6 +47,7 @@ above it would only be telling the director something they can already see.
       {% endfor %}
     </tbody>
   </table>
+  {% enddata_table %}
 {% endif %}
 
 {% comment %}
@@ -60,6 +63,7 @@ are in the table above, under the number they will actually be entered on.
 {% endcomment %}
 {% if wespa_results %}
   <h3>In the WESPA list, not in Baxter ({{ wespa_results|length }})</h3>
+  {% data_table scroll=False %}
   <table>
     <thead>
       <tr>
@@ -83,4 +87,5 @@ are in the table above, under the number they will actually be entered on.
       {% endfor %}
     </tbody>
   </table>
+  {% enddata_table %}
 {% endif %}

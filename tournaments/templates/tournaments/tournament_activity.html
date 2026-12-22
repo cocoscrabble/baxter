@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Activity - {{ tournament.name }} - Baxter{% endblock %}
 
@@ -46,7 +47,7 @@ Activity
 {% endif %}
 
 {% if events %}
-<div class="table-scroll">
+{% data_table %}
 <table>
     <thead>
         <tr>
@@ -95,7 +96,7 @@ Activity
         {% endfor %}
     </tbody>
 </table>
-</div>
+{% enddata_table %}
 
 {% if page_obj.has_other_pages %}
 <nav class="log-pager">

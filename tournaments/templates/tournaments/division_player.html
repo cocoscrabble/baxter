@@ -1,4 +1,5 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}{% if entrant %}{{ entrant.display_name }} - {% endif %}Player - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
@@ -30,7 +31,7 @@
 <section>
 <h2>Rounds</h2>
 {% if rounds %}
-<div class="table-scroll table-narrow">
+{% data_table narrow=True %}
 <table class="player-rounds">
     <thead>
         <tr>
@@ -63,7 +64,7 @@
         {% endfor %}
     </tbody>
 </table>
-</div>
+{% enddata_table %}
 {% else %}
 {% include "components/empty_state.html" with message="No results recorded for this player yet." only %}
 {% endif %}
@@ -73,7 +74,7 @@
 <section>
 <h2>Opponents</h2>
 {% if played or unplayed %}
-<div class="table-scroll table-narrow">
+{% data_table narrow=True %}
 <table class="player-opponents">
     <thead>
         <tr>
@@ -102,7 +103,7 @@
         {% endfor %}
     </tbody>
 </table>
-</div>
+{% enddata_table %}
 {% else %}
 {% include "components/empty_state.html" with message="No other players in this division." only %}
 {% endif %}

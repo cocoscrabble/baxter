@@ -1,3 +1,5 @@
+{% load ui %}
+{% data_table scroll=table_scroll narrow=table_narrow %}
 <table class="standings-table{% if table_class %} {{ table_class }}{% endif %}">
     <thead>
         <tr>
@@ -20,3 +22,4 @@
         {% endfor %}
     </tbody>
 </table>
+{% enddata_table %}
