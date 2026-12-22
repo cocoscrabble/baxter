@@ -26,7 +26,7 @@ live display.
         <tr>
             <td class="pairing-table-number">{{ entry.pairing.table_label|default:entry.pairing.table }}</td>
             <td class="pairing-player pairing-first">{{ entry.pairing.first.display_name }} (#{{ entry.pairing.first.number }})</td>
-            <td class="pairing-player pairing-second">{% if entry.absence %}<span class="tag tag-{{ entry.absence }}">{{ entry.absence }}</span>{% else %}{{ entry.pairing.second.display_name }} (#{{ entry.pairing.second.number }}){% endif %}</td>
+            <td class="pairing-player pairing-second">{% if entry.absence %}{% include "components/badge.html" with label=entry.absence kind=entry.absence shape="tag" only %}{% else %}{{ entry.pairing.second.display_name }} (#{{ entry.pairing.second.number }}){% endif %}</td>
             {% if hide_result %}
             {% elif entry.result %}
             <td class="pairing-action num">{{ entry.result }}</td>

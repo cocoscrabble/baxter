@@ -24,7 +24,7 @@
 <p class="player-summary">
     Seed #{{ entrant.number }} · Rating {{ entrant.rating }}
     {% if standing %} · Rank {{ standing.rank }} · {{ standing.record }} · Spread {{ standing.spread }} · Firsts {{ standing.starts }}{% endif %}
-    {% if entrant.dropped %} <span class="tag tag-dropped">withdrew</span>{% endif %}
+    {% if entrant.dropped %} {% include "components/badge.html" with label="withdrew" kind="dropped" shape="tag" only %}{% endif %}
 </p>
 
 <div class="player-panels">
@@ -87,7 +87,7 @@
     <tbody>
         {% for o in played %}
         <tr{% if o.entrant.dropped %} class="row-dropped"{% endif %}>
-            <td><a href="?player={{ o.entrant.player.player_number|urlencode }}">{{ o.entrant.display_name }}</a> <span class="standings-player-number">(#{{ o.entrant.number }})</span>{% if o.entrant.dropped %} <span class="tag tag-dropped">withdrew</span>{% endif %}</td>
+            <td><a href="?player={{ o.entrant.player.player_number|urlencode }}">{{ o.entrant.display_name }}</a> <span class="standings-player-number">(#{{ o.entrant.number }})</span>{% if o.entrant.dropped %} {% include "components/badge.html" with label="withdrew" kind="dropped" shape="tag" only %}{% endif %}</td>
             <td class="num">{{ o.games }}</td>
             <td class="num">{{ o.record }}</td>
             <td>{{ o.rounds|join:", " }}</td>
@@ -95,7 +95,7 @@
         {% endfor %}
         {% for o in unplayed %}
         <tr class="opponent-unplayed">
-            <td><a href="?player={{ o.entrant.player.player_number|urlencode }}">{{ o.entrant.display_name }}</a> <span class="standings-player-number">(#{{ o.entrant.number }})</span>{% if o.entrant.dropped %} <span class="tag tag-dropped">withdrew</span>{% endif %}</td>
+            <td><a href="?player={{ o.entrant.player.player_number|urlencode }}">{{ o.entrant.display_name }}</a> <span class="standings-player-number">(#{{ o.entrant.number }})</span>{% if o.entrant.dropped %} {% include "components/badge.html" with label="withdrew" kind="dropped" shape="tag" only %}{% endif %}</td>
             <td class="num">0</td>
             <td class="num"></td>
             <td>Not played</td>

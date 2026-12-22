@@ -1311,7 +1311,7 @@ td a:hover {
 }
 
 .standings-player-number,
-.standings-table .tag {
+.standings-table .badge {
     white-space: nowrap;
 }
 
@@ -1539,42 +1539,6 @@ dd {
     padding: 6px 10px;
 }
 
-.test-badge {
-    display: inline-block;
-    background-color: var(--color-test-badge);
-    color: #333;
-    font-size: 0.75em;
-    font-weight: bold;
-    padding: 1px 6px;
-    border-radius: var(--radius-sm);
-    vertical-align: middle;
-}
-
-/* A pairing row that is not a game. A bye and a forfeit are the same shape --
-   one real entrant against the bye entrant -- so the label is what tells a
-   director which they are looking at (plans/PLAN_FORFEITS.md). */
-.tag-bye,
-.tag-forfeit {
-    display: inline-block;
-    font-size: 0.75em;
-    font-weight: bold;
-    padding: 1px 6px;
-    border-radius: var(--radius-sm);
-    vertical-align: middle;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.tag-bye {
-    background-color: var(--color-muted-bg);
-    color: #fff;
-}
-
-.tag-forfeit {
-    background-color: var(--color-danger);
-    color: #fff;
-}
-
 /* Per-player forfeit buttons on a published round's unplayed games. */
 .btn-forfeit {
     font-size: 0.8rem;
@@ -1586,18 +1550,6 @@ dd {
 .btn-small {
     font-size: 0.8rem;
     padding: 3px 10px;
-}
-
-/* Marker for a withdrawn (dropped) entrant in standings/entrant lists. */
-.tag-dropped {
-    display: inline-block;
-    background-color: var(--color-muted-bg);
-    color: #fff;
-    font-size: 0.75em;
-    font-weight: bold;
-    padding: 1px 6px;
-    border-radius: var(--radius-sm);
-    vertical-align: middle;
 }
 
 .row-dropped {
@@ -1690,24 +1642,6 @@ dd {
 .btn-unpublish-round:hover {
     background-color: var(--color-muted);
 }
-
-.round-status-badge {
-    display: inline-block;
-    font-size: 0.6em;
-    font-weight: bold;
-    padding: 2px var(--space-sm);
-    border-radius: var(--radius);
-    vertical-align: middle;
-    text-transform: uppercase;
-}
-
-.badge-finished { background-color: var(--color-finished-light); color: var(--color-finished); }
-.badge-in-progress { background-color: var(--color-in-progress-light); color: var(--color-in-progress); }
-.badge-pairable { background-color: var(--color-pairable-light); color: var(--color-pairable); }
-.badge-published { background-color: var(--color-published-light); color: var(--color-published); }
-.badge-future { background-color: var(--color-future-light); color: var(--color-future); }
-.badge-error { background-color: #fdecea; color: #b3261e; }
-.badge-ok { background-color: var(--color-success-bg); color: var(--color-success-text); }
 
 /* ── Inline fixed pairings (pairings tab) ──────────────────── */
 .fixed-pairings-section {
@@ -2047,18 +1981,6 @@ h3 + .note {
 
 .playoff-status {
     margin: 0 0 var(--space-sm);
-}
-
-/* Same shape as the round-status badges on the pairings tab, reusing their
-   colour modifiers (badge-finished, badge-in-progress, …). */
-.playoff-tag {
-    display: inline-block;
-    font-size: 0.7em;
-    font-weight: bold;
-    padding: 2px var(--space-sm);
-    border-radius: var(--radius);
-    vertical-align: middle;
-    text-transform: uppercase;
 }
 
 /* An unpublished playoff game whose start the director fixed (Pair Rounds). */
@@ -2569,4 +2491,82 @@ h3 + .note {
         grid-column: 1;
         grid-row: auto;
     }
+}
+
+/* ── Component: badge (components/badge.html) ── */
+/* `.badge` itself has no rule: a badge with no shape and no kind is a plain
+   label (Registration's "tentative" and "playing up").
+
+   Shapes are the size and corners of the three families the component
+   replaced, kept apart until the visual pass decides whether they merge. */
+
+/* status: a heading's badge (a round's state, What-if/Actual, the admin log). */
+.badge--status {
+    display: inline-block;
+    font-size: 0.6em;
+    font-weight: bold;
+    padding: 2px var(--space-sm);
+    border-radius: var(--radius);
+    vertical-align: middle;
+    text-transform: uppercase;
+}
+
+/* series: playoff labels (a series' state, a game's series, a fixed start). */
+.badge--series {
+    display: inline-block;
+    font-size: 0.7em;
+    font-weight: bold;
+    padding: 2px var(--space-sm);
+    border-radius: var(--radius);
+    vertical-align: middle;
+    text-transform: uppercase;
+}
+
+/* tag: a marker in a cell or beside a name (bye, forfeit, withdrew, test). */
+.badge--tag {
+    display: inline-block;
+    font-size: 0.75em;
+    font-weight: bold;
+    padding: 1px 6px;
+    border-radius: var(--radius-sm);
+    vertical-align: middle;
+}
+
+/* Kinds are the colours. The status colours are tuned for contrast (see the
+   tokens); do not lighten them. */
+.badge-finished { background-color: var(--color-finished-light); color: var(--color-finished); }
+.badge-in-progress { background-color: var(--color-in-progress-light); color: var(--color-in-progress); }
+.badge-pairable { background-color: var(--color-pairable-light); color: var(--color-pairable); }
+.badge-published { background-color: var(--color-published-light); color: var(--color-published); }
+.badge-future { background-color: var(--color-future-light); color: var(--color-future); }
+.badge-error { background-color: #fdecea; color: #b3261e; }
+.badge-ok { background-color: var(--color-success-bg); color: var(--color-success-text); }
+
+/* A pairing row that is not a game. A bye and a forfeit are the same shape --
+   one real entrant against the bye entrant -- so the label is what tells a
+   director which they are looking at (plans/PLAN_FORFEITS.md). */
+.badge-bye,
+.badge-forfeit {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #fff;
+}
+
+.badge-bye {
+    background-color: var(--color-muted-bg);
+}
+
+.badge-forfeit {
+    background-color: var(--color-danger);
+}
+
+/* A withdrawn entrant, in standings and entrant lists. */
+.badge-dropped {
+    background-color: var(--color-muted-bg);
+    color: #fff;
+}
+
+.badge-test {
+    background-color: var(--color-test-badge);
+    color: #333;
 }

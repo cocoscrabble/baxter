@@ -9,7 +9,7 @@
     <div class="pairings-main">
         <div class="round-header">
             <h2>Round {{ target_round }}
-                <span class="round-status-badge badge-pairable">What-if</span>
+                {% include "components/badge.html" with label="What-if" kind="pairable" shape="status" only %}
             </h2>
             <p>{{ strategy }} off {% if based_on == 0 %}seedings{% else %}round {{ based_on }} standings{% endif %}</p>
         </div>
@@ -23,7 +23,7 @@
     <div class="pairings-main">
         <div class="round-header">
             <h2>Round {{ target_round }}
-                <span class="round-status-badge badge-finished">Actual</span>
+                {% include "components/badge.html" with label="Actual" kind="finished" shape="status" only %}
             </h2>
             <p>{% if actual_strategy %}{{ actual_strategy }} off {% if actual_based_on == 0 %}seedings{% else %}round {{ actual_based_on }} standings{% endif %} &middot; {% endif %}&#x2713; = same pairing as the what-if</p>
         </div>

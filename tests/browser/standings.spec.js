@@ -29,7 +29,7 @@ function standingsTable({ includeFirsts, includeTies = true }) {
         <td class="standings-player" title="${player} (#${number})${dropped ? " — withdrew" : ""}">
           <span class="standings-player-name">${player}</span>
           <span class="standings-player-number">(#${number})</span>
-          ${dropped ? '<span class="tag tag-dropped">withdrew</span>' : ""}
+          ${dropped ? '<span class="badge badge--tag badge-dropped">withdrew</span>' : ""}
         </td>
         <td class="num standings-record">${score}</td>
         <td class="num standings-spread">${spread}</td>
@@ -206,7 +206,7 @@ for (const width of mobileWidths) {
       expect(numberFit).toEqual({ fits: true, whiteSpace: "nowrap" });
 
       const dropped = page.locator('td[title="Eric Fox (#5) — withdrew"]');
-      const droppedTagFit = await dropped.locator(".tag-dropped").evaluate((tag) => {
+      const droppedTagFit = await dropped.locator(".badge-dropped").evaluate((tag) => {
         const tagRect = tag.getBoundingClientRect();
         const cellRect = tag.closest("td").getBoundingClientRect();
         return {

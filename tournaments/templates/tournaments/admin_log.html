@@ -48,7 +48,7 @@ tournament are in that tournament's own activity log.</p>
             <td class="log-when">{{ action.created_at|date:"j M Y, H:i T" }}</td>
             <td>{% if action.actor %}{{ action.actor.username }}{% elif action.actor_name %}{{ action.actor_name }}{% else %}<em>scheduled</em>{% endif %}</td>
             <td>{{ action.get_kind_display }}</td>
-            <td>{% if action.ok %}<span class="round-status-badge badge-ok">OK</span>{% else %}<span class="round-status-badge badge-error">Failed</span>{% endif %}</td>
+            <td>{% if action.ok %}{% include "components/badge.html" with label="OK" kind="ok" shape="status" only %}{% else %}{% include "components/badge.html" with label="Failed" kind="error" shape="status" only %}{% endif %}</td>
             <td>
                 {{ action.summary }}
                 {% if action.error %}<div class="error">{{ action.error }}</div>{% endif %}

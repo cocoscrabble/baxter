@@ -1,6 +1,6 @@
 # UI components: consistent views, mobile fixed in one place
 
-Status: **phases 0–3 done**; phases 4–7 not started. Code references are pinned
+Status: **phases 0–4 done**; phases 5–7 not started. Code references are pinned
 to `10a8685`.
 
 ## Goal
@@ -260,6 +260,20 @@ One badge component (`components/badge.html`, inputs `kind` and `label`)
 covering absence, dropped, round status, playoff and test-division badges. The
 three class families merge into one (`.badge .badge-<kind>`), keeping the
 status colours, which are tuned for contrast and must not change.
+
+**Done, as a refactor only.** One component, `components/badge.html`, for all
+24 badges. The families differed in size as well as colour (0.6em, 0.7em and
+0.75em; two corner radii; some uppercase), so the component takes the colour as
+`kind` and the old size and corners as `shape` (`status`, `series`, `tag`),
+kept apart until the visual pass decides whether they merge. A badge with
+neither is a plain label: Registration's "tentative" and "playing up" never had
+a style, and still have none. The round-status presenter now hands the
+template a kind (`finished`), not a class name. The entrants embed, which
+carries its own styles for other sites, follows the renamed withdrew class.
+The sweep shows withdrew, bye, round-status, series-state, test-division and
+Explore badges; forfeit, "Start fixed", the admin log's OK/Failed and a tied
+series are not in the seed, but their shape and kind rules are the old
+declarations moved unchanged.
 
 ### Phase 5: page head, messages, empty states
 

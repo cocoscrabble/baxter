@@ -106,21 +106,22 @@ class RoundTabStatus(Enum):
         return self.value
 
     @property
-    def badge_class(self) -> str:
-        return _BADGE_CLASSES[self]
+    def badge_kind(self) -> str:
+        """The ``kind`` of its badge (components/badge.html)."""
+        return _BADGE_KINDS[self]
 
     @property
     def badge_label(self) -> str:
         return _BADGE_LABELS[self]
 
 
-_BADGE_CLASSES = {
-    RoundTabStatus.FINISHED: "badge-finished",
-    RoundTabStatus.IN_PROGRESS: "badge-in-progress",
-    RoundTabStatus.PUBLISHED: "badge-published",
-    RoundTabStatus.PAIRABLE: "badge-pairable",
-    RoundTabStatus.FUTURE: "badge-future",
-    RoundTabStatus.ERROR_NO_PAIRINGS: "badge-error",
+_BADGE_KINDS = {
+    RoundTabStatus.FINISHED: "finished",
+    RoundTabStatus.IN_PROGRESS: "in-progress",
+    RoundTabStatus.PUBLISHED: "published",
+    RoundTabStatus.PAIRABLE: "pairable",
+    RoundTabStatus.FUTURE: "future",
+    RoundTabStatus.ERROR_NO_PAIRINGS: "error",
 }
 
 _BADGE_LABELS = {
@@ -472,7 +473,7 @@ class PairingsPresenter:
         sel = self.selected_tab
         if sel:
             context["selected_status"] = sel["status"]
-            context["selected_status_badge_class"] = sel["_enum"].badge_class
+            context["selected_status_badge_kind"] = sel["_enum"].badge_kind
             context["selected_status_badge_label"] = sel["_enum"].badge_label
             context["round_label"] = sel["label"]
             if sel["status"] == "pairable":

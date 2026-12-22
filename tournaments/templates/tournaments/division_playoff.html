@@ -54,16 +54,16 @@
 
       <p class="playoff-status">
         {% if series.status == "clinched" %}
-          <span class="playoff-tag badge-finished">{{ series.winner }} wins</span>
+          {% with label=series.winner|add:" wins" %}{% include "components/badge.html" with label=label kind="finished" shape="series" only %}{% endwith %}
           {% if series.decided_by == "spread" %}
             on series spread ({{ series.high_spread }} to {{ series.high }})
           {% endif %}
         {% elif series.status == "tied" %}
-          <span class="playoff-tag badge-error">Tied — needs a decider</span>
+          {% include "components/badge.html" with label="Tied — needs a decider" kind="error" shape="series" only %}
         {% elif series.status == "in_progress" %}
-          <span class="playoff-tag badge-in-progress">In progress</span>
+          {% include "components/badge.html" with label="In progress" kind="in-progress" shape="series" only %}
         {% else %}
-          <span class="playoff-tag badge-published">Scheduled</span>
+          {% include "components/badge.html" with label="Scheduled" kind="published" shape="series" only %}
         {% endif %}
       </p>
 

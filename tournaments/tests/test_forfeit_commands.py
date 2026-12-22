@@ -579,8 +579,8 @@ class ForfeitSurfaceTests(PrintedRoundBase):
         body = self.client.get(
             reverse("round_pairings_tab", args=(*self.slugs, 1))
         ).content.decode()
-        self.assertIn("tag-forfeit", body)
-        self.assertIn("tag-bye", body)
+        self.assertIn("badge-forfeit", body)
+        self.assertIn("badge-bye", body)
 
     def test_the_public_pairings_page_offers_no_slip_for_an_absence(self):
         self.publish(1)
@@ -592,7 +592,7 @@ class ForfeitSurfaceTests(PrintedRoundBase):
         body = self.client.get(
             reverse("division_pairings", args=self.slugs)
         ).content.decode()
-        self.assertIn("tag-forfeit", body)
+        self.assertIn("badge-forfeit", body)
 
     def test_the_settings_page_saves_the_absence_rule(self):
         url = reverse("division_settings", args=self.slugs)

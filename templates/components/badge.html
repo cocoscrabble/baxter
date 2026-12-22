@@ -1,0 +1,18 @@
+{% comment %}
+Badge: a short label in a coloured box, inline with text.
+
+Inputs (include it `with … only`):
+- label: the text.
+- kind: the colour. Round and series states: finished, in-progress,
+  pairable, published, future, error, ok. Rows and players: bye, forfeit,
+  dropped. Divisions: test. None for an unstyled label.
+- shape: the size and corners, kept from the three families the component
+  replaced until the visual pass decides whether they merge: status (a
+  heading's badge), series (playoff labels), tag (a cell's marker). None
+  for an unstyled label.
+- title: optional hover text.
+- extra_class: optional class for the caller's own placement.
+
+Inline, so this template must output no whitespace around the span: a
+stray newline would show as a space beside the badge.
+{% endcomment %}<span class="badge{% if shape %} badge--{{ shape }}{% endif %}{% if kind %} badge-{{ kind }}{% endif %}{% if extra_class %} {{ extra_class }}{% endif %}"{% if title %} title="{{ title }}"{% endif %}>{{ label }}</span>

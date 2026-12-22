@@ -23,6 +23,7 @@ fix, is made once. The rules and the reasons are in
 
 | Component | Kind | Inputs | Phone behaviour |
 |---|---|---|---|
+| `badge.html` | leaf | `label`; `kind` (colour: finished, in-progress, pairable, published, future, error, ok, bye, forfeit, dropped, test); `shape` (`status`, `series`, `tag`); `title`, `extra_class` | none needed; inline, so the template emits no whitespace |
 | `data_table.html`, `{% data_table %}` | wrapper | `scroll` (default on), `narrow`; a feature table partial passes its includer's `table_scroll` / `table_narrow` | with `scroll`, a table wider than the page scrolls sideways in its box; `scroll=False` tables are unwrapped and widen the page (sweep finding 1) |
 | `empty_state.html` | leaf | `message` | none needed |
 | `split.html`, `{% split %}` | wrapper | `layout` (`main-side`, `main-panel`, `halves`, `halves-shrink`), `collapse` (`"tablet"`, or `980` on Pair Rounds and Explore until the phone fixes), `on`, `id`, `hidden` | one column at the collapse width; `main-panel`'s panel, written first, stacks on top |
