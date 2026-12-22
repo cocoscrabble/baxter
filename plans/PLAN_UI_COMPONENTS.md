@@ -1,6 +1,7 @@
 # UI components: consistent views, mobile fixed in one place
 
-Status: **planned**, not started. Code references are pinned to `10a8685`.
+Status: **phase 0 done**; phases 1–7 not started. Code references are pinned
+to `10a8685`.
 
 ## Goal
 
@@ -132,6 +133,59 @@ split's route sweep.
 
 Its first run gives the baseline images and a written list of the phone
 problems it shows. That list is the acceptance list for the phases below.
+
+**Done.** `tools/ui-sweep/run.sh [out-dir]` (default `tools/ui-sweep/out/`,
+gitignored) seeds a temp database with `seed.py`, serves it on port 8017, and
+runs `sweep.js`, about a minute in all. The seed is deterministic: an odd
+13-player field with long and accented names, a withdrawal, a round in
+progress, a test division, and a Final Four part-way through. Pages come from
+the URL resolver, kept if they answer a whole HTML page, so new views are swept
+automatically: 122 as an editor, 38 logged out. Output: a full-page PNG per page
+per width, `report.md`/`report.json` with the phone measurements, and the
+server log.
+
+At 375px the sweep records three kinds of finding: an element sticking out
+past the screen (and so widening the page), one that would stick out when its
+closed `<details>` menu is opened, and a scrolling container hiding part of its
+content.
+
+### Phase 0 findings: the acceptance list
+
+From the first sweep, at `10a8685`. 29 of 160 phone captures are wider than the
+screen. Each item names the phase that should fix it.
+
+1. **Tables with no scroll wrapper widen the page** (phase 2):
+   - Pair Rounds, the round's table: 184px. It spills out of its tab panel.
+   - Registration (`register/`): 163px.
+   - Playoff setup, the qualifiers table: 139px.
+   - Statistics (`statistics/`, public too): 71px.
+2. **Scrolling tables hide what matters** (phase 2, which decides the table
+   shell's phone behaviour): Entrants hides the Withdraw buttons (72px, cut to
+   a sliver); Ratings 264px (public too); Player 246px; Results 127px (public
+   too); Activity about 30px.
+3. **Settings rows do not stack** (phase 5 or 6, wherever `_settings_field`
+   lands; worth bringing forward, it is the worst): the label-and-control grid
+   keeps two columns, so a long option widens playoff setup by 452px and
+   Settings by 58px.
+4. **Form controls wider than the screen** (phase 6): the result form's game
+   picker, `select#id_pairing`, by 65px (public: the submit-a-result page);
+   the board-tables editor's label and Generate button, by up to 316px.
+5. **The Settings ▾ menu opens off screen** (navigation, see the open
+   question on the page head): on a playoff division the extra Playoff tab
+   pushes Settings ▾ right, and its panel, anchored at its left edge, sticks
+   out 59px when opened. Every editor division page.
+6. **An unwrapped command line**: player import, a `<code>` line, 8px (phase 5,
+   with the base text styles).
+
+Recorded but out of scope (decision 7): the Tabulator grids scroll sideways on
+every editor grid page (100–500px hidden), and the live results and statistics
+tables are 24–75px too wide at phone width, though venue screens are the target.
+
+The sweep's own database sometimes answers the presence heartbeat
+(`editgrid/models.py`, `heartbeat`) with a 500: `sqlite3.OperationalError:
+database is locked`, a heartbeat writing while a page load writes. It is an
+artefact of running on SQLite (production is Postgres), seen in two sweeps out
+of five; `run.sh` prints it so a real error is not missed among them.
 
 ### Phase 1: foundations
 

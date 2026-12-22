@@ -82,3 +82,4 @@ scrabble-pairing-py/target/
 
 # vendored code for Testing
 vendor/
+tools/ui-sweep/out/
