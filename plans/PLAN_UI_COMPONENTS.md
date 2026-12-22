@@ -191,6 +191,12 @@ screen. Each item names the phase that should fix it.
 6. **An unwrapped command line**: player import, a `<code>` line, 8px (phase 5,
    with the base text styles).
 
+7. **Found by later sweeps:** Explore's comparison (up to 203px) and the
+   Pair Rounds landing page (36px) were wider than a phone: a collapsed
+   `{% split %}` was a `1fr` column, which cannot shrink below its content,
+   so a wide table widened it instead of scrolling. **Fixed:** collapsed
+   columns are `minmax(0, 1fr)`.
+
 Recorded but out of scope (decision 7): the Tabulator grids scroll sideways on
 every editor grid page (100–500px hidden), and the live results and statistics
 tables are 24–75px too wide at phone width, though venue screens are the target.

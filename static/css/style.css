@@ -2457,10 +2457,13 @@ h3 + .note {
 
 /* One column when narrow. Clearing the explicit placement lets the children
    flow in markup order, so main-panel's panel stacks on top. `.split.` raises
-   the reset to the specificity of the placement rules it overrides. */
+   the reset to the specificity of the placement rules it overrides.
+   `minmax(0, 1fr)`, not `1fr`: a bare 1fr track cannot shrink below its
+   content's minimum width, so one wide table would widen the column and the
+   page instead of scrolling inside its own box. */
 @media (max-width: 900px) {
     .split--collapse-tablet {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .split.split--collapse-tablet > * {
         grid-column: 1;
@@ -2472,7 +2475,7 @@ h3 + .note {
    to tablet with the phone fixes. */
 @media (max-width: 980px) {
     .split--collapse-980 {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .split.split--collapse-980 > * {
         grid-column: 1;
