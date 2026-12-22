@@ -991,6 +991,13 @@ input[type="number"] {
     box-sizing: border-box;
 }
 
+/* A select is as wide as its longest option (a result form's game is two
+   full names), so cap it at its container: on a phone it shortens the shown
+   text instead of widening the page. */
+select {
+    max-width: 100%;
+}
+
 /* A pairing that appears on both the what-if and actual side. */
 .common-mark {
     color: var(--color-finished);

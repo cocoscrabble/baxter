@@ -174,7 +174,8 @@ screen. Each item names the phase that should fix it.
    **Fixed:** on a phone the grid is one column (label, control, help) and
    a select is capped at the screen width.
 4. **Form controls wider than the screen** (phase 6): the result form's game
-   picker, `select#id_pairing`, by 65px (public: the submit-a-result page);
+   picker, `select#id_pairing`, by 65px (public: the submit-a-result page)
+   (**fixed:** every select is capped at its container's width);
    the board-tables editor's label and Generate button, by up to 316px.
    **Fixed (board tables):** the page is `{% split layout="main-fit" %}` (a
    side column as wide as its figure), so the explainer stacks under the
