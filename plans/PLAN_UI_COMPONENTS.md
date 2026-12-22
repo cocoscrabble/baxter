@@ -1,0 +1,214 @@
+# UI components: consistent views, mobile fixed in one place
+
+Status: **planned**, not started. Code references are pinned to `10a8685`.
+
+## Goal
+
+Make every page build its common pieces (tables, two-column layouts, badges,
+messages, forms, page heads) the same way, so that a fix, above all a phone
+fix, is made once and reaches every page that uses the piece.
+
+**Not a visual redesign.** The look stays as it is: the tokens, colours,
+system fonts and button roles in `static/css/style.css` are the design
+language, and they are kept. At laptop width every phase should render the
+same pages as before, apart from the deliberate changes it lists.
+
+## Where things stand
+
+Measured at `10a8685`:
+
+- 91 templates, about 4,300 lines; one stylesheet, `static/css/style.css`,
+  2,554 lines, opening with a token block (colour, spacing, radii, type,
+  layout). Only 14 inline `style=` attributes in the templates.
+- 32 partials (`_*.html`), included 69 times. Nearly all are *feature*
+  partials (`_standings_table`, `_result_card`, `_pairing_actions`). The only
+  generic ones are `_empty_state` (15 users), `_settings_field`,
+  `_tabulator_head` and editgrid's `_table`. No include uses `only`, so every
+  partial depends silently on its caller's context.
+- **Mobile is fixed page by page.** 15 media queries at five widths (340,
+  600, 900, 980, 1200px), each next to the page-specific class it fixes
+  (`.standings-table`, `.explore-compare`, `.pairings-body--split`,
+  `.playoff-bracket`, ...). A fix to one table or layout reaches no other.
+- **Tables:** 32 `<table>`s, 21 of them bare. Only 14 sit in the
+  `.table-scroll` wrapper that lets a wide table scroll sideways instead of
+  widening the page. Files with a table and no wrapper (some may be wrapped by
+  their caller; phase 2 checks): `_division_management`, `_explore_table`,
+  `_published_pairings_table`, `_register_results`, `_results_table`,
+  `_round_tab_content`, `_standings_table`, `_stats_table`,
+  `_tournament_table`, `division_playoff`, `division_playoff_setup`,
+  `division_register`, `player_merge`, `roster_import`, `user_list`,
+  `wespa_import`.
+- **Two-column layouts:** four separate ones (`.split-main-side`,
+  `.pairings-body--split`, `.explore-compare`, `.editgrid-columns`), which
+  collapse to one column at 900 or 980px depending on the page.
+- **Badges:** three families for one idea (`.tag`/`.tag-*`,
+  `.round-status-badge`/`.badge-*`, `.playoff-tag`/`.badge-*`), plus
+  `.test-badge`.
+- **Forms:** 47 forms in 31 files. Nine render with `{{ form.as_p }}` or
+  `as_div`; the rest lay out fields by hand (`.field-row`,
+  `.settings-fields`, `_settings_field`).
+- **Buttons:** 87 `<button>`s in 40 files. A bare `<button>` is the primary
+  action; classes give the other roles (`btn-secondary` 16, `btn-primary` 11,
+  `btn-save` 5, `btn-danger` 2, plus one-offs: `btn-sim`, `btn-forfeit`,
+  `btn-unpublish-round`, `btn-reset-round`, `btn-small`, `nav-link-btn`).
+  The role rules (grey means disabled, so `.btn-save` only on a real save) are
+  written down nowhere but CSS comments.
+- Accessibility attributes are rare: 8 `aria-` attributes in the whole app.
+- The HTML is tightly coupled to tests: 305 `assertContains`/`assertInHTML`
+  assertions (23 of them on class names) and 6 Playwright specs.
+
+## Decisions
+
+1. **Django's built-in tools, not django-cotton.** With no redesign in view,
+   Cotton's advantages are mostly syntax, and it would add a template loader
+   and a dependency to every render. What we use instead:
+   - **Leaf components** (badge, empty state, settings field, message): an
+     include from `templates/components/`, always with `only`, so its inputs
+     are explicit and it renders the same wherever it is used.
+   - **Wrapper components** (table shell, two-column layout, page section):
+     `{% include %}` cannot wrap content, so these are block tags in a new
+     `tournaments/templatetags/ui.py`, built on Django's `simple_block_tag`
+     (present in the installed 6.0.2).
+   - **Datastar fragments:** Django 6's template partials (`{% partialdef %}`,
+     rendering `page.html#name`) where a view returns part of a page, so the
+     fragment and the full page share one copy of the markup.
+
+   **Revisit if** the block tags become awkward in practice (many wrappers,
+   many named slots). Moving from these to Cotton is mechanical; the reverse
+   means removing a dependency.
+
+2. **Attribute-heavy elements stay as plain HTML.** Buttons and links carry
+   Datastar attributes (`data-on:click="@post(...)"`), which a template tag
+   cannot take as keyword arguments, and wrapping them would hide the most
+   page-specific line in a template. Consistency for these comes from a fixed
+   class vocabulary checked by a test (phase 7), not from a component.
+
+3. **A component is its markup plus its CSS.** Each component gets a labelled
+   section in `style.css` holding all its rules, phone rules included. Still
+   one stylesheet, no build step. CSS moves into those sections as each
+   component is migrated, not before, so the cascade changes in small,
+   checkable steps.
+
+4. **Three breakpoints, named in one place.** Custom properties cannot be used
+   in media queries, so the names are a comment block beside the tokens, and
+   every media query uses one of them:
+   - *phone*: `max-width: 600px`
+   - *tablet*: `max-width: 900px` (980px merges into this)
+   - *wide*: `min-width: 1200px`
+
+   The 340px rule (the editor-only Firsts column) stays as a documented
+   exception. The live display's orientation queries are not width
+   breakpoints and are untouched.
+
+5. **Feature partials stay feature partials.** `_standings_table` and the like
+   keep their names and places; they are rebuilt *from* components. Only
+   generic pieces go in `templates/components/`.
+
+6. **Forms go through Django's form renderer.** Django renders `{{ form }}`
+   and `{{ field }}` through templates a project can override (`FORM_RENDERER`
+   with its own `div.html` and `field.html`). That is the native single place
+   for form layout, errors and help text; hand-built field rows move onto it
+   where they can.
+
+7. **Out of scope:**
+   - the Tabulator edit grids, which are built in JavaScript (they keep
+     reading the tokens through `tabulator_overrides.css`);
+   - the live display pages, whose heights are computed in Python
+     (`live_layout.py`) and which run on venue screens, not phones;
+   - the Django admin.
+
+## Phases
+
+Each phase is markup and CSS only, is committed on its own, and is verified as
+described under Verification.
+
+### Phase 0: a screenshot sweep
+
+A Playwright script, committed under `tools/ui-sweep/`, that logs in on an
+isolated database seeded with a realistic division (byes, a published round,
+results, a playoff, a withdrawn entrant) and captures every page at 375px and
+1280px wide, as an editor and logged out. It uses the URL list from the views
+split's route sweep.
+
+Its first run gives the baseline images and a written list of the phone
+problems it shows. That list is the acceptance list for the phases below.
+
+### Phase 1: foundations
+
+- `templates/components/`, `tournaments/templatetags/ui.py` (empty block-tag
+  library with a docstring stating the rules above), and the breakpoint
+  comment block in `style.css`.
+- Move `_empty_state.html` and `_settings_field.html` into `components/`, with
+  `only` and their inputs listed in a comment at the top.
+- A short `components/README` or CLAUDE.md section (decided at the time)
+  listing each component, its inputs and its phone behaviour.
+
+### Phase 2: the table shell
+
+`{% data_table %}…{% enddata_table %}` renders the `.table-scroll` wrapper and
+whatever the shell needs on a phone (sideways scrolling, optional sticky first
+column, tighter cell padding). Variants (narrow, numeric alignment) are
+arguments, not new classes. All 32 tables move onto it, the standings table's
+own phone rules (`1348`, `1360`) become the shell's where they apply to every
+table, and the rest stay on `.standings-table`.
+
+This is first because it has the most bare uses and is where pages most often
+break on a phone.
+
+### Phase 3: the two-column layout
+
+`{% split %}` / `{% side %}` replaces `.split-main-side`,
+`.pairings-body--split`, `.explore-compare` and `.editgrid-columns`. One
+collapse point (*tablet*). Pages that collapsed at 980px now collapse at 900px;
+this is a listed change.
+
+### Phase 4: badges and tags
+
+One badge component (`components/badge.html`, inputs `kind` and `label`)
+covering absence, dropped, round status, playoff and test-division badges. The
+three class families merge into one (`.badge .badge-<kind>`), keeping the
+status colours, which are tuned for contrast and must not change.
+
+### Phase 5: page head, messages, empty states
+
+- A page-head component (title, optional subtitle and actions), used by the 54
+  pages that extend `base.html`.
+- One message component for the flash messages, `.note`, `.error` and the
+  neutral outcome report, so the four look and wrap the same.
+
+### Phase 6: forms
+
+A project `FORM_RENDERER` with `div.html`/`field.html` matching the current
+look, then hand-built field rows moved onto it where the form is a Django
+form. Datastar-driven inputs that are not Django forms keep their markup and
+use the same CSS classes.
+
+### Phase 7: the guard
+
+- A test that fails on: a `<table>` outside the table shell; a button or link
+  class not in the vocabulary (`btn-primary`, `btn-secondary`, `btn-danger`,
+  `btn-save`, `unimportant`, plus the named one-offs, each with a reason in a
+  comment); an inline `style=` attribute outside a short allow-list; a
+  component include without `only`.
+- A CLAUDE.md bullet under Code standards: new pages use the components, and
+  the guard says which.
+
+## Verification (every phase)
+
+- `make test-all` and the Playwright specs pass. A test that breaks because of
+  a markup change is updated only after checking the page still does the same
+  thing; a test asserting a class that no longer exists asserts the new one.
+- The phase 0 sweep, rerun: at 1280px the images match the previous run except
+  for the changes the phase lists; at 375px the items on the acceptance list
+  that the phase covers are fixed, and nothing new is broken.
+- Pages checked logged out as well as logged in (the public pages share these
+  templates).
+- `ruff check` and `ruff format --check` clean.
+
+## Open questions
+
+- Whether the sweep's 1280px comparison should be an exact image diff (fails on
+  any pixel) or a reviewed side-by-side. Exact is stricter but the "Updated"
+  clocks and random fake data need pinning first.
+- Whether phase 5's page head should also own the round tabs and the
+  "Settings ▾" menu, or leave navigation alone.

@@ -136,3 +136,8 @@ Current plans:
   live-display layout maths out to a stdlib-only module, a scripted
   move-only commit verified definition by definition, then presenters out of
   the views. **Implemented** (all four phases).
+- `PLAN_UI_COMPONENTS.md` — consistent views with phone fixes made once: a
+  small component layer on Django's own tools (includes with `only`, block
+  tags, template partials, the form renderer), not django-cotton; three named
+  breakpoints; tables, two-column layouts, badges, messages and forms moved
+  onto it, with a guard test. Not a visual redesign. **Planned**, not started.
