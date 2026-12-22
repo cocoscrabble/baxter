@@ -160,6 +160,9 @@ screen. Each item names the phase that should fix it.
    - Registration (`register/`): 163px.
    - Playoff setup, the qualifiers table: 139px.
    - Statistics (`statistics/`, public too): 71px.
+   **Fixed:** a `scroll=False` table is wrapped in `.table-fit`, which has no
+   style on a wide screen and scrolls sideways below the tablet breakpoint
+   (so the boxless look is kept, and only phones and tablets change).
 2. **Scrolling tables hide what matters** (phase 2, which decides the table
    shell's phone behaviour): Entrants hides the Withdraw buttons (72px, cut to
    a sliver); Ratings 264px (public too); Player 246px; Results 127px (public

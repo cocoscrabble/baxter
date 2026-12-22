@@ -2385,6 +2385,16 @@ h3 + .note {
     max-width: 680px;
 }
 
+/* scroll=False: no box, and nothing at all on a wide screen. Below the tablet
+   breakpoint a table wider than the page scrolls inside its own width rather
+   than widening the page. (Not on wide screens: overflow makes a block
+   formatting context, so the table's margin would stop collapsing.) */
+@media (max-width: 900px) {
+    .table-fit {
+        overflow-x: auto;
+    }
+}
+
 /* ── Component: two-column layout (components/split.html, {% split %}) ── */
 /* Two children side by side, one column when narrow. Each layout is a named
    column shape; see split() in tournaments/templatetags/ui.py. */

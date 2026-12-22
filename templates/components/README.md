@@ -31,7 +31,7 @@ fix, is made once. The rules and the reasons are in
 | Component | Kind | Inputs | Phone behaviour |
 |---|---|---|---|
 | `badge.html` | leaf | `label`; `kind` (colour: finished, in-progress, pairable, published, future, error, ok, bye, forfeit, dropped, test); `shape` (`status`, `series`, `tag`); `title`, `extra_class` | none needed; inline, so the template emits no whitespace |
-| `data_table.html`, `{% data_table %}` | wrapper | `scroll` (default on), `narrow`; a feature table partial passes its includer's `table_scroll` / `table_narrow` | with `scroll`, a table wider than the page scrolls sideways in its box; `scroll=False` tables are unwrapped and widen the page (sweep finding 1) |
+| `data_table.html`, `{% data_table %}` | wrapper | `scroll` (default on), `narrow`; a feature table partial passes its includer's `table_scroll` / `table_narrow` | with `scroll`, a table wider than the page scrolls sideways in its box; `scroll=False` tables have no box, and scroll sideways only below the tablet breakpoint |
 | `empty_state.html` | leaf | `message` | none needed |
 | `form.html`, `form_field.html` | the form renderer (`baxter/form_renderer.py`) | `{{ form }}` for a whole form; `{{ form.x.as_field_group }}` for one row; a form class with `small_help = True` sets its help text in `<small>` | stacked already: label, control, help, then errors |
 | `message.html`, `{% message %}` | wrapper | `kind` (`error`, `info`), `element` (default `p`) | wraps like text |
