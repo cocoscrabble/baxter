@@ -74,7 +74,7 @@
     <p>This round has results recorded but no pairings on file. Generate or import pairings before editing results.</p>
 
 {% elif selected_status == 'pairable' or selected_status == 'published' %}
-    {% split layout="main-panel" collapse=980 on=fixed_pairings_panel %}
+    {% split layout="main-panel" on=fixed_pairings_panel %}
     {% if fixed_pairings_panel %}
     <aside class="card fixed-pairings-section pairings-side" data-signals="{fixedFirst: '', fixedSecond: ''}">
         <h3>Fixed pairings (round {{ selected_round }})</h3>

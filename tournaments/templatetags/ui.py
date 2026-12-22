@@ -59,7 +59,7 @@ def data_table(content, scroll=True, narrow=False):
 
 
 SPLIT_LAYOUTS = ("main-side", "main-fit", "main-panel", "halves", "halves-shrink")
-SPLIT_COLLAPSE = ("tablet", "wide", 980)
+SPLIT_COLLAPSE = ("tablet", "wide")
 
 
 @register.simple_block_tag
@@ -79,9 +79,8 @@ def split(content, layout, collapse="tablet", on=True, id="", hidden=False):
       - ``halves-shrink``: two equal columns whose content may shrink below
         its natural width (for edit grids, which scroll inside themselves).
     - ``collapse``: where it becomes one column: ``"tablet"`` (900px and
-      below), ``"wide"`` (below 1200px, for two columns that each need about
-      600px), or ``980``, which Pair Rounds used before the component; it
-      moves to tablet with the phone fixes.
+      below), or ``"wide"`` (below 1200px, for two columns that each need
+      about 600px).
     - ``on``: when false, a plain ``<div>`` with no columns, for a page that
       shows the second column only sometimes.
     - ``id``, ``hidden``: passed to the container.

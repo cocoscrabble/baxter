@@ -88,11 +88,11 @@
      phone   @media (max-width: 600px)
      tablet  @media (max-width: 900px)
      wide    @media (min-width: 1200px)
+             @media (max-width: 1199px)   (below wide)
 
    Exceptions, each with its reason beside it: the 340px Firsts-column rule
    (the one genuinely tight standings case), and the live display's
-   orientation queries, which are not width breakpoints. The 980px queries
-   still here predate this list and move to tablet with their components. */
+   orientation queries, which are not width breakpoints. */
 
 /* ── Base ──────────────────────────────────────────────────── */
 body {
@@ -1027,7 +1027,7 @@ select {
     margin-left: 0.5em;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 900px) {
     .repeat-rounds {
         display: block;
         margin-left: 0;
@@ -2483,18 +2483,6 @@ h3 + .note {
         grid-template-columns: minmax(0, 1fr);
     }
     .split.split--collapse-wide > * {
-        grid-column: 1;
-        grid-row: auto;
-    }
-}
-
-/* The width Pair Rounds stacked at before the component; it moves to tablet
-   with the phone fixes. */
-@media (max-width: 980px) {
-    .split--collapse-980 {
-        grid-template-columns: minmax(0, 1fr);
-    }
-    .split.split--collapse-980 > * {
         grid-column: 1;
         grid-row: auto;
     }

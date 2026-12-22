@@ -37,7 +37,7 @@ fix, is made once. The rules and the reasons are in
 | `message.html`, `{% message %}` | wrapper | `kind` (`error`, `info`), `element` (default `p`) | wraps like text |
 | `messages.html` | leaf | `messages` (Django's), or `text` and `kind` for one message a template writes | wraps like text |
 | `page_head.html`, `{% page_head %}…{% actions %}…{% endpage_head %}` | wrapper | the title (content); actions after `{% actions %}`; `plain=True` for a bare `<h1>` | actions wrap under the title |
-| `split.html`, `{% split %}` | wrapper | `layout` (`main-side`, `main-fit`, `main-panel`, `halves`, `halves-shrink`), `collapse` (`"tablet"`; `"wide"`, below 1200px, for two columns that each need about 600px; `980` on Pair Rounds until it moves to tablet), `on`, `id`, `hidden` | one column at the collapse width; `main-panel`'s panel, written first, stacks on top |
+| `split.html`, `{% split %}` | wrapper | `layout` (`main-side`, `main-fit`, `main-panel`, `halves`, `halves-shrink`), `collapse` (`"tablet"`; or `"wide"`, below 1200px, for two columns that each need about 600px), `on`, `id`, `hidden` | one column at the collapse width; `main-panel`'s panel, written first, stacks on top |
 | `settings_field.html` | leaf | `field` (a bound form field) | none yet: rows keep two columns (sweep finding 3) |
 
 Every `<table>` sits inside `{% data_table %}`, except the standings embed's

@@ -201,6 +201,9 @@ screen. Each item names the phase that should fix it.
    about 1200px, so from 1000 to about 1180px (above its 980px collapse) the
    page was up to 178px too wide. **Fixed:** Explore collapses at the
    *wide* breakpoint (`collapse="wide"`, below 1200px).
+9. **The legacy 980px breakpoint is gone.** Pair Rounds' panel layout and its
+   Repeats cell moved to tablet (measured fitting from 600 to 1280px), so
+   every width query is now one of the named breakpoints.
 
 Recorded but out of scope (decision 7): the Tabulator grids scroll sideways on
 every editor grid page (100–500px hidden), and the live results and statistics
