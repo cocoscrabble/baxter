@@ -1,10 +1,11 @@
+{% load ui %}
 <div id="explore-content">
 {% if not explored %}
 {% include "components/empty_state.html" with message="Pick a round, strategy, and basis, then hit Pair." only %}
 {% elif explore_error %}
 <p class="error">{{ explore_error }}</p>
 {% else %}
-<div class="{% if actual_rows %}explore-compare{% endif %}">
+{% split layout="halves" collapse=980 on=actual_rows %}
     <div class="pairings-main">
         <div class="round-header">
             <h2>Round {{ target_round }}
@@ -29,6 +30,6 @@
         {% include "tournaments/_explore_table.html" with rows=actual_rows %}
     </div>
     {% endif %}
-</div>
+{% endsplit %}
 {% endif %}
 </div>

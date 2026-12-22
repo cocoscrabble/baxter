@@ -142,4 +142,5 @@ Current plans:
   breakpoints; tables, two-column layouts, badges, messages and forms moved
   onto it, with a guard test. Not a visual redesign. **Phases 0–2 done** (the `tools/ui-sweep/`
   screenshot sweep and its phone acceptance list; the component scaffolding;
-  every table in the table shell); phases 3–7 not started.
+  every table in the table shell; one two-column layout); phases 4–7 not
+  started.

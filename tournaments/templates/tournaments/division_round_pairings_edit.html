@@ -1,4 +1,5 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 {% load static %}
 
 {% block title %}Round Pairings - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
@@ -66,7 +67,7 @@ fresh division read as settings to fill in, which is exactly the confusion this
 page had: the method above looked like a third setting rather than the thing
 that produces these.
 {% endcomment %}
-<div class="editgrid-columns" id="schedule-editor" hidden>
+{% split layout="halves-shrink" id="schedule-editor" hidden=True %}
     <div>
         <h2>Pairing Strategy Specification</h2>
         <div class="table-toolbar">
@@ -80,7 +81,7 @@ that produces these.
         <h2>Generated rounds</h2>
         <div id="round-pairings-preview-table" class="mt-sm"></div>
     </div>
-</div>
+{% endsplit %}
 
 <script>
 // Register for presence (banner above) the same way editgrid tags do.

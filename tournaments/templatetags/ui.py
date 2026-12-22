@@ -22,9 +22,7 @@ Buttons and links are deliberately not components: their Datastar attributes
 page-specific line in a template. They stay plain HTML with a fixed class
 vocabulary.
 
-The wrapper tags arrive with their phases (the table shell in phase 2, the
-two-column layout in phase 3); ``templates/components/README.md`` lists every
-component and its inputs.
+``templates/components/README.md`` lists every component and its inputs.
 """
 
 from django import template
@@ -55,4 +53,46 @@ def data_table(content, scroll=True, narrow=False):
     return render_to_string(
         "components/data_table.html",
         {"content": content, "scroll": scroll, "narrow": narrow},
+    )
+
+
+SPLIT_LAYOUTS = ("main-side", "main-panel", "halves", "halves-shrink")
+SPLIT_COLLAPSE = ("tablet", 980)
+
+
+@register.simple_block_tag
+def split(content, layout, collapse="tablet", on=True, id="", hidden=False):
+    """The two-column layout: two children side by side, one column when narrow.
+
+    ``{% split layout="main-side" %}<main…><aside…>{% endsplit %}``
+
+    - ``layout``, the column shapes, by name:
+      - ``main-side``: the main content, and a side column up to 340px.
+      - ``main-panel``: the main content up to 860px, and a 300px panel. The
+        panel is written *first* and shown on the right, so on a narrow
+        screen it stacks above the main content.
+      - ``halves``: two equal columns.
+      - ``halves-shrink``: two equal columns whose content may shrink below
+        its natural width (for edit grids, which scroll inside themselves).
+    - ``collapse``: where it becomes one column: ``"tablet"`` (900px), or
+      ``980``, which the Pair Rounds and Explore layouts used before the
+      component; they move to tablet with the phone fixes.
+    - ``on``: when false, a plain ``<div>`` with no columns, for a page that
+      shows the second column only sometimes.
+    - ``id``, ``hidden``: passed to the container.
+    """
+    if layout not in SPLIT_LAYOUTS:
+        raise template.TemplateSyntaxError(f"split: unknown layout {layout!r}")
+    if collapse not in SPLIT_COLLAPSE:
+        raise template.TemplateSyntaxError(f"split: unknown collapse {collapse!r}")
+    return render_to_string(
+        "components/split.html",
+        {
+            "content": content,
+            "layout": layout,
+            "collapse": collapse,
+            "on": on,
+            "id": id,
+            "hidden": hidden,
+        },
     )

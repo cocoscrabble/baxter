@@ -162,7 +162,7 @@ class ExploreComparisonTests(ExploreBase):
         self.client.force_login(self.owner)
         url = reverse("division_explore", kwargs=self.division.slug_kwargs())
         response = self.client.get(url, {"round": 1, "strategy": "KotH", "based_on": 0})
-        self.assertContains(response, "explore-compare")
+        self.assertContains(response, "split--halves")
         self.assertContains(response, "Actual")
         self.assertTrue(all(r.common for r in response.context["explore_rows"]))
         self.assertTrue(all(r.common for r in response.context["actual_rows"]))

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}{{ tournament.name }} - Baxter{% endblock %}
 
@@ -21,7 +22,7 @@
     {% endif %}
 </div>
 
-<div class="split-main-side">
+{% split layout="main-side" %}
     <section class="tournament-divisions">
         <h2>Divisions</h2>
         {% if can_edit %}
@@ -110,5 +111,5 @@
         {% endif %}
     </aside>
     {% endif %}
-</div>
+{% endsplit %}
 {% endblock %}

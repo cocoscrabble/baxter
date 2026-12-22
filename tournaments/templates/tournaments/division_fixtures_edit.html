@@ -1,4 +1,5 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 {% load static editgrid %}
 
 {% block title %}Edit Fixtures - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
@@ -8,7 +9,7 @@
 
 {% include "tournaments/_tabulator_head.html" %}
 
-<div class="editgrid-columns">
+{% split layout="halves-shrink" %}
     <div>
         <h2>Fixed Pairings</h2>
         {% editgrid_presence pairings_grid %}
@@ -21,5 +22,5 @@
         {% editgrid_toolbar tables_grid %}
         {% editgrid_table tables_grid %}
     </div>
-</div>
+{% endsplit %}
 {% endblock %}

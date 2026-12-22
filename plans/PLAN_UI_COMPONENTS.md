@@ -1,6 +1,6 @@
 # UI components: consistent views, mobile fixed in one place
 
-Status: **phases 0–2 done**; phases 3–7 not started. Code references are pinned
+Status: **phases 0–3 done**; phases 4–7 not started. Code references are pinned
 to `10a8685`.
 
 ## Goal
@@ -238,6 +238,21 @@ changed outside the known noise.
 `.pairings-body--split`, `.explore-compare` and `.editgrid-columns`. One
 collapse point (*tablet*). Pages that collapsed at 980px now collapse at 900px;
 this is a listed change.
+
+**Done, as a refactor only** (the director's call: behaviour changes wait until
+everything is on components). One block tag, `{% split layout=… %}`, with no
+`{% side %}`: the two children are written as before, and the layout places
+them. The four old layouts are four named shapes, because their columns
+really differ: `main-side` (tournament page), `main-panel` (Pair Rounds'
+fixed-pairings panel, written first and shown on the right), `halves`
+(Explore's comparison) and `halves-shrink` (the edit-grid pages). Pair Rounds
+and Explore keep their 980px collapse as `collapse=980`, the marker for the
+fix that moves them to tablet; whether `halves` and `halves-shrink` should
+merge is decided then too. `on=` covers the two layouts shown only sometimes,
+and the pairings panel's condition is computed once, in
+`_editor_pairings_context` (`fixed_pairings_panel`), not three times in the
+template. The sweep gained the two states these appear in (a pairable draft,
+`explore/?round=2`); no capture changed outside the known noise.
 
 ### Phase 4: badges and tags
 

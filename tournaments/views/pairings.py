@@ -537,6 +537,9 @@ def _editor_pairings_context(division, presenter):
         "entrants": _entrants_for_editing(division),
         "offer_fixed_bye": bye_is_offered(division),
         "fixed_bye_choice": FIXED_BYE_CHOICE,
+        # The fixed-pairings panel beside a pairable draft.
+        "fixed_pairings_panel": (presenter.selected_tab or {}).get("status")
+        == "pairable",
     }
     msg = presenter.waiting_message
     if msg:
