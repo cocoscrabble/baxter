@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Tournaments - Baxter{% endblock %}
 
 {% block content %}
-<h1>Tournaments</h1>
+{% page_head plain=True %}Tournaments{% endpage_head %}
 
 {% if user.is_authenticated %}
 <p>

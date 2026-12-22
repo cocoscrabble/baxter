@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Import complete - Baxter{% endblock %}
 
 {% block page_class %}page--narrow{% endblock %}
 
 {% block content %}
-<h1>Imported “{{ tournament.name }}”</h1>
+{% page_head plain=True %}Imported “{{ tournament.name }}”{% endpage_head %}
 
 <p>
     <a class="btn-primary" href="{% url 'division_pair_rounds' division.tournament.slug division.slug %}">

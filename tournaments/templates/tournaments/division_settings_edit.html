@@ -1,9 +1,10 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Settings - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Settings: {{ division.name }}</h1>
+{% page_head plain=True %}Settings: {{ division.name }}{% endpage_head %}
 
 <section class="page-section">
     <h2>Schedule</h2>

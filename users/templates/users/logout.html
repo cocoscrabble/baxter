@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Logged Out - Baxter{% endblock %}
 
 {% block content %}
-<h1>Logged Out</h1>
+{% page_head plain=True %}Logged Out{% endpage_head %}
 <p>You have been successfully logged out.</p>
 <p><a href="{% url 'login' %}">Login again</a></p>
 {% endblock %}

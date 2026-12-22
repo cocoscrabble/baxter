@@ -1,9 +1,10 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Pair Rounds - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Pair Rounds: {{ division.name }}</h1>
+{% page_head plain=True %}Pair Rounds: {{ division.name }}{% endpage_head %}
 
 {% include "tournaments/_pairings_body.html" %}
 

@@ -9,18 +9,16 @@
 {% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <h1>{{ tournament.name }}</h1>
+{% page_head %}{{ tournament.name }}
+{% actions %}
     {% if can_edit %}
-    <div class="page-head-actions">
         <a href="{% url 'tournament_edit' tournament.slug %}">Edit</a>
         <a href="{% url 'tournament_activity' tournament.slug %}">Activity</a>
         {% if can_delete %}
         <a href="{% url 'tournament_delete' tournament.slug %}">Delete</a>
         {% endif %}
-    </div>
     {% endif %}
-</div>
+{% endpage_head %}
 
 {% split layout="main-side" %}
     <section class="tournament-divisions">
@@ -81,13 +79,13 @@
         {% elif s.status == "withdrawn" %}
         <p class="note">Withdrawn by the ratings staff; it is not in the official ratings.</p>
         {% elif s.status == "refused" %}
-        <p class="error">The CoCo ratings database refused it: {{ s.error }} Fix that and submit again.</p>
+        {% message kind="error" %}The CoCo ratings database refused it: {{ s.error }} Fix that and submit again.{% endmessage %}
         {% elif s.status == "rejected" %}
-        <p class="error">Returned: {{ s.reject_reason }}</p>
+        {% message kind="error" %}Returned: {{ s.reject_reason }}{% endmessage %}
         {% endif %}
         {% if s.problems %}
-        <p class="error">Problems with the games:</p>
-        <ul class="error">{% for p in s.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+        {% message kind="error" %}Problems with the games:{% endmessage %}
+        {% message kind="error" element="ul" %}{% for p in s.problems %}<li>{{ p }}</li>{% endfor %}{% endmessage %}
         {% endif %}
         {% if rating_submission_changed %}
         <p class="note">Changed since it was submitted: {{ rating_submission_changed|join:", " }}.</p>

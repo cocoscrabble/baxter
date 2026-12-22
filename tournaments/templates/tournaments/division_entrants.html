@@ -1,11 +1,12 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Entrants - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <h1>Entrants: {{ division.name }}</h1>
-    {% if can_edit %}<div class="page-head-actions">
+{% page_head %}Entrants: {{ division.name }}
+{% actions %}
+    {% if can_edit %}
         {% if entrants and not division_under_way %}
         <form method="post" action="{% url 'division_reseed_entrants' division.tournament.slug division.slug %}"
               title="Renumber every entrant by rating, highest first. Only possible before the first round is published.">
@@ -14,8 +15,8 @@
         </form>
         {% endif %}
         <a href="{% url 'division_entrants_edit' division.tournament.slug division.slug %}" class="btn-primary">Edit Entrants</a>
-    </div>{% endif %}
-</div>
+    {% endif %}
+{% endpage_head %}
 
 {% if entrants %}
 {% comment %}
@@ -36,9 +37,9 @@ which is why they can sit in a table this form does not wrap.
     so nothing changes until you say so.{% else %}Ratings follow the player table
     until the first round is published, so these will be taken then at the latest.{% endif %}</p>
     {% if division_under_way %}
-    <p class="error">This division is already under way. Updating ratings now changes
+    {% message kind="error" %}This division is already under way. Updating ratings now changes
     the live rating projection, but it does not re-pair rounds that have already been 
-    published, or renumber the entrants.</p>
+    published, or renumber the entrants.{% endmessage %}
     {% endif %}
     <p>
         <button type="submit" form="refresh-ratings">Update ticked ratings</button>

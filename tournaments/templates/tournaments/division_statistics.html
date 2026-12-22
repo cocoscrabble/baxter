@@ -1,11 +1,10 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Statistics - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <h1>Statistics: {{ division.name }}</h1>
-</div>
+{% page_head %}Statistics: {{ division.name }}{% endpage_head %}
 
 {% if categories %}
 <p class="note">The top ten in each category, counting played games only — no byes or forfeits.</p>

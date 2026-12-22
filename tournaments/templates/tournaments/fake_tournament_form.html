@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Create Test Tournament - Baxter{% endblock %}
 
 {% block page_class %}page--narrow{% endblock %}
 
 {% block content %}
-<h1>Create Test Tournament</h1>
+{% page_head plain=True %}Create Test Tournament{% endpage_head %}
 
 <p>Generates a tournament filled with random players, sets every round to King of
 the Hill, and simulates all but the final round &mdash; which is left ready to pair.

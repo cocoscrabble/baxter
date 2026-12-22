@@ -1,6 +1,6 @@
 # UI components: consistent views, mobile fixed in one place
 
-Status: **phases 0–4 done**; phases 5–7 not started. Code references are pinned
+Status: **phases 0–5 done**; phases 6–7 not started. Code references are pinned
 to `10a8685`.
 
 ## Goal
@@ -281,6 +281,29 @@ declarations moved unchanged.
   pages that extend `base.html`.
 - One message component for the flash messages, `.note`, `.error` and the
   neutral outcome report, so the four look and wrap the same.
+
+**Done, as a refactor only.**
+
+- `{% page_head %}` takes the title as its content, so a title can hold
+  template logic, and `{% actions %}` starts the actions. It is a small
+  custom tag, since `simple_block_tag` has one slot. Six pages had the
+  head row; the other 47 headings had a bare `<h1>` with its own margins, and
+  keep it as `plain=True`, the marker for the visual pass. The live display's
+  and the standalone 500 page's headings stay as they are.
+- `{% message kind="error"|"info" %}` is the box: 21 errors and one info, on a
+  `p` (or `element="div"`/`"ul"` for the two that need it). Flash messages are
+  their own component, `components/messages.html`, since Django queues them
+  and they render as a list; the result-submitted page's hand-built
+  confirmation uses it too. The flash error used to borrow its border from the
+  inline `.error` rule; it now states it. No sweep page shows an error, info
+  or warning flash, so their computed styles were compared under the old and
+  new stylesheets in Chromium: identical.
+- Not as planned: `.note` is not a message but a text style, a quieter
+  paragraph, so it stays a class in the vocabulary. Three plain empty states
+  joined the component; four hold links, script hooks or several sentences and
+  keep the class.
+
+Sweep: no capture changed outside the known noise.
 
 ### Phase 6: forms
 

@@ -1,7 +1,7 @@
 {% load ui %}
 <div id="division-management" data-signals="{showForm: '', renamingPk: 0, renameName: ''}">
 
-{% if rename_error %}<p class="error">{{ rename_error }}</p>{% endif %}
+{% if rename_error %}{% message kind="error" %}{{ rename_error }}{% endmessage %}{% endif %}
 
 <div class="division-toolbar">
     <button class="btn-secondary" data-on:click="$showForm = ($showForm === 'regular' ? '' : 'regular')">+ Add Division</button>

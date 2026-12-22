@@ -4,7 +4,7 @@
 {% block title %}Playoff settings - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Playoff: {{ division.name }}</h1>
+{% page_head plain=True %}Playoff: {{ division.name }}{% endpage_head %}
 
 {% if playoff %}
 <p class="note">

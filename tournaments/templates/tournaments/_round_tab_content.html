@@ -78,7 +78,7 @@
     {% if fixed_pairings_panel %}
     <aside class="card fixed-pairings-section pairings-side" data-signals="{fixedFirst: '', fixedSecond: ''}">
         <h3>Fixed pairings (round {{ selected_round }})</h3>
-        {% if fixed_error %}<p class="error">{{ fixed_error }}</p>{% endif %}
+        {% if fixed_error %}{% message kind="error" %}{{ fixed_error }}{% endmessage %}{% endif %}
         {% if fixed_pairings_for_round %}
         <ul class="fixed-pairings-list">
             {% for fp in fixed_pairings_for_round %}

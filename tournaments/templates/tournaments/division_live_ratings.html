@@ -5,7 +5,7 @@
 
 {% block content %}
 {% if official %}
-<h1>Ratings: {{ division.name }}</h1>
+{% page_head plain=True %}Ratings: {{ division.name }}{% endpage_head %}
 
 <p class="note">
   <strong>Official.</strong> These are the ratings the CoCo ratings database
@@ -52,7 +52,7 @@
 </dl>
 {% endif %}
 {% else %}
-<h1>Projected ratings: {{ division.name }}</h1>
+{% page_head plain=True %}Projected ratings: {{ division.name }}{% endpage_head %}
 
 <p class="note">
   <strong>Provisional.</strong> These ratings are estimates and may change after all

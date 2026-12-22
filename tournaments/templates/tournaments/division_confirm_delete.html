@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Delete Division - Baxter{% endblock %}
 
@@ -10,7 +11,7 @@
 {% endblock %}
 
 {% block content %}
-<h1>Delete Division</h1>
+{% page_head plain=True %}Delete Division{% endpage_head %}
 
 <p>Are you sure you want to delete "{{ division.name }}"? It can be restored from the tournament page.</p>
 

@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Login - Baxter{% endblock %}
 
 {% block content %}
-<h1>Login</h1>
+{% page_head plain=True %}Login{% endpage_head %}
 <form method="post">
     {% csrf_token %}
     {{ form.as_p }}

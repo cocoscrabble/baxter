@@ -1,6 +1,7 @@
+{% load ui %}
 <div id="pairings-controls">
-{% if pairing_error %}<p class="error">{{ pairing_error }}</p>{% endif %}
-{% if pairing_info %}<p class="info">{{ pairing_info }}</p>{% endif %}
+{% if pairing_error %}{% message kind="error" %}{{ pairing_error }}{% endmessage %}{% endif %}
+{% if pairing_info %}{% message kind="info" %}{{ pairing_info }}{% endmessage %}{% endif %}
 {% if can_edit %}
 <p>
 {% if has_draft_rounds %}

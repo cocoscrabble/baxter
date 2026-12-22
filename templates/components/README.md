@@ -16,6 +16,8 @@ fix, is made once. The rules and the reasons are in
   class vocabulary: a bare `<button>` (primary), `btn-primary` (on an `<a>`),
   `btn-secondary`, `btn-danger`, `btn-save` (only for a real save inside a
   form or an edit grid: grey means "nothing to save"), `unimportant`.
+- `.note` is a text style, not a component: a quieter paragraph (a footnote,
+  the prose under a heading, a status line). Use the class.
 - Feature partials (`tournaments/_standings_table.html` and so on) stay where
   they are; they are built from these.
 
@@ -26,9 +28,17 @@ fix, is made once. The rules and the reasons are in
 | `badge.html` | leaf | `label`; `kind` (colour: finished, in-progress, pairable, published, future, error, ok, bye, forfeit, dropped, test); `shape` (`status`, `series`, `tag`); `title`, `extra_class` | none needed; inline, so the template emits no whitespace |
 | `data_table.html`, `{% data_table %}` | wrapper | `scroll` (default on), `narrow`; a feature table partial passes its includer's `table_scroll` / `table_narrow` | with `scroll`, a table wider than the page scrolls sideways in its box; `scroll=False` tables are unwrapped and widen the page (sweep finding 1) |
 | `empty_state.html` | leaf | `message` | none needed |
+| `message.html`, `{% message %}` | wrapper | `kind` (`error`, `info`), `element` (default `p`) | wraps like text |
+| `messages.html` | leaf | `messages` (Django's), or `text` and `kind` for one message a template writes | wraps like text |
+| `page_head.html`, `{% page_head %}…{% actions %}…{% endpage_head %}` | wrapper | the title (content); actions after `{% actions %}`; `plain=True` for a bare `<h1>` | actions wrap under the title |
 | `split.html`, `{% split %}` | wrapper | `layout` (`main-side`, `main-panel`, `halves`, `halves-shrink`), `collapse` (`"tablet"`, or `980` on Pair Rounds and Explore until the phone fixes), `on`, `id`, `hidden` | one column at the collapse width; `main-panel`'s panel, written first, stacks on top |
 | `settings_field.html` | leaf | `field` (a bound form field) | none yet: rows keep two columns (sweep finding 3) |
 
 Every `<table>` sits inside `{% data_table %}`, except the standings embed's
 `coco-results` table (`division_standings_embed.html`), which is markup for
 other websites and carries its own styles.
+
+Every `<h1>` is a `{% page_head %}` except the live display's (out of scope)
+and the 500 page's, which is standalone so that it renders when little else
+does. Four empty states hold links, script hooks or several sentences and use
+the `empty-state` class directly (Round Pairings, Settings).

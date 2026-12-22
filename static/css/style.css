@@ -911,49 +911,7 @@ h3 { font-size: 1.02rem; margin: var(--space-md) 0 var(--space-sm); }
     .nav-breadcrumbs:empty { display: none; }
 }
 
-/* ── Messages ─────────────────────────────────────────────── */
-.messages {
-    list-style: none;
-    padding: 0;
-}
-
-.messages li {
-    padding: 10px;
-    margin-bottom: 10px;
-    border-radius: var(--radius);
-}
-
-.messages .success {
-    background-color: var(--color-success-bg);
-    color: var(--color-success-text);
-}
-
-.messages .error {
-    background-color: var(--color-error-bg);
-    color: var(--color-error-text);
-}
-
-/* Inline validation error (e.g. an inline-edit form), highlighted like a flash
-   message but usable on its own outside the .messages list. */
-.error {
-    background-color: var(--color-error-bg);
-    color: var(--color-error-text);
-    border: 1px solid var(--color-danger);
-    border-radius: var(--radius);
-    padding: 8px 12px;
-}
-
-/* A neutral outcome report (e.g. "Redrew round 6: ..."): not an error, not a
-   success to celebrate, just what happened. */
-.info,
-.messages .info {
-    background-color: var(--color-info-bg);
-    color: var(--color-info-text);
-    border: 1px solid var(--color-info-border);
-    border-radius: var(--radius);
-    padding: 8px 12px;
-}
-
+/* ── Results ──────────────────────────────────────────────── */
 /* A single game's result, shown after it is submitted. */
 .result-card {
     margin-bottom: var(--space-md);
@@ -1338,26 +1296,6 @@ td a:hover {
 
 /* ── Layout utilities ─────────────────────────────────────── */
 /* Title row with right-aligned page actions (replaces stacked controls). */
-.page-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: wrap;
-    margin-bottom: var(--space-md);
-}
-
-.page-head h1 {
-    margin: 0;
-}
-
-.page-head-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-}
-
 .card {
     background: var(--surface-raised);
     border: 1px solid var(--color-border);
@@ -1766,7 +1704,7 @@ dd {
 
 /* A short explanatory paragraph in a secondary voice. Used three ways — the
    prose under a section heading, a footnote under a table, and the "last pull
-   N ago" status line beside its `.error` counterpart — so the name says what it
+   N ago" status line beside its error-message counterpart — so the name says what it
    is rather than where it started (it was `.settings-intro`, in twenty-two
    templates and only two of them settings).
  
@@ -2569,4 +2507,79 @@ h3 + .note {
 .badge-test {
     background-color: var(--color-test-badge);
     color: #333;
+}
+
+/* ── Component: page head (components/page_head.html, {% page_head %}) ── */
+/* The title, and its actions on the right, wrapping under it when there is no
+   room. A plain head (`plain=True`) is a bare <h1> and has no rules here. */
+.page-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-md);
+}
+
+.page-head h1 {
+    margin: 0;
+}
+
+.page-head-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+}
+
+/* ── Component: message (components/message.html, {% message %}) ── */
+/* What went wrong, or (info, neutral) what happened: not an error, not a
+   success to celebrate. `.message` itself has no rule. */
+.message-error {
+    background-color: var(--color-error-bg);
+    color: var(--color-error-text);
+    border: 1px solid var(--color-danger);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+}
+
+.message-info {
+    background-color: var(--color-info-bg);
+    color: var(--color-info-text);
+    border: 1px solid var(--color-info-border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+}
+
+/* ── Component: flash messages (components/messages.html) ── */
+/* Each message's class is its Django level: success, info, warning, error. A
+   warning has no colour of its own. */
+.messages {
+    list-style: none;
+    padding: 0;
+}
+
+.messages li {
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: var(--radius);
+}
+
+.messages .success {
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+
+.messages .error {
+    background-color: var(--color-error-bg);
+    color: var(--color-error-text);
+    border: 1px solid var(--color-danger);
+}
+
+.messages .info {
+    background-color: var(--color-info-bg);
+    color: var(--color-info-text);
+    border: 1px solid var(--color-info-border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
 }

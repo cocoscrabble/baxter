@@ -1,9 +1,10 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Standings - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Standings: {{ division.name }}</h1>
+{% page_head plain=True %}Standings: {{ division.name }}{% endpage_head %}
 
 {% include "tournaments/_standings_content.html" %}
 

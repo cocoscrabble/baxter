@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Import for what-if - Baxter{% endblock %}
 
 {% block page_class %}page--narrow{% endblock %}
 
 {% block content %}
-<h1>Import a division for what-if</h1>
+{% page_head plain=True %}Import a division for what-if{% endpage_head %}
 
 <p>Load a finished division into a private sandbox tournament you own, then use
 <strong>Settings → Experiment</strong> to re-pair any round with a different strategy.
@@ -14,7 +15,7 @@ Accepts a Baxter JSON bundle or a coco-ratings results CSV
 
 <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    {% if form.non_field_errors %}<p class="error">{{ form.non_field_errors }}</p>{% endif %}
+    {% if form.non_field_errors %}{% message kind="error" %}{{ form.non_field_errors }}{% endmessage %}{% endif %}
     <p>
         {{ form.name.label_tag }}
         {{ form.name }}

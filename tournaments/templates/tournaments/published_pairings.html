@@ -1,10 +1,11 @@
 {% extends "base_embed.html" %}
+{% load ui %}
 
 {% block title %}Pairings - {{ division.name }} - {{ division.tournament.name }}{% endblock %}
 
 {% block content %}
 <p class="embed-eyebrow">{{ division.tournament.name }}</p>
-<h1>Pairings: {{ division.name }}</h1>
+{% page_head plain=True %}Pairings: {{ division.name }}{% endpage_head %}
 
 {% include "tournaments/_published_pairings_content.html" %}
 

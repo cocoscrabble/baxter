@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}API - Baxter{% endblock %}
 
@@ -6,7 +7,7 @@
 
 {% block content %}
 <article class="api-docs">
-<h1>Baxter public API</h1>
+{% page_head plain=True %}Baxter public API{% endpage_head %}
 
 <p class="note">Read-only JSON for everything a visitor can already see on this
 site: tournaments, their divisions, standings, every game, and ratings. No key

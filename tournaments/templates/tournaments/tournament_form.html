@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}{% if tournament %}Edit{% else %}Create{% endif %} Tournament - Baxter{% endblock %}
 
@@ -12,7 +13,7 @@
 {% endblock %}
 
 {% block content %}
-<h1>{% if tournament %}Edit{% else %}Create{% endif %} Tournament</h1>
+{% page_head plain=True %}{% if tournament %}Edit{% else %}Create{% endif %} Tournament{% endpage_head %}
 
 <form method="post">
     {% csrf_token %}

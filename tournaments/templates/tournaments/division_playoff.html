@@ -4,10 +4,10 @@
 {% block title %}Playoff - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Playoff: {{ division.name }}</h1>
+{% page_head plain=True %}Playoff: {{ division.name }}{% endpage_head %}
 
 {% if no_playoff %}
-  <p class="empty-state">This division has no playoff, or the playoff has not yet begun.</p>
+  {% include "components/empty_state.html" with message="This division has no playoff, or the playoff has not yet begun." only %}
   {% if can_edit %}
   <p><a href="{% url 'division_playoff_setup' division.tournament.slug division.slug %}">Set one up</a>.</p>
   {% endif %}
@@ -37,7 +37,7 @@
       </p>
 
       {% if series.status == "pending" %}
-        <p class="empty-state">Waiting on an earlier series.</p>
+        {% include "components/empty_state.html" with message="Waiting on an earlier series." only %}
       {% else %}
       {% data_table scroll=False %}
       <table class="playoff-score">

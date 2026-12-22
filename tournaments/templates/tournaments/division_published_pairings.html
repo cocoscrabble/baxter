@@ -1,9 +1,10 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Pairings - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Pairings: {{ division.name }}</h1>
+{% page_head plain=True %}Pairings: {{ division.name }}{% endpage_head %}
 
 {% include "tournaments/_published_pairings_content.html" %}
 {% endblock %}

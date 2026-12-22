@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Pairing diagrams - Baxter{% endblock %}
 
 {% block content %}
-<h1>Pairing diagrams</h1>
+{% page_head plain=True %}Pairing diagrams{% endpage_head %}
 <p>
     See how a pairing strategy groups and pairs a field. Players are seeded in
     order, Player 1 highest. Each bracket joins two players paired that round;
@@ -26,7 +27,7 @@
 </form>
 {# Below the row rather than under each field, which would push the row apart. #}
 {% for field in form %}{% if field.errors %}
-<p class="error">{{ field.label }}: {{ field.errors|join:" " }}</p>
+{% message kind="error" %}{{ field.label }}: {{ field.errors|join:" " }}{% endmessage %}
 {% endif %}{% endfor %}
 <p class="note">
     Up to {{ form.fields.players.max_value }} players and {{ max_rounds }} rounds.
@@ -34,7 +35,7 @@
 </p>
 
 {% if error %}
-<p class="error">{{ error }}</p>
+{% message kind="error" %}{{ error }}{% endmessage %}
 {% endif %}
 
 {% if svg %}

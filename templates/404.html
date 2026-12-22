@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% comment %}
 Django picks this up from TEMPLATES DIRS automatically, and only when
 DEBUG is False — with DEBUG on you get the debug page instead, so this
@@ -13,7 +14,7 @@ deliberately does not extend it, for the reason given there.
 
 {% block content %}
 <div class="error-page">
-    <h1>Page not found</h1>
+    {% page_head plain=True %}Page not found{% endpage_head %}
     <p>There is nothing at this address:</p>
     <p class="error-path"><code>{{ request.path }}</code></p>
     {% comment %}

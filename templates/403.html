@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% comment %}
 The other dead end a link can lead to: the page exists but is not yours.
 Baxter raises PermissionDenied for a tournament you cannot edit and for a
@@ -10,7 +11,7 @@ ordinary link while logged out or as the wrong user.
 
 {% block content %}
 <div class="error-page">
-    <h1>Not allowed</h1>
+    {% page_head plain=True %}Not allowed{% endpage_head %}
     {% if user.is_authenticated %}
     <p>Your account does not have access to this page. If you should be able to
     edit this tournament, ask its owner to add you as an editor.</p>

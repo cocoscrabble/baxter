@@ -307,7 +307,7 @@ class DivisionRenameViewTests(TestCase):
         self.assertEqual(self.division.name, "Open")
         body = b"".join(response.streaming_content).decode()
         self.assertIn("already exists", body)
-        self.assertIn('class="error"', body)
+        self.assertIn('class="message message-error"', body)
 
     def test_rename_datastar_returns_management_fragment(self):
         self.client.login(username="owner", password="testpass123")
@@ -2326,7 +2326,8 @@ class InlineFixedPairingTests(TestCase):
         drawn = self._draw_round1()
         response = self._datastar_post("redraw_drafts", {})
         self.assertContains(
-            response, '<p class="info">Redrew round 1: the pairings came out the same.'
+            response,
+            '<p class="message message-info">Redrew round 1: the pairings came out the same.',
         )
         self.assertEqual(self._round1_board(), drawn)
 

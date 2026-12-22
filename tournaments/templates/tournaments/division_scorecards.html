@@ -1,9 +1,10 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Scorecards - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Scorecards: {{ division.name }}</h1>
+{% page_head plain=True %}Scorecards: {{ division.name }}{% endpage_head %}
 
 <p>Generate a printable Word document (.docx) with one scorecard per entrant. Opponents
 are pre-filled from the pairings where available, and each card includes a QR code

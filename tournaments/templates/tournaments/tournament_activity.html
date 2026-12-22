@@ -11,12 +11,10 @@ Activity
 {% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <h1>Activity: {{ tournament.name }}</h1>
-    <div class="page-head-actions">
+{% page_head %}Activity: {{ tournament.name }}
+{% actions %}
         <a href="{% url 'tournament_event_log_export' tournament.slug %}" class="unimportant">Download log (JSONL)</a>
-    </div>
-</div>
+{% endpage_head %}
 
 {% if event_types %}
 {# GET, so a filtered log is a link a director can send to somebody. #}

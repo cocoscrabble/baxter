@@ -11,7 +11,7 @@
 {% block page_class %}page--narrow{% endblock %}
 
 {% block content %}
-<h1>PlayerDB Sync</h1>
+{% page_head plain=True %}PlayerDB Sync{% endpage_head %}
 
 <p>Snapshots the CoCo player database to refresh names, ratings and rating
 history. Once this has run, Baxter can run a whole tournament with no
@@ -33,9 +33,9 @@ pull that has been failing since a token rotation has nowhere else to say so.
 <p class="note">Last pull {{ last_sync.created_at|timesince }} ago
 ({{ last_sync.get_source_display|lower }}): {{ last_sync.summary }}</p>
 {% else %}
-<p class="error">The last pull {{ last_sync.created_at|timesince }} ago
+{% message kind="error" %}The last pull {{ last_sync.created_at|timesince }} ago
 ({{ last_sync.get_source_display|lower }}) failed: {{ last_sync.error }}
-Player data is as of the last successful pull.</p>
+Player data is as of the last successful pull.{% endmessage %}
 {% endif %}
 {% else %}
 <p class="note">No pull has run yet.</p>

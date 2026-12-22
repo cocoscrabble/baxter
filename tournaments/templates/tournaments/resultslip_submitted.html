@@ -1,13 +1,14 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Result submitted - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block page_class %}page--narrow{% endblock %}
 
 {% block content %}
-<h1>Result submitted</h1>
+{% page_head plain=True %}Result submitted{% endpage_head %}
 
-<ul class="messages"><li class="success">✓ Thanks — this result has been recorded.</li></ul>
+{% include "components/messages.html" with text="✓ Thanks — this result has been recorded." kind="success" only %}
 
 {% include "tournaments/_result_card.html" %}
 

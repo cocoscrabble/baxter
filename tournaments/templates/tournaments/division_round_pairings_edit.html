@@ -5,7 +5,7 @@
 {% block title %}Round Pairings - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Round Pairings: {{ division.name }}</h1>
+{% page_head plain=True %}Round Pairings: {{ division.name }}{% endpage_head %}
 
 {% include "tournaments/_tabulator_head.html" %}
 <div data-eg-presence="pairing-blocks-table" class="presence-banner" hidden></div>

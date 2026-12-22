@@ -26,7 +26,9 @@ vocabulary.
 """
 
 from django import template
+from django.template.base import token_kwargs
 from django.template.loader import render_to_string
+from django.utils.safestring import mark_safe
 
 register = template.Library()
 
@@ -95,4 +97,74 @@ def split(content, layout, collapse="tablet", on=True, id="", hidden=False):
             "id": id,
             "hidden": hidden,
         },
+    )
+
+
+@register.tag
+def page_head(parser, token):
+    """The page head: the page's ``<h1>``, and its actions beside it.
+
+    ``{% page_head %}Entrants: {{ division.name }}{% actions %}<a …>Edit</a>{% endpage_head %}``
+
+    The title is the content, so it may hold template logic; ``{% actions %}``
+    starts the optional actions, which sit on the right and wrap under the
+    title when there is no room. Actions that render to nothing (all behind a
+    false ``{% if %}``) leave no empty box.
+
+    ``plain=True`` renders the bare ``<h1>`` the page had before the component:
+    most pages, which had no head row. The visual pass decides whether they
+    join the row; ``git grep "page_head plain"`` lists them.
+    """
+    bits = token.split_contents()[1:]
+    kwargs = token_kwargs(bits, parser)
+    if bits:
+        raise template.TemplateSyntaxError(f"page_head: unexpected {bits!r}")
+    title = parser.parse(("actions", "endpage_head"))
+    actions = None
+    if parser.next_token().contents == "actions":
+        actions = parser.parse(("endpage_head",))
+        parser.delete_first_token()
+    return PageHeadNode(title, actions, kwargs)
+
+
+class PageHeadNode(template.Node):
+    def __init__(self, title, actions, kwargs):
+        self.title, self.actions, self.kwargs = title, actions, kwargs
+
+    def render(self, context):
+        plain = (
+            self.kwargs["plain"].resolve(context) if "plain" in self.kwargs else False
+        )
+        actions = self.actions.render(context).strip() if self.actions else ""
+        if plain and actions:
+            raise template.TemplateSyntaxError("page_head: a plain head has no actions")
+        return render_to_string(
+            "components/page_head.html",
+            {
+                "title": mark_safe(self.title.render(context).strip()),
+                "actions": mark_safe(actions),
+                "plain": plain,
+            },
+        )
+
+
+MESSAGE_KINDS = ("error", "info")
+
+
+@register.simple_block_tag
+def message(content, kind, element="p"):
+    """A message box in the page: what went wrong (``error``) or what happened
+    (``info``, neutral: not an error, not a success to celebrate).
+
+    ``{% message kind="error" %}Nothing was saved: …{% endmessage %}``
+
+    ``element`` is ``p`` unless the content needs another (a list of problems
+    is a ``ul``; a message inside a table cell, a ``div``). Flash messages,
+    which Django queues across a redirect, are components/messages.html.
+    """
+    if kind not in MESSAGE_KINDS:
+        raise template.TemplateSyntaxError(f"message: unknown kind {kind!r}")
+    return render_to_string(
+        "components/message.html",
+        {"content": content, "kind": kind, "element": element},
     )

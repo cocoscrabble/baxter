@@ -3,7 +3,7 @@
 {% if not explored %}
 {% include "components/empty_state.html" with message="Pick a round, strategy, and basis, then hit Pair." only %}
 {% elif explore_error %}
-<p class="error">{{ explore_error }}</p>
+{% message kind="error" %}{{ explore_error }}{% endmessage %}
 {% else %}
 {% split layout="halves" collapse=980 on=actual_rows %}
     <div class="pairings-main">

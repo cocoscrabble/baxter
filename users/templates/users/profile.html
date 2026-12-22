@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Profile - Baxter{% endblock %}
 
 {% block content %}
-<h1>Profile</h1>
+{% page_head plain=True %}Profile{% endpage_head %}
 <p>Role: {{ user.get_role_display }}</p>
 <form method="post">
     {% csrf_token %}

@@ -1,11 +1,12 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}Result - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block page_class %}page--narrow{% endblock %}
 
 {% block content %}
-<h1>Result already submitted</h1>
+{% page_head plain=True %}Result already submitted{% endpage_head %}
 
 {% include "tournaments/_result_card.html" %}
 

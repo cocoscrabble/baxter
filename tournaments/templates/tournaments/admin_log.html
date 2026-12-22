@@ -9,7 +9,7 @@
 {% endblock %}
 
 {% block content %}
-<h1>Admin log</h1>
+{% page_head plain=True %}Admin log{% endpage_head %}
 
 <p>Every action taken from the admin pages, every scheduled pull, and every
 tournament deleted (with a copy of its activity log), newest first. Changes to a
@@ -51,7 +51,7 @@ tournament are in that tournament's own activity log.</p>
             <td>{% if action.ok %}{% include "components/badge.html" with label="OK" kind="ok" shape="status" only %}{% else %}{% include "components/badge.html" with label="Failed" kind="error" shape="status" only %}{% endif %}</td>
             <td>
                 {{ action.summary }}
-                {% if action.error %}<div class="error">{{ action.error }}</div>{% endif %}
+                {% if action.error %}{% message kind="error" element="div" %}{{ action.error }}{% endmessage %}{% endif %}
                 {% if action.attachment %}<div><a href="{% url 'admin_action_attachment' action.pk %}">Download {{ action.attachment_name|default:"file" }}</a></div>{% endif %}
             </td>
         </tr>

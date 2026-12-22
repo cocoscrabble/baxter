@@ -1,17 +1,16 @@
 {% extends "tournaments/base_division.html" %}
+{% load ui %}
 
 {% block title %}All Results - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<div class="page-head">
-    <h1>All Results: {{ division.name }}</h1>
+{% page_head %}All Results: {{ division.name }}
+{% actions %}
     {% if has_open_rounds or can_edit %}
-    <div class="page-head-actions">
         {% if has_open_rounds %}<a href="{% url 'division_pairings' division.tournament.slug division.slug %}" class="btn-primary">Submit Results</a>{% endif %}
         {% if can_edit %}<a href="{% url 'division_edit_results' division.tournament.slug division.slug %}" class="btn-secondary">Edit Results</a>{% endif %}
-    </div>
     {% endif %}
-</div>
+{% endpage_head %}
 
 {% if result_slips %}
 {% include "tournaments/_results_table.html" with table_scroll=True table_narrow=True %}

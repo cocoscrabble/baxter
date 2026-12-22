@@ -4,7 +4,7 @@
 {% block title %}Register - {{ division.name }} - {{ division.tournament.name }} - Baxter{% endblock %}
 
 {% block content %}
-<h1>Register: {{ division.name }}</h1>
+{% page_head plain=True %}Register: {{ division.name }}{% endpage_head %}
 
 <p class="note">
   Add entrants one at a time, or
@@ -166,7 +166,7 @@ text says, in the one place somebody filling it in is looking.
   {% endcomment %}
   <h2>Entered ({{ entrants|length }})</h2>
   {% if not entrants %}
-  <p class="empty-state">Nobody is entered yet.</p>
+  {% include "components/empty_state.html" with message="Nobody is entered yet." only %}
   {% else %}
   {% data_table scroll=False %}
   <table>

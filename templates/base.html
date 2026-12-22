@@ -34,13 +34,7 @@
 
     <main class="app-main">
     <div class="page {% block page_class %}{% endblock %}">
-    {% if messages %}
-    <ul class="messages">
-        {% for message in messages %}
-        <li class="{{ message.tags }}">{{ message }}</li>
-        {% endfor %}
-    </ul>
-    {% endif %}
+    {% if messages %}{% include "components/messages.html" with messages=messages only %}{% endif %}
 
     {% block content %}{% endblock %}
     {% block page_footer %}{% endblock %}

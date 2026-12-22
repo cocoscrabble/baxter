@@ -1,0 +1,9 @@
+{% comment %}
+Flash messages: Django's message queue, shown at the top of the next page.
+
+Inputs (include it `with … only`):
+- messages: Django's messages; each one's tags (success, info, warning, error)
+  are its class.
+- or text and kind: one message a template writes itself, in the same look
+  (the result-submitted page's confirmation).
+{% endcomment %}<ul class="messages">{% if messages %}{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}{% else %}<li class="{{ kind }}">{{ text }}</li>{% endif %}</ul>

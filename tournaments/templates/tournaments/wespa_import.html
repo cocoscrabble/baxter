@@ -11,7 +11,7 @@
 {% block page_class %}page--narrow{% endblock %}
 
 {% block content %}
-<h1>WESPA ratings</h1>
+{% page_head plain=True %}WESPA ratings{% endpage_head %}
 
 <p>Baxter keeps its own copy of the WESPA rating list. A WESPA rating is used
 only for a player who has no CoCo rating, and it is never sent to the central
@@ -36,9 +36,9 @@ that has been failing since the source moved has nowhere else to say so.
 <p class="note">Last pull {{ last_sync.created_at|timesince }} ago
 ({{ last_sync.get_source_display|lower }}): {{ last_sync.summary }}</p>
 {% else %}
-<p class="error">The last pull {{ last_sync.created_at|timesince }} ago
+{% message kind="error" %}The last pull {{ last_sync.created_at|timesince }} ago
 ({{ last_sync.get_source_display|lower }}) failed: {{ last_sync.error }}
-Ratings are as of the last successful pull.</p>
+Ratings are as of the last successful pull.{% endmessage %}
 {% endif %}
 {% else %}
 <p class="note">No pull has run yet.</p>
