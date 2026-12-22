@@ -190,6 +190,7 @@ screen. Each item names the phase that should fix it.
    left edge, just below it.
 6. **An unwrapped command line**: player import, a `<code>` line, 8px (phase 5,
    with the base text styles).
+   **Fixed:** every `<pre>` scrolls sideways inside its own width.
 
 7. **Found by later sweeps:** Explore's comparison (up to 203px) and the
    Pair Rounds landing page (36px) were wider than a phone: a collapsed

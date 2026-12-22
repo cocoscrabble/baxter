@@ -1723,9 +1723,14 @@ dd {
     max-width: 62rem;
 }
 
+/* Preformatted text keeps its lines, so a long one scrolls inside its own
+   width rather than widening the page (player import's command line). */
+pre {
+    overflow-x: auto;
+}
+
 /* The API documentation page (/api/v1/). */
 .api-docs pre {
-    overflow-x: auto;
     padding: 0.75rem 1rem;
     font-size: 0.85rem;
     background: var(--color-bg-subtle);
