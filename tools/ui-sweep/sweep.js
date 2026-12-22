@@ -14,8 +14,10 @@
 //   inside something that scrolls or clips sideways. A wide table without a
 //   scrolling wrapper widens the whole page. Only the outermost offender is
 //   reported, not every descendant that goes with it.
-// - whenOpened: the same, inside a closed <details> menu. Chrome lays out a
-//   closed menu's content, so it can be measured: it sticks out once opened.
+// - whenOpened: the same, inside a closed <details> menu, measured with the
+//   menu opened (one at a time, then closed again). A closed menu's content
+//   is laid out but contained, so the closed details is its containing block
+//   and a measurement there need not say where it opens.
 // - scrolled: scrolling containers whose content is wider than they are. That
 //   is the intended design for a wide table, but it hides what is past the edge
 //   (an action button, say) until the reader scrolls, so it is listed with how
@@ -88,7 +90,19 @@ function measureOverflow() {
       element: describe(el),
       by: Math.round(el.getBoundingClientRect().right - viewport),
     };
-    (inClosedMenu(el) ? whenOpened : offenders).push(finding);
+    if (!inClosedMenu(el)) offenders.push(finding);
+  }
+  for (const menu of document.querySelectorAll("details:not([open])")) {
+    menu.open = true;
+    for (const el of menu.querySelectorAll("*")) {
+      if (el.closest("summary") || !sticksOut(el)) continue;
+      if (el.parentElement !== menu && sticksOut(el.parentElement)) continue;
+      whenOpened.push({
+        element: describe(el),
+        by: Math.round(el.getBoundingClientRect().right - viewport),
+      });
+    }
+    menu.open = false;
   }
   return {
     pageOverflow: document.documentElement.scrollWidth - viewport,
