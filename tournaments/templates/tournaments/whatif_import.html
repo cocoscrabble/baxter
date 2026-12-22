@@ -16,22 +16,9 @@ Accepts a Baxter JSON bundle or a coco-ratings results CSV
 <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% if form.non_field_errors %}{% message kind="error" %}{{ form.non_field_errors }}{% endmessage %}{% endif %}
-    <p>
-        {{ form.name.label_tag }}
-        {{ form.name }}
-        <span class="help">{{ form.name.help_text }}</span>
-        {{ form.name.errors }}
-    </p>
-    <p>
-        {{ form.pasted.label_tag }}
-        {{ form.pasted }}
-        {{ form.pasted.errors }}
-    </p>
-    <p>
-        {{ form.upload.label_tag }}
-        {{ form.upload }}
-        {{ form.upload.errors }}
-    </p>
+    {{ form.name.as_field_group }}
+    {{ form.pasted.as_field_group }}
+    {{ form.upload.as_field_group }}
     <button type="submit" class="btn-save">Import</button>
 </form>
 

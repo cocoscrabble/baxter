@@ -17,49 +17,17 @@
 
 <form method="post">
     {% csrf_token %}
-    <p>
-        {{ form.name.label_tag }}
-        {{ form.name }}
-        {{ form.name.errors }}
-    </p>
-    <p>
-        {{ form.location.label_tag }}
-        {{ form.location }}
-        {{ form.location.errors }}
-    </p>
-    <p>
-        {{ form.start_date.label_tag }}
-        {{ form.start_date }}
-        {{ form.start_date.errors }}
-    </p>
-    <p>
-        {{ form.end_date.label_tag }}
-        {{ form.end_date }}
-        <small>{{ form.end_date.help_text }}</small>
-        {{ form.end_date.errors }}
-    </p>
-    <p>
-        {{ form.director.label_tag }}
-        {{ form.director }}
-        <small>{{ form.director.help_text }}</small>
-        {{ form.director.errors }}
-    </p>
-    <p>
-        {{ form.time_zone.label_tag }}
-        {{ form.time_zone }}
-        <small>{{ form.time_zone.help_text }}</small>
-        {{ form.time_zone.errors }}
-    </p>
+    {{ form.name.as_field_group }}
+    {{ form.location.as_field_group }}
+    {{ form.start_date.as_field_group }}
+    {{ form.end_date.as_field_group }}
+    {{ form.director.as_field_group }}
+    {{ form.time_zone.as_field_group }}
     <p>
         <label>Owner:</label>
         <span>{% if tournament %}{{ tournament.owner.username }}{% else %}{{ user.username }}{% endif %}</span>
     </p>
-    <p>
-        {{ form.editor_usernames.label_tag }}
-        {{ form.editor_usernames }}
-        {% if form.editor_usernames.help_text %}<small>{{ form.editor_usernames.help_text }}</small>{% endif %}
-        {{ form.editor_usernames.errors }}
-    </p>
+    {{ form.editor_usernames.as_field_group }}
     <button type="submit" class="btn-save">{% if tournament %}Save{% else %}Create{% endif %}</button>
 </form>
 

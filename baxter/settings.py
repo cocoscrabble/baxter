@@ -106,6 +106,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # The widget templates, for FORM_RENDERER below.
+    "django.forms",
     "django_node_assets",
     "axes",
     "editgrid",
@@ -128,6 +130,9 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "baxter.urls"
+
+# Forms render through templates/components/form.html and form_field.html.
+FORM_RENDERER = "baxter.form_renderer.BaxterFormRenderer"
 
 TEMPLATES = [
     {

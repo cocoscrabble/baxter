@@ -15,24 +15,10 @@ playoff seeded from the entrant list.</p>
 
 <form method="post" data-signals="{playoffOnly: {% if form.playoff_only.value %}true{% else %}false{% endif %}}">
     {% csrf_token %}
-    <p>
-        {{ form.name.label_tag }}
-        {{ form.name }}
-        {{ form.name.errors }}
-    </p>
-    <p>
-        {{ form.num_players.label_tag }}
-        {{ form.num_players }}
-        {{ form.num_players.errors }}
-    </p>
-    <p>
-        <label>{{ form.playoff_only }} {{ form.playoff_only.label }}</label>
-    </p>
-    <p data-show="!$playoffOnly">
-        {{ form.num_rounds.label_tag }}
-        {{ form.num_rounds }}
-        {{ form.num_rounds.errors }}
-    </p>
+    {{ form.name.as_field_group }}
+    {{ form.num_players.as_field_group }}
+    {{ form.playoff_only.as_field_group }}
+    <div data-show="!$playoffOnly">{{ form.num_rounds.as_field_group }}</div>
     <button type="submit" class="btn-save">Create</button>
 </form>
 

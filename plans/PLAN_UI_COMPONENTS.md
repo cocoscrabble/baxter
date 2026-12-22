@@ -1,6 +1,6 @@
 # UI components: consistent views, mobile fixed in one place
 
-Status: **phases 0–5 done**; phases 6–7 not started. Code references are pinned
+Status: **phases 0–6 done**; phase 7 not started. Code references are pinned
 to `10a8685`.
 
 ## Goal
@@ -311,6 +311,32 @@ A project `FORM_RENDERER` with `div.html`/`field.html` matching the current
 look, then hand-built field rows moved onto it where the form is a Django
 form. Datastar-driven inputs that are not Django forms keep their markup and
 use the same CSS classes.
+
+**Done.** `FORM_RENDERER` is `baxter.form_renderer.BaxterFormRenderer`
+(`TemplatesSetting`, so `django.forms` joined INSTALLED_APPS for the widget
+templates), with `components/form.html` for `{{ form }}` and
+`components/form_field.html` for a row: `<p>` label, control, help `</p>`,
+then the errors; a checkbox inside its label.
+
+- The five `{{ form.as_p }}` pages (login, register, profile, password change,
+  set password) are `{{ form }}`; Tournament create/edit, the fake
+  tournament and the what-if import use `as_field_group` per row (the
+  tournament form has the non-field Owner row between them, the fake form a
+  `data-show` wrapper, the import its error box).
+- Clean pages: no capture changed. The markup differs only where nothing
+  shows: help text gained the id its input's `aria-describedby` already
+  named, and the import's `span.help` became `span.helptext` (neither had a
+  rule). The tournament form's help was `<small>`, everyone else's a plain
+  span; `small_help = True` on `TournamentForm` keeps that until the visual
+  pass picks one.
+- **One change, with errors showing:** a field's errors now sit under it on
+  every converted page. The `as_p` pages had them above; the hand-built rows
+  had the list inside the `<p>`, which the browser split into the row, the
+  list and a stray empty paragraph.
+- Left alone, being layouts of their own: the settings rows (already a
+  component), Registration's inline rows, the result slip (its selects are
+  filtered client-side, so they are not the form's widgets), the
+  pairing-diagram toolbar, and Playoff setup (not a Django form).
 
 ### Phase 7: the guard
 

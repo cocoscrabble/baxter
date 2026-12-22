@@ -28,6 +28,7 @@ fix, is made once. The rules and the reasons are in
 | `badge.html` | leaf | `label`; `kind` (colour: finished, in-progress, pairable, published, future, error, ok, bye, forfeit, dropped, test); `shape` (`status`, `series`, `tag`); `title`, `extra_class` | none needed; inline, so the template emits no whitespace |
 | `data_table.html`, `{% data_table %}` | wrapper | `scroll` (default on), `narrow`; a feature table partial passes its includer's `table_scroll` / `table_narrow` | with `scroll`, a table wider than the page scrolls sideways in its box; `scroll=False` tables are unwrapped and widen the page (sweep finding 1) |
 | `empty_state.html` | leaf | `message` | none needed |
+| `form.html`, `form_field.html` | the form renderer (`baxter/form_renderer.py`) | `{{ form }}` for a whole form; `{{ form.x.as_field_group }}` for one row; a form class with `small_help = True` sets its help text in `<small>` | stacked already: label, control, help, then errors |
 | `message.html`, `{% message %}` | wrapper | `kind` (`error`, `info`), `element` (default `p`) | wraps like text |
 | `messages.html` | leaf | `messages` (Django's), or `text` and `kind` for one message a template writes | wraps like text |
 | `page_head.html`, `{% page_head %}…{% actions %}…{% endpage_head %}` | wrapper | the title (content); actions after `{% actions %}`; `plain=True` for a bare `<h1>` | actions wrap under the title |
@@ -42,3 +43,11 @@ Every `<h1>` is a `{% page_head %}` except the live display's (out of scope)
 and the 500 page's, which is standalone so that it renders when little else
 does. Four empty states hold links, script hooks or several sentences and use
 the `empty-state` class directly (Round Pairings, Settings).
+
+A Django form's stacked rows go through the form renderer: write
+`{{ form }}`, or `{{ form.x.as_field_group }}` per field where the template
+puts something between the rows, rather than `label_tag`/widget/errors by hand.
+The rows that are a layout of their own keep their markup: the settings rows
+(`settings_field.html`), Registration's inline rows, the result slip (its
+selects are filtered by Datastar, so they are not the form's widgets), the
+pairing-diagram toolbar and Playoff setup (not a Django form).

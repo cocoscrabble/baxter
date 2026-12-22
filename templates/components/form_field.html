@@ -1,0 +1,12 @@
+{% comment %}
+Form field: one stacked row of a form, rendered by `{{ form.x.as_field_group }}`
+or for each field of `{{ form }}` (see baxter/form_renderer.py).
+
+The label above the control, help text after it, and the errors under the row.
+A checkbox sits inside its label instead, so the box and the words are one
+click target.
+
+The help text is `<span class="helptext">`, Django's own, except on forms with
+`small_help = True`, whose rows set it in `<small>` as they did when they were
+built by hand; the visual pass picks one.
+{% endcomment %}<p>{% if field.widget_type == "checkbox" %}<label>{{ field }} {{ field.label }}</label>{% else %}{% if field.label %}{{ field.label_tag }}{% endif %} {{ field }}{% endif %}{% if field.help_text %} {% if field.form.small_help %}<small{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</small>{% else %}<span class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</span>{% endif %}{% endif %}</p>{{ field.errors }}

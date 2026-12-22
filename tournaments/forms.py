@@ -50,6 +50,10 @@ def time_zone_choices():
 class TournamentForm(forms.ModelForm):
     """Form for creating and editing tournaments."""
 
+    # Help text in <small>, as these rows had when built by hand; see
+    # templates/components/form_field.html.
+    small_help = True
+
     editor_usernames = forms.CharField(
         label="Additional editors",
         required=False,

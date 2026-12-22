@@ -1,0 +1,4 @@
+{% comment %}
+A whole form, rendered by `{{ form }}`: its non-field errors, then a
+components/form_field.html row per field, then the hidden fields.
+{% endcomment %}{{ errors }}{% for field, errors in fields %}{{ field.as_field_group }}{% endfor %}{% for field in hidden_fields %}{{ field }}{% endfor %}

@@ -7,7 +7,7 @@
 {% page_head plain=True %}Login{% endpage_head %}
 <form method="post">
     {% csrf_token %}
-    {{ form.as_p }}
+    {{ form }}
     <button type="submit">Login</button>
 </form>
 <p>Don't have an account? <a href="{% url 'register' %}">Register</a></p>
