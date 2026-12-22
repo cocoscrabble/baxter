@@ -168,6 +168,8 @@ screen. Each item names the phase that should fix it.
    lands; worth bringing forward, it is the worst): the label-and-control grid
    keeps two columns, so a long option widens playoff setup by 452px and
    Settings by 58px.
+   **Fixed:** on a phone the grid is one column (label, control, help) and
+   a select is capped at the screen width.
 4. **Form controls wider than the screen** (phase 6): the result form's game
    picker, `select#id_pairing`, by 65px (public: the submit-a-result page);
    the board-tables editor's label and Generate button, by up to 316px.

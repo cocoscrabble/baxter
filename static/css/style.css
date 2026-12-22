@@ -2334,6 +2334,30 @@ h3 + .note {
     color: var(--color-error-text);
 }
 
+/* Phone: one column, each field's label over its control over its help. The
+   max-content columns would otherwise size to the longest label and the
+   widest option (a timing choice is a sentence) and push the page sideways. */
+@media (max-width: 600px) {
+    .settings-fields {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--space-xs);
+    }
+
+    .settings-fields label {
+        white-space: normal;
+        margin-top: var(--space-sm);
+    }
+
+    .settings-field-control {
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+
+    .settings-fields select {
+        max-width: 100%;
+    }
+}
+
 /* ── Component: table shell (components/data_table.html, {% data_table %}) ── */
 /* Tables grow with their rows and use page scrolling. Only wide tables need
    an internal scrollbar, horizontally; do not cap their height to the viewport. */
