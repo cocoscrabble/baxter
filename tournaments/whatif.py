@@ -81,7 +81,9 @@ def _standings_info(division, pd, upto):
     display name — disambiguated, since the two sides are compared by eye."""
     from tournaments.display import label_standings
 
-    standings = standings_after_round(pd, upto)
+    # Withdrawn players included: the actual side shows rounds they played, and
+    # without them a player who withdrew later appears as their number.
+    standings = standings_after_round(pd, upto, include_dropped=True)
     label_standings(division, standings)
     rank = {p.key: i for i, p in enumerate(standings)}
     record = {p.key: f"{p.record} ({p.spread:+d})" for p in standings}

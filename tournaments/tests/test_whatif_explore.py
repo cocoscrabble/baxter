@@ -146,6 +146,22 @@ class ExploreComparisonTests(ExploreBase):
         self.assertIsNotNone(actual_rows(self.division, 1))
         self.assertIsNone(actual_rows(self.division, 2))  # round 2 not played
 
+    def test_a_player_who_withdrew_later_keeps_their_name(self):
+        # Dan played round 1, then withdrew. The actual round 2 side shows the
+        # round as it was, so he is named, with his record, not his number.
+        from tournaments.whatif import actual_rows
+
+        self._slip(2, "Alice", "Dan", 400, 350)
+        self.ent["Dan"].dropped = True
+        self.ent["Dan"].save()
+
+        (row,) = [
+            r for r in actual_rows(self.division, 2) if "Alice" in (r.first, r.second)
+        ]
+        self.assertEqual({row.first, row.second}, {"Alice", "Dan"})
+        dan_record = row.first_record if row.first == "Dan" else row.second_record
+        self.assertTrue(dan_record.startswith("0-1"))
+
     def test_configured_pairing_for_actual_side(self):
         from tournaments.whatif import configured_pairing
 
