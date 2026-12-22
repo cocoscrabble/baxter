@@ -64,7 +64,7 @@
     </table>
     </div>
     {% else %}
-    {% include "tournaments/_empty_state.html" with message=empty_round_message|default:"No pairings data for this round." %}
+    {% include "components/empty_state.html" with message=empty_round_message|default:"No pairings data for this round." only %}
     {% endif %}
 
 {% elif selected_status == 'error_no_pairings' %}
@@ -133,14 +133,14 @@
         </tbody>
     </table>
     {% else %}
-    {% include "tournaments/_empty_state.html" with message=empty_round_message|default:"Pairings not yet generated for this round." %}
+    {% include "components/empty_state.html" with message=empty_round_message|default:"Pairings not yet generated for this round." only %}
     {% endif %}
     </div>
     </div>
 
 {% elif selected_status == 'future' %}
     <p>{{ round_label }}</p>
-    {% include "tournaments/_empty_state.html" with message="This round is waiting for earlier rounds to complete." %}
+    {% include "components/empty_state.html" with message="This round is waiting for earlier rounds to complete." only %}
 {% endif %}
 
 {% endif %}

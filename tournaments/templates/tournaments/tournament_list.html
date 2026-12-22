@@ -25,7 +25,7 @@ either.
 {% if tournaments %}
 {% include "tournaments/_tournament_table.html" with tournaments=tournaments date_label="Date" show_location=True %}
 {% elif not test_tournaments and not whatif_tournaments %}
-{% include "tournaments/_empty_state.html" with message="No tournaments yet." %}
+{% include "components/empty_state.html" with message="No tournaments yet." only %}
 {% endif %}
 
 {% if test_tournaments %}

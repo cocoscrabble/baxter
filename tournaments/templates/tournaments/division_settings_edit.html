@@ -10,7 +10,7 @@
     <form method="post">
         {% csrf_token %}
         <div class="settings-fields">
-            {% for field in schedule_form %}{% include "tournaments/_settings_field.html" %}{% endfor %}
+            {% for field in schedule_form %}{% include "components/settings_field.html" with field=field only %}{% endfor %}
         </div>
         <button type="submit" name="schedule" value="1">Save schedule</button>
     </form>
@@ -27,7 +27,7 @@
     <form method="post">
         {% csrf_token %}
         <div class="settings-fields">
-            {% for field in absence_form %}{% include "tournaments/_settings_field.html" %}{% endfor %}
+            {% for field in absence_form %}{% include "components/settings_field.html" with field=field only %}{% endfor %}
         </div>
         <button type="submit" name="absence" value="1">Save absence settings</button>
     </form>
@@ -49,7 +49,7 @@
     <form method="post">
         {% csrf_token %}
         <div class="settings-fields">
-            {% for field in form.basic_fields %}{% include "tournaments/_settings_field.html" %}{% endfor %}
+            {% for field in form.basic_fields %}{% include "components/settings_field.html" with field=field only %}{% endfor %}
         </div>
         {% comment %}
         Folded shut by default: six tuning knobs nobody adjusts per tournament,
@@ -59,7 +59,7 @@
         <details class="settings-advanced"{% if form.advanced_has_errors %} open{% endif %}>
             <summary>Advanced settings</summary>
             <div class="settings-fields">
-                {% for field in form.advanced_fields %}{% include "tournaments/_settings_field.html" %}{% endfor %}
+                {% for field in form.advanced_fields %}{% include "components/settings_field.html" with field=field only %}{% endfor %}
             </div>
         </details>
         <button type="submit">Save COP settings</button>

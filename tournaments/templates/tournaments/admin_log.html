@@ -71,6 +71,6 @@ tournament are in that tournament's own activity log.</p>
 </nav>
 {% endif %}
 {% else %}
-{% include "tournaments/_empty_state.html" with message="Nothing recorded yet." %}
+{% include "components/empty_state.html" with message="Nothing recorded yet." only %}
 {% endif %}
 {% endblock %}

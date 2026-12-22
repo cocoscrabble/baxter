@@ -1,6 +1,6 @@
 {% load round_days %}
 {% if pairings_message %}
-{% include "tournaments/_empty_state.html" with message=pairings_message %}
+{% include "components/empty_state.html" with message=pairings_message only %}
 {% elif pairings %}
 {% if last_updated %}
 <p class="pairings-updated">Last updated {{ last_updated|date:"M j, Y, g:i A T" }}</p>

@@ -65,7 +65,7 @@
 </table>
 </div>
 {% else %}
-{% include "tournaments/_empty_state.html" with message="No results recorded for this player yet." %}
+{% include "components/empty_state.html" with message="No results recorded for this player yet." only %}
 {% endif %}
 
 </section>
@@ -104,11 +104,11 @@
 </table>
 </div>
 {% else %}
-{% include "tournaments/_empty_state.html" with message="No other players in this division." %}
+{% include "components/empty_state.html" with message="No other players in this division." only %}
 {% endif %}
 </section>
 </div>
 {% else %}
-{% include "tournaments/_empty_state.html" with message="No entrants yet." %}
+{% include "components/empty_state.html" with message="No entrants yet." only %}
 {% endif %}
 {% endblock %}

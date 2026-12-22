@@ -35,7 +35,7 @@ numbers of games, and they are not the finishing order — the bracket is.
 {% include "tournaments/_standings_table.html" %}
 </div>
 {% else %}
-{% include "tournaments/_empty_state.html" with message="No results yet." %}
+{% include "components/empty_state.html" with message="No results yet." only %}
 {% endif %}
 </div>
 </div>

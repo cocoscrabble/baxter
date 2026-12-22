@@ -1,6 +1,6 @@
 # UI components: consistent views, mobile fixed in one place
 
-Status: **phase 0 done**; phases 1–7 not started. Code references are pinned
+Status: **phases 0–1 done**; phases 2–7 not started. Code references are pinned
 to `10a8685`.
 
 ## Goal
@@ -196,6 +196,18 @@ of five; `run.sh` prints it so a real error is not missed among them.
   `only` and their inputs listed in a comment at the top.
 - A short `components/README` or CLAUDE.md section (decided at the time)
   listing each component, its inputs and its phone behaviour.
+
+**Done.** The catalogue is `templates/components/README.md`, beside the
+components; CLAUDE.md gets its rule in phase 7, with the guard. Both moved
+partials' CSS now sits in its own section under a "Components" heading at the
+end of the stylesheet, which is where every component's rules go: last, so at
+equal specificity a component beats the general rules it used to follow.
+
+Checking a phase: sweep the commit before it and the phase itself, and compare
+every capture pixel for pixel. Two sweeps of the same code match in all but a
+few captures (a caret or focus ring a pixel or two wide, on the result and
+register forms), so a difference anywhere else is real. Phase 1 changed no
+capture outside that noise.
 
 ### Phase 2: the table shell
 

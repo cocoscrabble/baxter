@@ -109,6 +109,6 @@ Activity
 </nav>
 {% endif %}
 {% else %}
-{% include "tournaments/_empty_state.html" with message="No activity recorded yet." %}
+{% include "components/empty_state.html" with message="No activity recorded yet." only %}
 {% endif %}
 {% endblock %}

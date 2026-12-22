@@ -1,0 +1,27 @@
+# Components
+
+The generic pieces every page builds from, so that a fix, above all a phone
+fix, is made once. The rules and the reasons are in
+`plans/PLAN_UI_COMPONENTS.md`; the short version:
+
+- **Leaf components** are the templates here, used with
+  `{% include "components/<name>.html" with … only %}`. Always `only`: the
+  inputs listed below are the whole interface.
+- **Wrapper components**, which surround markup the caller writes, are block
+  tags in `tournaments/templatetags/ui.py` (`{% load ui %}`). Their markup is
+  a template here too.
+- Each component's CSS is its own section under "Components" at the end of
+  `static/css/style.css`, phone rules included.
+- Buttons and links are not components. They stay plain HTML and use the
+  class vocabulary: a bare `<button>` (primary), `btn-primary` (on an `<a>`),
+  `btn-secondary`, `btn-danger`, `btn-save` (only for a real save inside a
+  form or an edit grid: grey means "nothing to save"), `unimportant`.
+- Feature partials (`tournaments/_standings_table.html` and so on) stay where
+  they are; they are built from these.
+
+## Catalogue
+
+| Component | Kind | Inputs | Phone behaviour |
+|---|---|---|---|
+| `empty_state.html` | leaf | `message` | none needed |
+| `settings_field.html` | leaf | `field` (a bound form field) | none yet: rows keep two columns (sweep finding 3) |

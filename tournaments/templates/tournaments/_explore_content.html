@@ -1,6 +1,6 @@
 <div id="explore-content">
 {% if not explored %}
-{% include "tournaments/_empty_state.html" with message="Pick a round, strategy, and basis, then hit Pair." %}
+{% include "components/empty_state.html" with message="Pick a round, strategy, and basis, then hit Pair." only %}
 {% elif explore_error %}
 <p class="error">{{ explore_error }}</p>
 {% else %}
@@ -15,7 +15,7 @@
         {% if explore_rows %}
             {% include "tournaments/_explore_table.html" with rows=explore_rows %}
         {% else %}
-            {% include "tournaments/_empty_state.html" with message="No pairings produced for this round." %}
+            {% include "components/empty_state.html" with message="No pairings produced for this round." only %}
         {% endif %}
     </div>
     {% if actual_rows %}

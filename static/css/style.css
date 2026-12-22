@@ -80,6 +80,20 @@
     --measure: 640px;           /* narrow column for form-only pages */
 }
 
+/* ── Breakpoints ──────────────────────────────────────────── */
+/* Custom properties cannot be used in a media query, so the breakpoints are
+   named here and every width query uses one of them
+   (plans/PLAN_UI_COMPONENTS.md, decision 4):
+
+     phone   @media (max-width: 600px)
+     tablet  @media (max-width: 900px)
+     wide    @media (min-width: 1200px)
+
+   Exceptions, each with its reason beside it: the 340px Firsts-column rule
+   (the one genuinely tight standings case), and the live display's
+   orientation queries, which are not width breakpoints. The 980px queries
+   still here predate this list and move to tablet with their components. */
+
 /* ── Base ──────────────────────────────────────────────────── */
 body {
     font-family: var(--font-body);
@@ -1874,12 +1888,6 @@ dd {
     height: auto;
 }
 
-.empty-state {
-    color: var(--color-muted);
-    font-style: italic;
-    margin: var(--space-md) 0;
-}
-
 /* An editable checkbox column in an edit grid: the whole cell is the target,
    so it should look clickable. */
 .editgrid-flag {
@@ -1898,20 +1906,6 @@ dd {
 
 /* ── Settings page ────────────────────────────────────────── */
 
-/* Label, control and help text on one line each, in aligned columns.
-   `.settings-field` is `display: contents` so its three cells join this grid
-   directly — otherwise each field is its own block and the columns cannot line
-   up across rows. The default form styling stacks all three (`label` is
-   `display: block` with a margin, and `form p` adds 15px), which cost about
-   three lines per field.
-
-   **A grid here, flex in `.register-form .field-row` — same three parts, and
-   the difference is deliberate.** A settings page is a long list of short
-   values, so aligning the controls into a column is what makes it scannable.
-   The registration form is mixed-width data entry (a name, a rating, a note)
-   where a shared column would either crush the name field or strand the rating
-   in a wide one, so its rows size independently and wrap. Do not merge them
-   without deciding which of the two the merged form should be. */
 /* `.page-section` (was `.settings-section`) has no rule of its own — it is a
    semantic hook for a titled block of a page, on the settings, playoff-setup,
    registration and round-pairings pages. Named for what it is because giving it
@@ -1970,58 +1964,6 @@ h1 + .note,
 h2 + .note,
 h3 + .note {
     margin-top: 0;
-}
-
-.settings-fields {
-    display: grid;
-    /* The third column caps the help text's measure and takes whatever width is
-       left. `minmax(0, ...)` rather than a floor, so a group with no help text
-       at all (the playoff form's three selects) collapses it instead of
-       reserving a column for nothing. */
-    grid-template-columns: max-content max-content minmax(0, 44rem);
-    gap: var(--space-xs) var(--space-md);
-    align-items: baseline;
-    margin-bottom: var(--space-md);
-}
-
-.settings-field {
-    display: contents;
-}
-
-.settings-fields label {
-    display: block;
-    margin: 0;
-    white-space: nowrap;
-}
-
-.settings-field-control {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-sm);
-}
-
-/* Every setting on this page is a short number or a short choice, so sizing to
-   content keeps the help column beside the control rather than pushed off to
-   the right of a box wide enough for a sentence. */
-.settings-fields input[type="number"] {
-    width: 6em;
-}
-
-.settings-fields select {
-    width: auto;
-}
-
-.settings-field-help {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: 0.9em;
-    line-height: 1.35;
-}
-
-.settings-field-control ul.errorlist {
-    margin: 0;
-    padding-left: var(--space-md);
-    color: var(--color-error-text);
 }
 
 .settings-advanced {
@@ -2551,4 +2493,85 @@ h3 + .note {
 .diagram {
     overflow-x: auto;
     margin: var(--space-md) 0;
+}
+
+
+/* ══ Components ═══════════════════════════════════════════ */
+/* One section per component in templates/components/, holding all of that
+   component's rules, phone rules included, so a fix to it is made here once
+   (plans/PLAN_UI_COMPONENTS.md, decision 3). They come last so that, at equal
+   specificity, a component's own rules win over the general ones above. */
+
+/* ── Component: empty state (components/empty_state.html) ── */
+.empty-state {
+    color: var(--color-muted);
+    font-style: italic;
+    margin: var(--space-md) 0;
+}
+
+/* ── Component: settings field (components/settings_field.html) ── */
+/* Label, control and help text on one line each, in aligned columns.
+   `.settings-field` is `display: contents` so its three cells join this grid
+   directly — otherwise each field is its own block and the columns cannot line
+   up across rows. The default form styling stacks all three (`label` is
+   `display: block` with a margin, and `form p` adds 15px), which cost about
+   three lines per field.
+
+   **A grid here, flex in `.register-form .field-row` — same three parts, and
+   the difference is deliberate.** A settings page is a long list of short
+   values, so aligning the controls into a column is what makes it scannable.
+   The registration form is mixed-width data entry (a name, a rating, a note)
+   where a shared column would either crush the name field or strand the rating
+   in a wide one, so its rows size independently and wrap. Do not merge them
+   without deciding which of the two the merged form should be. */
+.settings-fields {
+    display: grid;
+    /* The third column caps the help text's measure and takes whatever width is
+       left. `minmax(0, ...)` rather than a floor, so a group with no help text
+       at all (the playoff form's three selects) collapses it instead of
+       reserving a column for nothing. */
+    grid-template-columns: max-content max-content minmax(0, 44rem);
+    gap: var(--space-xs) var(--space-md);
+    align-items: baseline;
+    margin-bottom: var(--space-md);
+}
+
+.settings-field {
+    display: contents;
+}
+
+.settings-fields label {
+    display: block;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.settings-field-control {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+}
+
+/* Every setting on this page is a short number or a short choice, so sizing to
+   content keeps the help column beside the control rather than pushed off to
+   the right of a box wide enough for a sentence. */
+.settings-fields input[type="number"] {
+    width: 6em;
+}
+
+.settings-fields select {
+    width: auto;
+}
+
+.settings-field-help {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.9em;
+    line-height: 1.35;
+}
+
+.settings-field-control ul.errorlist {
+    margin: 0;
+    padding-left: var(--space-md);
+    color: var(--color-error-text);
 }

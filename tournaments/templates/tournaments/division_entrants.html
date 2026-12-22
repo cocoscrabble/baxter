@@ -56,6 +56,6 @@ which is why they can sit in a table this form does not wrap.
 </p>
 {% endif %}
 {% else %}
-{% include "tournaments/_empty_state.html" with message="No entrants yet." %}
+{% include "components/empty_state.html" with message="No entrants yet." only %}
 {% endif %}
 {% endblock %}

@@ -26,12 +26,12 @@
     {% if category.rows %}
     {% include "tournaments/_stats_table.html" with rows=category.rows %}
     {% else %}
-    {% include "tournaments/_empty_state.html" with message="No games yet." %}
+    {% include "components/empty_state.html" with message="No games yet." only %}
     {% endif %}
 </section>
 {% endfor %}
 </div>
 {% else %}
-{% include "tournaments/_empty_state.html" with message="No games played yet." %}
+{% include "components/empty_state.html" with message="No games played yet." only %}
 {% endif %}
 {% endblock %}

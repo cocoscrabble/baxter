@@ -18,6 +18,6 @@
 {% include "tournaments/_results_table.html" %}
 </div>
 {% else %}
-{% include "tournaments/_empty_state.html" with message="No results yet." %}
+{% include "components/empty_state.html" with message="No results yet." only %}
 {% endif %}
 {% endblock %}

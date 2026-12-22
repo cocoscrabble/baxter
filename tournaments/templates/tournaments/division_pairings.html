@@ -8,7 +8,7 @@
 {% include "tournaments/_pairings_body.html" %}
 
 {% if pairings_message %}
-{% include "tournaments/_empty_state.html" with message=pairings_message %}
+{% include "components/empty_state.html" with message=pairings_message only %}
 {% endif %}
 
 {% endblock %}

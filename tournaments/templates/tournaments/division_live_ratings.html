@@ -61,7 +61,7 @@
 </p>
 
 {% if not rows %}
-{% include "tournaments/_empty_state.html" with message="No completed games yet." %}
+{% include "components/empty_state.html" with message="No completed games yet." only %}
 {% else %}
 <div class="table-scroll table-narrow">
 <table class="ratings-table">

@@ -48,7 +48,7 @@ _live_content.html uses, so style.css sizes the type the same way.
 {% endfor %}
 </div>
 {% else %}
-{% include "tournaments/_empty_state.html" with message=live_empty_message %}
+{% include "components/empty_state.html" with message=live_empty_message only %}
 {% endif %}
 <p class="live-updated">Updated {{ refreshed_at|time:"g:i:s A" }}</p>
 </div>
