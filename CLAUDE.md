@@ -25,6 +25,11 @@ cargo fmt --manifest-path scrabble-pairing/Cargo.toml  # after Rust edits; CI ru
   anything two areas need goes in `base` or out to a presenter. The package
   re-exports nothing: import from the submodule, and patch it there
   (`tournaments.views.entrants.get_player_source`).
+- Pages are built from the components in `templates/components/` (catalogue in
+  its README): `{% data_table %}`, `{% split %}`, `{% page_head %}`,
+  `{% message %}`, badges, empty states, and forms through the project form
+  renderer. Layout and phone fixes go in the component, not the page.
+  `test_ui_components` fails on the hand-built version and says which to use.
 
 ## Commit as you go
 

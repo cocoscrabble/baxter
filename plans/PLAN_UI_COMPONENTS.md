@@ -1,6 +1,7 @@
 # UI components: consistent views, mobile fixed in one place
 
-Status: **phases 0–6 done**; phase 7 not started. Code references are pinned
+Status: **phases 0–7 done**: the component layer is in place. Next, the
+behavioural and phone fixes on the acceptance list. Code references are pinned
 to `10a8685`.
 
 ## Goal
@@ -347,6 +348,27 @@ then the errors; a checkbox inside its label.
   component include without `only`.
 - A CLAUDE.md bullet under Code standards: new pages use the components, and
   the guard says which.
+
+**Done.** `tournaments/tests/test_ui_components.py` reads every template
+(comments stripped) and fails on: a `<table>` outside `{% data_table %}`; an
+`<h1>` outside `{% page_head %}`; a component include without `only`; a
+`<button>` class, or a `btn-*` class on a link, outside the vocabulary; an
+inline `style=` that sets more than custom properties; a retired class name
+(`error`, `info`, `tag-*`, the old badge and split classes); `form.as_p` and
+friends. Each message names the component to use.
+
+- Exceptions are allow-lists in the test, each with its reason:
+  - the standings embed, markup for other websites;
+  - the live display and the standalone 500 page for the heading rule;
+  - eleven button one-offs;
+  - the published-pairings colgroup widths and one input width.
+  An allow-list entry that matches nothing fails, so the lists shrink as
+  the visual pass removes exceptions.
+- Every rule was checked against a planted violation of each kind.
+- Found while writing it: five compact button sizes (`btn-small`, `btn-sim`,
+  `btn-forfeit`, `btn-publish-round`, `btn-unpublish-round`) for one idea,
+  which the visual pass can merge; and `.btn-publish-current` in the CSS,
+  which no template uses.
 
 ## Verification (every phase)
 

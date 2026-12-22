@@ -20,6 +20,11 @@ fix, is made once. The rules and the reasons are in
   the prose under a heading, a status line). Use the class.
 - Feature partials (`tournaments/_standings_table.html` and so on) stay where
   they are; they are built from these.
+- `tournaments/tests/test_ui_components.py` guards all of this: a table
+  outside the shell, an `<h1>` outside a page head, an include without
+  `only`, a button class outside the vocabulary, an inline style, a retired
+  class name, `form.as_p`. Its allow-lists hold the exceptions and their
+  reasons.
 
 ## Catalogue
 
