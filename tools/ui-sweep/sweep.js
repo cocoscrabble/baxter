@@ -38,7 +38,7 @@ const LAPTOP = 1280;
 const WIDTHS = [PHONE, LAPTOP];
 
 function slug(url) {
-  return url.replace(/^\/+|\/+$/g, "").replace(/[^\w-]+/g, "_") || "root";
+  return url.replace(/^\/+|\/+$/g, "").replace(/[^\w-]+/g, "_").replace(/_+$/, "") || "root";
 }
 
 // Runs in the page.

@@ -148,15 +148,19 @@ def seed():
     regenerate_pairings(po)
     publish_rounds(po, [6])
 
+    # 3. Two rounds played and the third pairable but unpublished: the Pair
+    #    Rounds tab shows the fixed-pairings panel beside the draft.
+    draft = create_fake_tournament(user, 6, 3, name="Sweep Draft")
+
     # Public ids are minted at random and printed on every division page, so
     # they are pinned here or no two sweeps would match.
-    for n, division in enumerate((main, test, po), 1):
+    for n, division in enumerate((main, test, po, draft), 1):
         t = division.tournament
         t.start_date = DAY
         t.public_id = f"t_sweep{t.slug.removeprefix('sweep-')}"
         t.save(update_fields=["start_date", "public_id"])
         Division.objects.filter(pk=division.pk).update(public_id=f"d_sweep{n}")
-    return user, [main, test, po]
+    return user, [main, test, po, draft]
 
 
 def candidate_urls(divisions):
@@ -207,6 +211,19 @@ def candidate_urls(divisions):
     return sorted(set(urls))
 
 
+def page_states(divisions):
+    """Pages in a state their route alone does not reach.
+
+    Explore shows the what-if beside the actual round only once asked to pair
+    a played round, which it takes from the query string.
+    """
+    return [
+        f"/tournaments/{d.tournament.slug}/division/{d.slug}/explore/?round=2"
+        for d in divisions
+        if d.round_pairings_set.filter(round=2).exists()
+    ]
+
+
 def whole_pages(client, urls):
     """The URLs that answer 200 with a full HTML document."""
     keep = []
@@ -224,7 +241,7 @@ def whole_pages(client, urls):
 
 def main(out_path):
     user, divisions = seed()
-    candidates = candidate_urls(divisions)
+    candidates = candidate_urls(divisions) + page_states(divisions)
     with override_settings(ALLOWED_HOSTS=["testserver", "127.0.0.1", "localhost"]):
         editor = Client()
         editor.force_login(user)
