@@ -148,10 +148,14 @@ def seed():
     regenerate_pairings(po)
     publish_rounds(po, [6])
 
-    for division in (main, test, po):
+    # Public ids are minted at random and printed on every division page, so
+    # they are pinned here or no two sweeps would match.
+    for n, division in enumerate((main, test, po), 1):
         t = division.tournament
         t.start_date = DAY
-        t.save(update_fields=["start_date"])
+        t.public_id = f"t_sweep{t.slug.removeprefix('sweep-')}"
+        t.save(update_fields=["start_date", "public_id"])
+        Division.objects.filter(pk=division.pk).update(public_id=f"d_sweep{n}")
     return user, [main, test, po]
 
 

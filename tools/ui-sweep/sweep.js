@@ -26,6 +26,14 @@ const path = require("node:path");
 const { chromium } = require("@playwright/test");
 
 const PHONE = 375;
+// Clocks and "now" times: masked in the screenshots so two sweeps of the same
+// code produce identical images. Everything else in the seed is fixed.
+const VOLATILE = [
+  ".live-updated", // live pages: "Updated 9:07:32 AM"
+  ".pairings-updated", // published pairings: "Last updated …"
+  ".log-when", // activity and admin log timestamps
+  'input[name="name"][value^="Test Tournament"]', // fake tournament: name holds the time
+].join(", ");
 const LAPTOP = 1280;
 const WIDTHS = [PHONE, LAPTOP];
 
@@ -127,7 +135,12 @@ async function main() {
         // comes: wait for load, then a moment for scripts to settle.
         const response = await page.goto(base + url, { waitUntil: "load" });
         await page.waitForTimeout(250);
-        await page.screenshot({ path: path.join(dir, `${slug(url)}.png`), fullPage: true });
+        await page.screenshot({
+          path: path.join(dir, `${slug(url)}.png`),
+          fullPage: true,
+          mask: [page.locator(VOLATILE)],
+          maskColor: "#ff00ff",
+        });
         if (width === PHONE) {
           const measured = await page.evaluate(measureOverflow);
           report.pages.push({ role, url, status: response.status(), ...measured });
