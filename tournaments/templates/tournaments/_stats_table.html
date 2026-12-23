@@ -10,7 +10,7 @@
             <th class="num">Score</th>
             <th>Opponent</th>
             {% if rows.0.value_label %}<th class="num">{{ rows.0.value_label }}</th>{% endif %}
-            <th class="num">Round</th>
+            <th class="num phone-hide">Round</th>
         </tr>
     </thead>
     <tbody>
@@ -21,7 +21,7 @@
             <td class="num">{{ row.score }}-{{ row.opponent_score }}</td>
             <td>{{ row.opponent.display_name }}</td>
             {% if row.value_label %}<td class="num">{{ row.value }}</td>{% endif %}
-            <td class="num">{{ row.round }}</td>
+            <td class="num phone-hide">{{ row.round }}</td>
         </tr>
         {% endfor %}
     </tbody>
