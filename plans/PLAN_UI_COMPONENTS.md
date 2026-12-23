@@ -173,6 +173,8 @@ screen. Each item names the phase that should fix it.
    `:has`). Ticked, the columns return and the table scrolls sideways. A
    column is never hidden without a way back. Per table:
    - Entrants: Payment (so Withdraw fits).
+   - Ratings: W-L, Spread and Performance, and the official table's
+     Projected (left: player, initial, new or projected, change).
 3. **Settings rows do not stack** (phase 5 or 6, wherever `_settings_field`
    lands; worth bringing forward, it is the worst): the label-and-control grid
    keeps two columns, so a long option widens playoff setup by 452px and
