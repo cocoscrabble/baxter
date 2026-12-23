@@ -192,6 +192,8 @@ screen. Each item names the phase that should fix it.
      rating, status, Edit).
    - Playoff setup's seeds: Record and Spread, and each seed's player select
      takes the cell's width rather than its longest name's.
+   - Results: Started (87px to 5px: the Round heading and two names are
+     the floor; hiding Round would lose which round a result is from).
 3. **Settings rows do not stack** (phase 5 or 6, wherever `_settings_field`
    lands; worth bringing forward, it is the worst): the label-and-control grid
    keeps two columns, so a long option widens playoff setup by 452px and

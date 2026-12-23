@@ -204,7 +204,7 @@ class LiveDisplayTests(TestCase):
         self.assertEqual(
             list(response.context["live_sections"][0]["rows"]), [newer, older]
         )
-        self.assertNotContains(response, "<th>Started</th>")
+        self.assertNotContains(response, ">Started</th>")
 
     def _partial_round_two(self):
         """Round 1 done; in round 2 only Alice-Bob has finished (Alice 2-0),

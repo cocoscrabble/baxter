@@ -9,7 +9,7 @@
             <th>Winner</th>
             <th class="num">Score</th>
             <th>Opponent</th>
-            {% if not hide_started %}<th>Started</th>{% endif %}
+            {% if not hide_started %}<th class="phone-hide">Started</th>{% endif %}
         </tr>
     </thead>
     <tbody>
@@ -19,7 +19,7 @@
             <td>{{ slip.winner.display_name }}</td>
             <td class="num">{{ slip.winner_score }}-{{ slip.loser_score }}</td>
             <td>{{ slip.loser.display_name }}</td>
-            {% if not hide_started %}<td>{% if slip.winner_started %}Winner{% else %}Opponent{% endif %}</td>{% endif %}
+            {% if not hide_started %}<td class="phone-hide">{% if slip.winner_started %}Winner{% else %}Opponent{% endif %}</td>{% endif %}
         </tr>
         {% endfor %}
     </tbody>
