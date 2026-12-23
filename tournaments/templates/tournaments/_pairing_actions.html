@@ -18,7 +18,7 @@ there is nothing left to take.
 {% if entry.result %}{{ entry.result }}{% endif %}
 {% if can_edit and can_forfeit_selected %}
     {% if entry.absence == 'bye' %}
-    <button type="button" class="btn-forfeit unimportant"
+    <button type="button" class="btn-small unimportant"
         title="{{ entry.absent_player.display_name }} was absent: turn this bye into a forfeit loss"
         data-on:click="@post('{% url 'forfeit_game' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}, player: '{{ entry.absent_player.key }}'}})">{{ entry.absent_player.display_name }} forfeits</button>
     {% elif not entry.absence and not entry.result %}
@@ -31,7 +31,7 @@ there is nothing left to take.
     (forfeits.forfeit_series_game).
     {% endcomment %}
     {% for side in entry.sides %}
-    <button type="button" class="btn-forfeit unimportant" title="{{ side.display_name }} forfeits this game; {% if entry.playoff_label %}their opponent wins it by forfeit{% else %}their opponent takes a bye{% endif %}"
+    <button type="button" class="btn-small unimportant" title="{{ side.display_name }} forfeits this game; {% if entry.playoff_label %}their opponent wins it by forfeit{% else %}their opponent takes a bye{% endif %}"
         data-on:click="@post('{% url 'forfeit_game' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}, player: '{{ side.key }}'}})">{{ side.display_name }} forfeits</button>
     {% endfor %}
     {% endif %}
@@ -51,5 +51,5 @@ director fixes it, and fixed it stays through every redraw until published
 {% endif %}
 {% endif %}
 {% if not entry.result and division.can_simulate and selected_status != 'pairable' %}
-<button type="button" class="btn-sim" data-on:click="@post('{% url 'simulate_match' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}, first: '{{ entry.pairing.first.key }}', second: '{{ entry.pairing.second.key }}'}})">simulate</button>
+<button type="button" class="btn-small" data-on:click="@post('{% url 'simulate_match' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}, first: '{{ entry.pairing.first.key }}', second: '{{ entry.pairing.second.key }}'}})">simulate</button>
 {% endif %}

@@ -83,8 +83,9 @@ class CompletedRoundResetTests(TestCase):
             )
             return self.client.get(url).content.decode()
 
-        self.assertIn("btn-forfeit", page(1))  # published
-        self.assertNotIn("btn-forfeit", page(2))  # still a draft
+        forfeit_url = reverse("forfeit_game", kwargs=self.division.slug_kwargs())
+        self.assertIn(forfeit_url, page(1))  # published
+        self.assertNotIn(forfeit_url, page(2))  # still a draft
 
     def test_partial_deletion_reopens_finished_round_with_played_results(self):
         slips = []

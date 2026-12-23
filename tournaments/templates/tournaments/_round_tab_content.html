@@ -23,11 +23,11 @@
     {% if selected_status %}{% include "components/badge.html" with label=selected_status_badge_label kind=selected_status_badge_kind shape="status" only %}{% endif %}
 </h2>
 {% if can_edit and selected_status == 'pairable' %}
-<button type="button" class="btn-publish-needed btn-publish-round"
+<button type="button" class="btn-small btn-publish-needed"
     data-on:click="@post('{% url 'publish_round' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}}})">Publish round {{ selected_round }}</button>
 {% endif %}
 {% if can_edit and can_unpublish_selected %}
-<button type="button" class="btn-unpublish-round"
+<button type="button" class="btn-small btn-unpublish-round"
     data-on:click="@post('{% url 'unpublish_round' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}}})">Unpublish round {{ selected_round }}</button>
 {% endif %}
 {% if can_edit and can_reset_selected %}
@@ -120,7 +120,7 @@
                 <th></th>
                 <th>Second Player</th>
                 <th class="num phone-hide">Repeats</th>
-                <th class="pin-end">{% if division.can_simulate and selected_status == 'published' %}<button type="button" class="btn-sim" data-on:click="@post('{% url 'simulate_round' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}}})">simulate all</button>{% endif %}</th>
+                <th class="pin-end">{% if division.can_simulate and selected_status == 'published' %}<button type="button" class="btn-small" data-on:click="@post('{% url 'simulate_round' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}}})">simulate all</button>{% endif %}</th>
             </tr>
         </thead>
         <tbody>

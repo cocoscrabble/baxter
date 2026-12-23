@@ -15,7 +15,9 @@ fix, is made once. The rules and the reasons are in
 - Buttons and links are not components. They stay plain HTML and use the
   class vocabulary: a bare `<button>` (primary), `btn-primary` (on an `<a>`),
   `btn-secondary`, `btn-danger`, `btn-save` (only for a real save inside a
-  form or an edit grid: grey means "nothing to save"), `unimportant`.
+  form or an edit grid: grey means "nothing to save"), `unimportant`; and one
+  size, `btn-small`, for a button in a table row or round header, combined
+  with any of those.
 - `.note` is a text style, not a component: a quieter paragraph (a footnote,
   the prose under a heading, a status line). Use the class.
 - Feature partials (`tournaments/_standings_table.html` and so on) stay where

@@ -42,18 +42,13 @@ BUTTON_VOCABULARY = {
     "btn-danger",
     "btn-save",  # a real save only: grey means "nothing to save"
     "unimportant",
+    "btn-small",  # the one compact size, combined with any of the above
 }
 
 # Button classes outside the vocabulary, and why each exists.
 BUTTON_ONE_OFFS = {
     # Neutral outlined button that backs out of an inline edit.
     "btn-cancel": "the Cancel beside an inline form's Save",
-    # Compact buttons sized to sit in a table row or round header. Five
-    # sizes for one idea; the visual pass may merge them into one modifier.
-    "btn-small": "Withdraw/Rejoin in an entrant row",
-    "btn-sim": "Simulate in a pairings row",
-    "btn-forfeit": "per-player forfeit in a pairings row",
-    "btn-publish-round": "Publish in the round header",
     "btn-unpublish-round": "Unpublish in the round header, muted",
     # Red: drafts are out of date and must be published again.
     "btn-publish-needed": "Publish when the drafts changed",

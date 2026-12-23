@@ -425,8 +425,9 @@ friends. Each message names the component to use.
   the visual pass removes exceptions.
 - Every rule was checked against a planted violation of each kind.
 - Found while writing it: five compact button sizes (`btn-small`, `btn-sim`,
-  `btn-forfeit`, `btn-publish-round`, `btn-unpublish-round`) for one idea,
-  which the visual pass can merge; and `.btn-publish-current` in the CSS,
+  `btn-forfeit`, `btn-publish-round`, `btn-unpublish-round`) for one idea
+  (merged: `btn-small` is the one compact size, in the vocabulary;
+  `btn-unpublish-round` keeps only its muted colour); and `.btn-publish-current` in the CSS,
   which no template uses (removed: its last template use went with the
   tabbed pairings page).
 

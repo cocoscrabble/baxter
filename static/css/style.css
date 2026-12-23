@@ -1364,10 +1364,16 @@ td a:hover {
     border-color: var(--color-primary);
 }
 
-/* Inline simulate buttons in the pairings tables, sized to match the rows. */
-.btn-sim {
+/* The one compact size, for a button in a table row or a round header
+   (Withdraw, Simulate, a forfeit, Publish round). A size only: combine it
+   with a kind (`btn-danger`, `unimportant`, ...) or none for a primary. */
+.btn-small {
     font-size: 0.8rem;
     padding: 4px 10px;
+}
+
+.btn-small + .btn-small {
+    margin-left: 4px;
 }
 
 .table-toolbar #save-status {
@@ -1497,18 +1503,6 @@ dd {
     padding: 6px 10px;
 }
 
-/* Per-player forfeit buttons on a published round's unplayed games. */
-.btn-forfeit {
-    font-size: 0.8rem;
-    padding: 4px 10px;
-    margin-right: 4px;
-}
-
-/* Compact action button inside a table row (Withdraw / Rejoin). */
-.btn-small {
-    font-size: 0.8rem;
-    padding: 3px 10px;
-}
 
 .row-dropped {
     color: var(--color-muted);
@@ -1586,14 +1580,8 @@ dd {
     margin: 0;
 }
 
-.btn-publish-round {
-    font-size: 0.85rem;
-    padding: var(--space-xs) var(--space-md);
-}
-
+/* Unpublish is the step back from Publish beside it: muted, not primary. */
 .btn-unpublish-round {
-    font-size: 0.85rem;
-    padding: var(--space-xs) var(--space-md);
     background-color: var(--color-muted-bg);
 }
 
