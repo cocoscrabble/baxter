@@ -175,9 +175,9 @@ text says, in the one place somebody filling it in is looking.
         <th class="num"></th>
         <th>Player</th>
         <th class="num">Rating</th>
-        <th>Source</th>
+        <th class="phone-hide">Source</th>
         <th>Status</th>
-        <th>Payment</th>
+        <th class="phone-hide">Payment</th>
         <th></th>
       </tr>
     </thead>
@@ -187,13 +187,13 @@ text says, in the one place somebody filling it in is looking.
         <td class="num">{{ entrant.number }}</td>
         <td>{{ entrant.display_name }}</td>
         <td class="num">{{ entrant.rating }}</td>
-        <td>{{ entrant.get_rating_source_display }}</td>
+        <td class="phone-hide">{{ entrant.get_rating_source_display }}</td>
         <td>
           {% if entrant.tentative %}{% include "components/badge.html" with label="tentative" only %}{% endif %}
           {% if entrant.playing_up %}{% include "components/badge.html" with label="playing up" only %}{% endif %}
           {% if entrant.dropped %}{% include "components/badge.html" with label="withdrew" kind="dropped" shape="tag" only %}{% endif %}
         </td>
-        <td>
+        <td class="phone-hide">
           {% if entrant.paid %}Paid{% else %}Unpaid{% endif %}
           {% if entrant.payment_note %}<br><small>{{ entrant.payment_note }}</small>{% endif %}
         </td>
