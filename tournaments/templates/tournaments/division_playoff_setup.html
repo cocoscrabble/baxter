@@ -122,9 +122,9 @@
       {% endif %}
     </p>
     {% data_table scroll=False %}
-    <table>
+    <table class="playoff-seeds">
       <thead>
-        <tr><th class="num">Seed</th><th>Player</th>{% if form.qualification_round %}<th class="num">Record</th><th class="num">Spread</th>{% endif %}</tr>
+        <tr><th class="num">Seed</th><th>Player</th>{% if form.qualification_round %}<th class="num phone-hide">Record</th><th class="num phone-hide">Spread</th>{% endif %}</tr>
       </thead>
       <tbody>
         {% for seed in seeds %}
@@ -138,8 +138,8 @@
             </select>
           </td>
           {% if form.qualification_round %}
-          <td class="num">{{ seed.wins|floatformat:"-1" }}</td>
-          <td class="num">{{ seed.spread }}</td>
+          <td class="num phone-hide">{{ seed.wins|floatformat:"-1" }}</td>
+          <td class="num phone-hide">{{ seed.spread }}</td>
           {% endif %}
         </tr>
         {% endfor %}

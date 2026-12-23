@@ -1850,6 +1850,15 @@ h3 + .note {
     border-color: var(--color-danger);
 }
 
+/* Playoff setup's seed list: on a phone a seed's player select takes the
+   cell's width, not its longest name's (a select is as wide as its widest
+   option, which put the table 120px past the screen). */
+@media (max-width: 600px) {
+    .playoff-seeds select {
+        width: 100%;
+    }
+}
+
 /* ── Playoff bracket ───────────────────────────────────────
    A bracket reads as columns — one per stage window — so the rounds run left
    to right and each series sits under the window it is played in. The row
