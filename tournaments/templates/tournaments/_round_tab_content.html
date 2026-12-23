@@ -47,8 +47,8 @@
                 <th>First Player</th>
                 <th></th>
                 <th>Second Player</th>
-                <th class="num">Repeats</th>
-                <th class="num">Result</th>
+                <th class="num phone-hide">Repeats</th>
+                <th class="num pin-end">Result</th>
             </tr>
         </thead>
         <tbody>
@@ -58,8 +58,8 @@
                 <td>{{ entry.pairing.first.display_name }}{% if entry.playoff_label %} {% include "components/badge.html" with label=entry.playoff_label kind="published" shape="series" only %}{% endif %}</td>
                 <td>{% if entry.is_fixed %}&#x1F512;{% endif %}</td>
                 <td>{% if entry.absence %}{% include "components/badge.html" with label=entry.absence kind=entry.absence shape="tag" only %}{% else %}{{ entry.pairing.second.display_name }}{% endif %}</td>
-                <td class="num">{% if entry.repeat_rounds %}{{ entry.repeat_rounds|length }}<span class="repeat-rounds">rd. {{ entry.repeat_rounds|join:", " }}</span>{% endif %}</td>
-                <td class="num">{% include "tournaments/_pairing_actions.html" %}</td>
+                <td class="num phone-hide">{% if entry.repeat_rounds %}{{ entry.repeat_rounds|length }}<span class="repeat-rounds">rd. {{ entry.repeat_rounds|join:", " }}</span>{% endif %}</td>
+                <td class="num pin-end">{% include "tournaments/_pairing_actions.html" %}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -119,8 +119,8 @@
                 <th>First Player</th>
                 <th></th>
                 <th>Second Player</th>
-                <th class="num">Repeats</th>
-                <th>{% if division.can_simulate and selected_status == 'published' %}<button type="button" class="btn-sim" data-on:click="@post('{% url 'simulate_round' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}}})">simulate all</button>{% endif %}</th>
+                <th class="num phone-hide">Repeats</th>
+                <th class="pin-end">{% if division.can_simulate and selected_status == 'published' %}<button type="button" class="btn-sim" data-on:click="@post('{% url 'simulate_round' division.tournament.slug division.slug %}', {headers: $_csrfHdr, payload: {round: {{ selected_round }}}})">simulate all</button>{% endif %}</th>
             </tr>
         </thead>
         <tbody>
@@ -130,8 +130,8 @@
                 <td>{{ entry.pairing.first.display_name }}{% if entry.playoff_label %} {% include "components/badge.html" with label=entry.playoff_label kind="published" shape="series" only %}{% endif %}</td>
                 <td>{% if entry.is_fixed %}&#x1F512;{% endif %}</td>
                 <td>{% if entry.absence %}{% include "components/badge.html" with label=entry.absence kind=entry.absence shape="tag" only %}{% else %}{{ entry.pairing.second.display_name }}{% endif %}</td>
-                <td class="num">{% if entry.repeat_rounds %}{{ entry.repeat_rounds|length }}<span class="repeat-rounds">rd. {{ entry.repeat_rounds|join:", " }}</span>{% endif %}</td>
-                <td>{% include "tournaments/_pairing_actions.html" %}</td>
+                <td class="num phone-hide">{% if entry.repeat_rounds %}{{ entry.repeat_rounds|length }}<span class="repeat-rounds">rd. {{ entry.repeat_rounds|join:", " }}</span>{% endif %}</td>
+                <td class="pin-end">{% include "tournaments/_pairing_actions.html" %}</td>
             </tr>
             {% endfor %}
         </tbody>

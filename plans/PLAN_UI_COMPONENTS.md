@@ -180,6 +180,12 @@ screen. Each item names the phase that should fix it.
    - Player: the rounds table hides Spread, Start, Record and Total spread
      (left: round, opponent, result, score, a score never breaking at its
      hyphen).
+   - Pair Rounds: Repeats hidden, and the actions column pinned (`pin-end`:
+     on a phone it stays at the box's right edge while the rest scrolls under
+     it). Hiding cannot make it fit (table, two names and named forfeit
+     buttons need about 400px), and the forfeit buttons name their player,
+     so the actions read on their own. The trade: the second player is now
+     the column that scrolls out of view.
 3. **Settings rows do not stack** (phase 5 or 6, wherever `_settings_field`
    lands; worth bringing forward, it is the worst): the label-and-control grid
    keeps two columns, so a long option widens playoff setup by 452px and

@@ -2437,6 +2437,17 @@ h3 + .note {
     .table-columns:has(> .table-columns-toggle input:checked) .phone-hide {
         display: table-cell;
     }
+
+    /* A row's actions (`pin-end` on the last column's th and tds) stay at
+       the right edge of the box while the rest of a wide table scrolls under
+       them. For actions that name what they act on (a forfeit button says
+       whose), so they read on their own. */
+    .pin-end {
+        position: sticky;
+        right: 0;
+        background-color: var(--surface-raised);
+        box-shadow: inset 1px 0 0 var(--color-border);
+    }
 }
 
 /* scroll=False: no box, and nothing at all on a wide screen. Below the tablet
