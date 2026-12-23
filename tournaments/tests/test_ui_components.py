@@ -14,7 +14,10 @@ import re
 from pathlib import Path
 
 from django.conf import settings
+from django.template import Context, Template
 from django.test import SimpleTestCase
+
+from tournaments.templatetags.ui import phone_hidden_columns
 
 TEMPLATE_DIRS = [
     settings.BASE_DIR / "templates",
@@ -261,3 +264,36 @@ class GuardSelfTests(SimpleTestCase):
     def test_template_dirs_exist(self):
         for root in TEMPLATE_DIRS:
             self.assertTrue(Path(root).is_dir(), root)
+
+
+class PhoneHiddenColumnTests(SimpleTestCase):
+    """A column hidden on a phone always comes with the toggle that names it."""
+
+    def render(self, table):
+        return Template(
+            "{% load ui %}{% data_table %}" + table + "{% enddata_table %}"
+        ).render(Context())
+
+    def test_the_toggle_names_the_hidden_columns(self):
+        html = self.render(
+            '<table><tr><th>Player</th><th class="phone-hide">W-L</th>'
+            '<th class="num phone-hide">Spread &amp; <b>more</b></th></tr></table>'
+        )
+        self.assertIn('class="table-columns-toggle"', html)
+        self.assertIn("Show all columns: W-L, Spread &amp; more", html)
+
+    def test_a_table_hiding_nothing_has_no_toggle(self):
+        html = self.render("<table><tr><th>Player</th></tr></table>")
+        self.assertNotIn("table-columns", html)
+
+    def test_unnamed_columns_are_counted(self):
+        self.assertEqual(
+            phone_hidden_columns(
+                '<th class="phone-hide"></th><th class="phone-hide">x</th>'
+            ),
+            "2 more",
+        )
+        self.assertEqual(
+            phone_hidden_columns('<th class="phone-hide"> </th>'), "1 more"
+        )
+        self.assertEqual(phone_hidden_columns('<th class="phone-hider">x</th>'), "")

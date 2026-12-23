@@ -36,7 +36,7 @@ in words. Two views of the same data, not a duplicate to be merged.
             <th>Player</th>
             <th class="num">Rating</th>
             {% if show_drift %}<th class="num">Player table</th>{% endif %}
-            {% if can_edit %}<th>Payment</th><th class="no-print"></th>{% endif %}
+            {% if can_edit %}<th class="phone-hide">Payment</th><th class="no-print"></th>{% endif %}
         </tr>
     </thead>
     <tbody>
@@ -68,7 +68,7 @@ in words. Two views of the same data, not a duplicate to be merged.
             </td>
             {% endif %}
             {% if can_edit %}
-            <td>
+            <td class="phone-hide">
                 {% if entrant.paid %}Paid{% else %}Unpaid{% endif %}
                 {% if entrant.payment_note %}<br><small>{{ entrant.payment_note }}</small>{% endif %}
             </td>

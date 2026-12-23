@@ -2399,6 +2399,35 @@ h3 + .note {
     max-width: 680px;
 }
 
+/* Columns a phone can do without (`phone-hide` on the th and each td). The
+   shell adds a toggle naming them, shown only on a phone; ticked, the columns
+   return and the table scrolls sideways like any wide table. Pure CSS (a
+   checkbox and :has), so it works before, or without, any script. */
+.table-columns-toggle {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .phone-hide {
+        display: none;
+    }
+
+    .table-columns-toggle {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        margin-bottom: var(--space-xs);
+        font-weight: normal;
+        font-size: 0.9em;
+        color: var(--color-muted);
+        cursor: pointer;
+    }
+
+    .table-columns:has(> .table-columns-toggle input:checked) .phone-hide {
+        display: table-cell;
+    }
+}
+
 /* scroll=False: no box, and nothing at all on a wide screen. Below the tablet
    breakpoint a table wider than the page scrolls inside its own width rather
    than widening the page. (Not on wide screens: overflow makes a block

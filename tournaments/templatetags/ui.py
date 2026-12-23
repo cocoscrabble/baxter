@@ -25,9 +25,13 @@ vocabulary.
 ``templates/components/README.md`` lists every component and its inputs.
 """
 
+import html
+import re
+
 from django import template
 from django.template.base import token_kwargs
 from django.template.loader import render_to_string
+from django.utils.html import strip_tags
 from django.utils.safestring import mark_safe
 
 register = template.Library()
@@ -51,11 +55,41 @@ def data_table(content, scroll=True, narrow=False):
     standings table is scrolled on the standings page and bare on a live
     screen) passes its includer's ``table_scroll`` and ``table_narrow``, which
     are unset, and so off, unless the includer gives them.
+
+    **Columns a phone can do without** carry ``class="phone-hide"`` on their
+    ``<th>`` and every ``<td>``. On a phone they are hidden, and the shell,
+    finding them in its content, puts a "Show all columns" toggle above the
+    table naming them; ticked, they come back and the table scrolls sideways.
+    So a column is never hidden without a way to see it.
     """
     return render_to_string(
         "components/data_table.html",
-        {"content": content, "scroll": scroll, "narrow": narrow},
+        {
+            "content": content,
+            "scroll": scroll,
+            "narrow": narrow,
+            "hidden_columns": phone_hidden_columns(content),
+        },
     )
+
+
+PHONE_HIDE_TH = re.compile(
+    r'<th\b[^>]*\bclass="[^"]*\bphone-hide\b[^"]*"[^>]*>(.*?)</th>', re.S
+)
+
+
+def phone_hidden_columns(content):
+    """The toggle's label for a table's phone-hidden columns: their headings,
+    or a count when one has none (an actions column). Empty for none."""
+    names = [
+        " ".join(html.unescape(strip_tags(m)).split())
+        for m in PHONE_HIDE_TH.findall(content)
+    ]
+    if not names:
+        return ""
+    if all(names):
+        return ", ".join(names)
+    return f"{len(names)} more" if len(names) > 1 else "1 more"
 
 
 SPLIT_LAYOUTS = ("main-side", "main-fit", "main-panel", "halves", "halves-shrink")

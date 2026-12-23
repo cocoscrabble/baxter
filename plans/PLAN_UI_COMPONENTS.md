@@ -167,6 +167,12 @@ screen. Each item names the phase that should fix it.
    shell's phone behaviour): Entrants hides the Withdraw buttons (72px, cut to
    a sliver); Ratings 264px (public too); Player 246px; Results 127px (public
    too); Activity about 30px.
+   **The mechanism:** a column a phone can do without carries `phone-hide`;
+   on a phone it is hidden and the table shell, finding it in its content,
+   adds a "Show all columns: <names>" checkbox above the table (pure CSS,
+   `:has`). Ticked, the columns return and the table scrolls sideways. A
+   column is never hidden without a way back. Per table:
+   - Entrants: Payment (so Withdraw fits).
 3. **Settings rows do not stack** (phase 5 or 6, wherever `_settings_field`
    lands; worth bringing forward, it is the worst): the label-and-control grid
    keeps two columns, so a long option widens playoff setup by 452px and
