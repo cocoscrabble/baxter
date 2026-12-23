@@ -186,6 +186,8 @@ screen. Each item names the phase that should fix it.
      buttons need about 400px), and the forfeit buttons name their player,
      so the actions read on their own. The trade: the second player is now
      the column that scrolls out of view.
+   - Explore: both Record columns and Repeats (left: table, the two players
+     and the ✓ that marks a pairing both sides share).
 3. **Settings rows do not stack** (phase 5 or 6, wherever `_settings_field`
    lands; worth bringing forward, it is the worst): the label-and-control grid
    keeps two columns, so a long option widens playoff setup by 452px and

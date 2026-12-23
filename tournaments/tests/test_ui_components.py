@@ -297,3 +297,12 @@ class PhoneHiddenColumnTests(SimpleTestCase):
             phone_hidden_columns('<th class="phone-hide"> </th>'), "1 more"
         )
         self.assertEqual(phone_hidden_columns('<th class="phone-hider">x</th>'), "")
+
+    def test_a_repeated_heading_is_named_once(self):
+        self.assertEqual(
+            phone_hidden_columns(
+                '<th class="phone-hide">Record</th><th class="phone-hide">Repeats</th>'
+                '<th class="phone-hide">Record</th>'
+            ),
+            "Record, Repeats",
+        )

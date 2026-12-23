@@ -80,7 +80,8 @@ PHONE_HIDE_TH = re.compile(
 
 def phone_hidden_columns(content):
     """The toggle's label for a table's phone-hidden columns: their headings,
-    or a count when one has none (an actions column). Empty for none."""
+    each once (two "Record" columns read as one), or a count when one has
+    none (an actions column). Empty for none."""
     names = [
         " ".join(html.unescape(strip_tags(m)).split())
         for m in PHONE_HIDE_TH.findall(content)
@@ -88,7 +89,7 @@ def phone_hidden_columns(content):
     if not names:
         return ""
     if all(names):
-        return ", ".join(names)
+        return ", ".join(dict.fromkeys(names))
     return f"{len(names)} more" if len(names) > 1 else "1 more"
 
 
