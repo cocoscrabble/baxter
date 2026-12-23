@@ -195,6 +195,10 @@ screen. Each item names the phase that should fix it.
    - Results: Started (87px to 5px: the Round heading and two names are
      the floor; hiding Round would lose which round a result is from).
    - Statistics: Round, in every category's table.
+   Left scrolling on purpose: Pair Rounds (actions pinned), the live results
+   screen (out of scope), player import's command line, and Results' 5px.
+   Last sweep: no page wider than the screen, nothing sticking out, no menu
+   opening off screen.
 3. **Settings rows do not stack** (phase 5 or 6, wherever `_settings_field`
    lands; worth bringing forward, it is the worst): the label-and-control grid
    keeps two columns, so a long option widens playoff setup by 452px and
