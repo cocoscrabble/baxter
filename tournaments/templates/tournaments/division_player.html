@@ -37,10 +37,10 @@
             <th>Opponent</th>
             <th>Result</th>
             <th class="num">Score</th>
-            <th class="num">Spread</th>
-            <th>Start</th>
-            <th class="num">Record</th>
-            <th class="num">Total spread</th>
+            <th class="num phone-hide">Spread</th>
+            <th class="phone-hide">Start</th>
+            <th class="num phone-hide">Record</th>
+            <th class="num phone-hide">Total spread</th>
         </tr>
     </thead>
     <tbody>
@@ -53,11 +53,11 @@
                 {% else %}<a href="?player={{ row.opponent.player.player_number|urlencode }}">{{ row.opponent.display_name }}</a> <span class="standings-player-number">(#{{ row.opponent.number }})</span>{% endif %}
             </td>
             <td class="player-result player-result-{{ row.result }}">{{ row.result }}</td>
-            <td class="num">{{ row.score }}-{{ row.opponent_score }}</td>
-            <td class="num">{{ row.spread }}</td>
-            <td>{% if row.kind == "game" %}{% if row.started %}1st{% else %}2nd{% endif %}{% endif %}</td>
-            <td class="num">{{ row.record }}</td>
-            <td class="num">{{ row.total_spread }}</td>
+            <td class="num player-score">{{ row.score }}-{{ row.opponent_score }}</td>
+            <td class="num phone-hide">{{ row.spread }}</td>
+            <td class="phone-hide">{% if row.kind == "game" %}{% if row.started %}1st{% else %}2nd{% endif %}{% endif %}</td>
+            <td class="num phone-hide">{{ row.record }}</td>
+            <td class="num phone-hide">{{ row.total_spread }}</td>
         </tr>
         {% endfor %}
     </tbody>

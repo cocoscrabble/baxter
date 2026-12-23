@@ -2204,6 +2204,8 @@ h3 + .note {
 }
 .player-result-W { color: var(--color-success-text); font-weight: 600; }
 .player-result-L { color: var(--color-error-text); font-weight: 600; }
+/* A score is one figure: never break it at the hyphen. */
+.player-score { white-space: nowrap; }
 /* Opponents not yet met: listed last, on a grey-blue band with deep blue text
    so they read as "still available" rather than greyed-out/disabled. The text
    is darker than --color-pairable because this band is darker than its -light

@@ -177,6 +177,9 @@ screen. Each item names the phase that should fix it.
    - Entrants: Payment (so Withdraw fits).
    - Ratings: W-L, Spread and Performance, and the official table's
      Projected (left: player, initial, new or projected, change).
+   - Player: the rounds table hides Spread, Start, Record and Total spread
+     (left: round, opponent, result, score, a score never breaking at its
+     hyphen).
 3. **Settings rows do not stack** (phase 5 or 6, wherever `_settings_field`
    lands; worth bringing forward, it is the worst): the label-and-control grid
    keeps two columns, so a long option widens playoff setup by 452px and
