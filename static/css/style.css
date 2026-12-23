@@ -1155,15 +1155,6 @@ input[type="submit"]:hover {
     background-color: var(--color-danger-hover);
 }
 
-.btn-publish-current {
-    background-color: var(--color-muted-bg);
-    cursor: default;
-}
-
-.btn-publish-current:hover {
-    background-color: var(--color-muted-bg);
-}
-
 /* Save buttons reflect unsaved-changes state: grey when clean, red when the
    form/grid has edits that haven't been saved yet. */
 .btn-save {

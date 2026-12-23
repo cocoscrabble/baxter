@@ -427,7 +427,8 @@ friends. Each message names the component to use.
 - Found while writing it: five compact button sizes (`btn-small`, `btn-sim`,
   `btn-forfeit`, `btn-publish-round`, `btn-unpublish-round`) for one idea,
   which the visual pass can merge; and `.btn-publish-current` in the CSS,
-  which no template uses.
+  which no template uses (removed: its last template use went with the
+  tabbed pairings page).
 
 ## Verification (every phase)
 
