@@ -13,6 +13,7 @@ make test          # fast suite (excludes slow); `make test-all` for everything
 make rust-engine   # rebuild the PyO3 extension after editing scrabble-pairing*/
 uv run ruff check . && uv run ruff format --check .   # CI fails on either
 cargo fmt --manifest-path scrabble-pairing/Cargo.toml  # after Rust edits; CI runs --check
+tools/ui-sweep/run.sh  # screenshots every page at 375/1280px on its own DB, + phone report
 ```
 
 ## Code standards
@@ -30,6 +31,8 @@ cargo fmt --manifest-path scrabble-pairing/Cargo.toml  # after Rust edits; CI ru
   `{% message %}`, badges, empty states, and forms through the project form
   renderer. Layout and phone fixes go in the component, not the page.
   `test_ui_components` fails on the hand-built version and says which to use.
+  Check a layout change with the UI sweep: diff its captures against a run
+  from before the change (known noise is listed in `PLAN_UI_COMPONENTS.md`).
 
 ## Commit as you go
 
@@ -46,7 +49,7 @@ or `jj commit <paths> -m "..."` to commit only some paths.
 imports** (a test enforces it) — and takes a plain spec (format in its
 docstring); `driver.py` builds the spec from the engine or a division. Frontends:
 `manage.py pairing_diagram` and the public `/pairing-diagram/` page, which is
-deliberately unlinked for now (early testers have the URL).
+deliberately unlinked (early testers have the URL): don't add a link to it.
 
 ## Pairing engine (Rust)
 
@@ -119,9 +122,9 @@ Every state change is an append-only `TournamentEvent` (`plans/PLAN_EVENT_LOG.md
   re-running the engine, so engine fixes never rewrite a played tournament. A
   difference on regeneration is reported as drift (`ReplayContext.drift`), fatal
   only in the fuzzer.
-- `code_rev` (from `GIT_REV`, else `git rev-parse HEAD`) and `digest_version`
-  are stored per event, outside the payload/digest. Digest v3 excludes ratings;
-  old v2 events are still checked under v2.
+- **Changing what the digest covers means bumping `DIGEST_VERSION`**
+  (`events.py`), keeping the old versions computable: each event stores the
+  version its digest is in, and old logs are still verified under it.
 - The activity page and `export_event_log` are gated on
   `CanReadTournamentLogMixin` (tournament editors plus Supervisor and above).
 
@@ -152,20 +155,17 @@ event's payload; a replay takes the recorded id only if free
   DB's player table.
 - Publishing first runs `refresh_before_start`; if anything moved, drafts are
   re-paired and the director must publish again.
-- Post-start, `/entrants/refresh-ratings/` re-pins ticked entrants on purpose.
-  Manual ratings are never offered for refresh. The drift column is editor-only
-  (`_entrants_table.html` is shared with the public embed).
+- The drift column is editor-only: `_entrants_table.html` is shared with the
+  public embed.
 
 ## Roster sync, official ratings, WESPA
 
-Player identity and CoCo ratings mirror the central database (`../ratings`)
-via `roster_import.py`/`roster_sync.py`; WESPA's whole rating list mirrors into
-`WespaPlayer` via `wespa_api.py`/`wespa_ratings.py`/`wespa_sync.py`. Both run
-from Dokku cron in `app.json` (roster hourly, WESPA weekly) with
-`uv run --no-sync` (plain `uv run` rebuilds the Rust extension in every one-off
-container). See `PLAN_COCO_PROGRAM.md`, `PLAN_RATINGS_INTERCHANGE.md`,
-`PLAN_WESPA.md`.
+Mirrors of the central database (`../ratings`) and WESPA's rating list, pulled
+by Dokku cron (`app.json`). See `PLAN_COCO_PROGRAM.md`,
+`PLAN_RATINGS_INTERCHANGE.md`, `PLAN_WESPA.md`.
 
+- One-off container commands use `uv run --no-sync`: plain `uv run` rebuilds
+  the Rust extension in every one.
 - All paths go through `run_sync`, which writes a sync record and exits non-zero
   for cron — unattended failures must be visible.
 - **Name matches are never auto-applied.** A roster number matching one local
@@ -174,12 +174,9 @@ container). See `PLAN_COCO_PROGRAM.md`, `PLAN_RATINGS_INTERCHANGE.md`,
   (`Player.wespa_id`) are set by a human or when a name is unique on both sides;
   ambiguity goes to `WespaSync.pending`, absence is not reported.
 - A WESPA pull creates no `Player` and deletes nothing.
-- **Official ratings** (`official_ratings.py`, `OfficialRatings`/`OfficialResult`)
-  are a mirror, not tournament state: no event, not in the digest, written only
-  by `apply_feed`. Linked by division public id; test/sandbox links refused,
-  unlinked rows reported (`feed_unlinked`). `updated_at` moves only when results
-  change, and a division leaving the feed keeps its row (feeds the API's
-  last-modified).
+- **Official ratings** (`official_ratings.py`) are a mirror, not tournament
+  state: no event, not in the digest, written only by `apply_feed`, linked by
+  division public id.
 
 ## Admin pages
 
@@ -193,8 +190,7 @@ container). See `PLAN_COCO_PROGRAM.md`, `PLAN_RATINGS_INTERCHANGE.md`,
 
 ## Login throttling
 
-django-axes: 10 failures → 5-minute lockout, keyed on username **and** client
-address. The address is the right-most `X-Forwarded-For` entry (Dokku's nginx);
-`test_login_throttling` guards this. Axes is off under `manage.py test`; tests
-re-enable it with `override_settings`. Lift a lockout with
-`manage.py axes_reset_username <username>`.
+django-axes, keyed on username **and** client address (the right-most
+`X-Forwarded-For` entry; `test_login_throttling` guards it). Axes is off under
+`manage.py test`, so a test of it re-enables it with `override_settings`. Lift
+a lockout with `manage.py axes_reset_username <username>`.
