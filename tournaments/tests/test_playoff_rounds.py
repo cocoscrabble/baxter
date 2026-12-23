@@ -6,6 +6,7 @@ third-place series in the same window.
 """
 
 import json
+from unittest import mock
 from datetime import date
 
 from django.db.models import Q
@@ -1309,11 +1310,20 @@ class PlayoffOnlyDivisionTests(TestCase):
             },
             {frozenset({"Dan", "Cara"}), frozenset({"Alice", "Bob"})},
         )
+        # Simulated games never tie here. A random tie is a real outcome, but it
+        # forces a decider and so another round, which made the round count
+        # (and this test) depend on the dice; deciders are tested elsewhere.
+        # Without ties the bracket takes one semifinal round and at most three
+        # championship games.
         round_num = 1
-        while not playoff_for(division).bracket().get(CHAMPIONSHIP).decided:
-            self._play_round(division, round_num)
-            round_num += 1
-            self.assertLess(round_num, 6)
+        with mock.patch(
+            "tournaments.match_simulation._random_outcome",
+            side_effect=lambda r1, r2: (r1 >= r2, 420, 380),
+        ):
+            while not playoff_for(division).bracket().get(CHAMPIONSHIP).decided:
+                self.assertLessEqual(round_num, 4, "the bracket should be over")
+                self._play_round(division, round_num)
+                round_num += 1
 
         recorded = division_digest(division)
         ctx = replay(events_from_tournament(tournament), verify=True)
