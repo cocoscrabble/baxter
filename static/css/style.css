@@ -1196,6 +1196,15 @@ td {
     border-bottom: 1px solid var(--color-border);
 }
 
+/* Phone: 10px a side is 80px of a four-column table's 340. */
+@media (max-width: 600px) {
+    th,
+    td {
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+}
+
 td {
     font-variant-numeric: tabular-nums;
 }

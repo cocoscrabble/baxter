@@ -172,6 +172,8 @@ screen. Each item names the phase that should fix it.
    adds a "Show all columns: <names>" checkbox above the table (pure CSS,
    `:has`). Ticked, the columns return and the table scrolls sideways. A
    column is never hidden without a way back. Per table:
+   - Every table: 6px of side padding in a cell on a phone, not 10px (this
+     alone made Activity and the smaller Entrants tables fit).
    - Entrants: Payment (so Withdraw fits).
    - Ratings: W-L, Spread and Performance, and the official table's
      Projected (left: player, initial, new or projected, change).
