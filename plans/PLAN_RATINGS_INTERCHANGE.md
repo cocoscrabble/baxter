@@ -421,7 +421,9 @@ source) and `build_db`, which copies it onto `ratings.Tournament.source`.
 cocodb writes a row on every submission. The Baxter tournaments already in the
 corpus (Seattle Oct 2026, NACC 2026, any others with number columns) get theirs
 added by hand once, reading each division's id off the foot of its Baxter
-page. **Done 2026-11-28** for all eleven (phase 1 below).
+page. **Done 2026-11-28** for all eleven (phase 1 below). The footer has since
+been removed (2026-12-23); a division's id is in the public API
+(`/api/v1/tournaments/<id>/`) and on the model.
 
 Baxter refuses a link to a test division or a sandbox, which can never have
 been rated, and reports anything it cannot link (`official_ratings.link`).
