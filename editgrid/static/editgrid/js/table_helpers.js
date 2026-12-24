@@ -96,6 +96,22 @@ function decorateRow(row, original) {
 // Build a Tabulator edit-grid: shared defaults, undo/redo history, and the
 // change/add/delete decorations above. `original` (keyed by `_rid`) is stashed
 // on the table as `_editOriginal` for the save and delete helpers.
+// Stop the grid scrolling the page when it takes focus. With range selection
+// on, Tabulator focuses its scrolling body (.tabulator-tableholder) on a
+// mousedown and when an edit ends, without preventScroll. On a grid taller than
+// the window, with the page scrolled above it, that focus jumps the page to the
+// grid's top between mousedown and mouseup: the mouseup lands on another row,
+// the browser fires no click, and a click-to-open dropdown stays shut.
+export function keepPageStill(table) {
+    table.on("tableBuilt", () => {
+        const holder = table.element.querySelector(".tabulator-tableholder");
+        if (!holder) return;
+        holder.focus = function (options) {
+            HTMLElement.prototype.focus.call(this, { ...options, preventScroll: true });
+        };
+    });
+}
+
 export function createEditTable(selector, { data, columns, ...options }) {
     const rows = tagRows(data || []);
     const original = {};
@@ -111,6 +127,7 @@ export function createEditTable(selector, { data, columns, ...options }) {
         ...options,
     });
     table._editOriginal = original;
+    keepPageStill(table);
     // A cell edit can change the whole row's decoration (cells turn green, the
     // delete button becomes a revert button), so re-decorate the row after each
     // interactive edit — without row.reformat(), which would wipe the undo entry.
@@ -159,11 +176,40 @@ export const deleteColumn = () => ({
     },
 });
 
+export const escapeHtml = text =>
+    String(text).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[c]);
+
+// A cell whose value is chosen from a list: the label plus a caret. A Tabulator
+// list editor looks exactly like text until it opens, so the caret is what says
+// the cell is a dropdown.
+export const choiceLabel = label =>
+    `<span class="cell-select">${escapeHtml(label ?? "")}` +
+    `<span class="cell-select-caret" aria-hidden="true">\u25be</span></span>`;
+
+// The caret looks like a dropdown, so one click opens it. Other editors keep
+// TABLE_DEFAULTS' double-click, the spreadsheet convention; without this a
+// single click on the caret only selected the cell. cell.edit() still honours
+// the column's `editable`.
+export const openOnClick = (e, cell) => cell.edit();
+
 // Build {id: label} lookup from an array of {id, label}.
 export function buildLookup(items) {
     const o = {};
     items.forEach(it => { o[it.id] = it.label; });
     return o;
+}
+
+// A lookup's options for Tabulator's list editor, each value typed like the
+// cells (the column's value_type). Handed the {id: label} object itself, the
+// editor would offer its keys as strings, and it marks the cell's current value
+// with a strict indexOf: 1 never matches "1", so nothing is selected, and
+// closing the list without choosing writes the empty value -- blanking the cell.
+function choiceOptions(map, valueType) {
+    const typed = key =>
+        valueType === "bool" ? key === "true" : valueType === "str" ? key : Number(key);
+    return Object.entries(map).map(([key, label]) => ({ value: typed(key), label }));
 }
 
 // Focus the input inside a Tabulator cell after entering edit mode.
@@ -377,8 +423,19 @@ function columnFromSpec(c, cfg) {
         const map = c.values || buildLookup(cfg.lookups[c.lookup] || []);
         cfg._lookups[c.field] = map;
         col.editor = "list";
-        col.editorParams = { values: map, autocomplete: c.autocomplete, listOnEmpty: true };
-        col.formatter = cell => map[cell.getValue()] ?? "";
+        col.editorParams = {
+            // A function, so options added to the map later still appear.
+            valuesLookup: () => choiceOptions(map, c.value_type),
+            autocomplete: c.autocomplete,
+            // Tabulator rejects listOnEmpty without autocomplete.
+            ...(c.autocomplete ? { listOnEmpty: true } : {}),
+        };
+        if (c.editable === false) {
+            col.formatter = cell => escapeHtml(map[cell.getValue()] ?? "");
+        } else {
+            col.formatter = cell => choiceLabel(map[cell.getValue()]);
+            col.cellClick = openOnClick;
+        }
         if (!col.minWidth) col.minWidth = 150;
     } else if (c.kind === "flag") {
         // A real checkbox, always visible, toggled by one click on the cell.

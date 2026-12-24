@@ -1999,6 +1999,8 @@ h3 + .note {
 }
 
 .cell-select-caret {
+    /* At the right edge even when the cell is still empty. */
+    margin-left: auto;
     color: var(--color-muted);
     font-size: 0.75em;
     line-height: 1;

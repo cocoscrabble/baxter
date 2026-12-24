@@ -3,7 +3,9 @@
 // read-only, in the table below. Blocks are the source of truth; the server
 // expands them (the live preview + the saved round_pairings).
 
-import { TABLE_DEFAULTS, postJson } from "/static/editgrid/js/table_helpers.js";
+import {
+    TABLE_DEFAULTS, choiceLabel, escapeHtml, keepPageStill, openOnClick, postJson,
+} from "/static/editgrid/js/table_helpers.js";
 import { getEditVersion, setEditVersion } from "/static/editgrid/js/edit_version.js";
 
 const GRID_ID = "pairing-blocks-table";
@@ -20,20 +22,12 @@ const STRATEGY_LABEL = Object.fromEntries(
     pageData.strategyTypes.map(s => [s.value, s.label]),
 );
 const labelFor = value => STRATEGY_LABEL[value] ?? value ?? "";
-const escapeHtml = text =>
-    String(text).replace(/[&<>"']/g, c => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    })[c]);
 
 // Read-only: the label alone.
 const strategyFormatter = cell => escapeHtml(labelFor(cell.getValue()));
 
-// Editable: the label plus a caret. A Tabulator list editor looks exactly like
-// text until it is clicked, so without this nobody discovers the strategy is
-// a choice -- which is the whole content of the cell.
-const strategyChoiceFormatter = cell =>
-    `<span class="cell-select">${escapeHtml(labelFor(cell.getValue()))}` +
-    `<span class="cell-select-caret" aria-hidden="true">\u25be</span></span>`;
+// Editable: the label plus a caret, which opens the list on one click.
+const strategyChoiceFormatter = cell => choiceLabel(labelFor(cell.getValue()));
 
 const saveStatus = document.getElementById("rp-save-status");
 
@@ -58,10 +52,7 @@ const blocksTable = new Tabulator("#pairing-blocks-table", {
         {
             title: "Pairing", field: "pairing", minWidth: 170,
             formatter: strategyChoiceFormatter,
-            // The caret looks like a dropdown, so one click opens it. The
-            // grids' default is a double-click, the spreadsheet convention,
-            // and a single click on the caret then only selected the cell.
-            cellClick: (e, cell) => cell.edit(),
+            cellClick: openOnClick,
             editor: "list", editorParams: { values: pageData.strategyTypes, autocomplete: true, listOnEmpty: true },
         },
         {
@@ -88,6 +79,8 @@ const blocksTable = new Tabulator("#pairing-blocks-table", {
         },
     ],
 });
+
+keepPageStill(blocksTable);
 
 function blocks() {
     return blocksTable.getRows().map(r => {
