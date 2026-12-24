@@ -4,6 +4,7 @@ The layout arithmetic is ``tournaments.live_layout``.
 
 from urllib.parse import urlencode
 
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.utils import timezone
 from django.utils.text import slugify
 from django.views.generic import DetailView
@@ -31,7 +32,7 @@ from ..playoff import (
     playoff_for,
     series_sides,
 )
-from .base import VisibleDivisionMixin
+from .base import CanEditDivisionMixin
 from ..division_view import division_standings, results_newest_first
 from ..playoff_view import playoff_context
 
@@ -42,9 +43,12 @@ LIVE_REFRESH_SECONDS = 15
 LIVE_RECENT_RESULTS = 25
 
 
-class _LiveDisplayMixin(VisibleDivisionMixin):
+class _LiveDisplayMixin(LoginRequiredMixin, CanEditDivisionMixin):
     """A page for an unattended screen at the venue: no site chrome, no controls,
     and the content re-fetched every ``LIVE_REFRESH_SECONDS`` by datastar.
+
+    Only the tournament's directors open these pages: the display is the
+    director's to put up at the venue, not something for the public to browse.
 
     The full page wraps ``live_content_template`` in ``live.html``; a datastar
     request (the poll) gets just that fragment, morphed in by id. The pages are

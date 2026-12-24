@@ -81,6 +81,12 @@ class LiveDisplayTests(TestCase):
             division=cls.division, player=cls.player4, number=4
         )
 
+    LIVE_PAGES = ("live_standings", "live_pairings", "live_results", "live_statistics")
+
+    def setUp(self):
+        # The live pages are for the tournament's directors.
+        self.client.login(username="owner", password="testpass123")
+
     def _url(self, name):
         return reverse(name, kwargs=self.division.slug_kwargs())
 
@@ -113,12 +119,7 @@ class LiveDisplayTests(TestCase):
         return slip
 
     def test_pages_have_no_site_nav(self):
-        for name in (
-            "live_standings",
-            "live_pairings",
-            "live_results",
-            "live_statistics",
-        ):
+        for name in self.LIVE_PAGES:
             response = self.client.get(self._url(name))
             self.assertEqual(response.status_code, 200)
             self.assertNotContains(response, 'class="navbar"')
@@ -260,14 +261,26 @@ class LiveDisplayTests(TestCase):
         self.assertContains(response, "No results yet.")
 
     def test_editor_sees_no_editor_columns(self):
-        self.client.login(username="owner", password="testpass123")
         response = self.client.get(self._url("live_standings"))
         self.assertFalse(response.context["can_edit"])
 
-    def test_live_menu_in_public_division_nav(self):
+    def test_only_directors_open_the_pages(self):
+        self.client.logout()
+        for name in self.LIVE_PAGES:
+            response = self.client.get(self._url(name))
+            self.assertRedirects(response, f"{reverse('login')}?next={self._url(name)}")
+        self.client.login(username="other", password="testpass123")
+        for name in self.LIVE_PAGES:
+            self.assertEqual(self.client.get(self._url(name)).status_code, 403)
+
+    def test_live_menu_only_in_a_directors_nav(self):
         response = self.client.get(self._url("division_standings"))
-        for name in ("live_standings", "live_pairings", "live_results"):
+        for name in self.LIVE_PAGES:
             self.assertContains(response, self._url(name))
+        self.client.logout()
+        response = self.client.get(self._url("division_standings"))
+        for name in self.LIVE_PAGES:
+            self.assertNotContains(response, self._url(name))
 
     def test_statistics_show_one_category_per_tab(self):
         self._create_round(1, RoundPairings.FINISHED, [])

@@ -1155,6 +1155,10 @@ class ExportTests(PlayoffRoundsTestCase):
 class LivePlayoffTests(PlayoffRoundsTestCase):
     """The venue-screen bracket (``LivePlayoffView``)."""
 
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.user)
+
     def url(self):
         return reverse("live_playoff", kwargs=self.division.slug_kwargs())
 

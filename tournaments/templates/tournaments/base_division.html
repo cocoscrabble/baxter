@@ -25,7 +25,9 @@ division it rated (sources.csv, baxter:d_…), and the id the public API uses.
 <a href="{% url 'division_statistics' division.tournament.slug division.slug %}" class="nav-tab{% if active_tab == 'statistics' %} active{% endif %}">Stats</a>
 {% if division.playoff %}<a href="{% url 'division_playoff' division.tournament.slug division.slug %}" class="nav-tab{% if active_tab == 'playoff' %} active{% endif %}">Playoff</a>{% endif %}
 <a href="{% url 'division_live_ratings' division.tournament.slug division.slug %}" class="nav-tab{% if active_tab == 'ratings' %} active{% endif %}">Ratings</a>
-{# Self-refreshing pages for a screen at the venue; they open without the nav. #}
+{% if can_edit %}
+<span class="nav-tab-sep"></span>
+{# Self-refreshing pages for a director's screen at the venue; they open without the nav. #}
 <details class="nav-menu" data-on:click__outside="el.open = false">
     <summary class="nav-tab nav-menu-summary">Live <span class="nav-menu-caret" aria-hidden="true">▾</span></summary>
     <div class="nav-menu-panel">
@@ -36,8 +38,6 @@ division it rated (sources.csv, baxter:d_…), and the id the public API uses.
         {% if division.playoff %}<a href="{% url 'live_playoff' division.tournament.slug division.slug %}" class="nav-menu-item">Playoff</a>{% endif %}
     </div>
 </details>
-{% if can_edit %}
-<span class="nav-tab-sep"></span>
 <a href="{% url 'division_pair_rounds' division.tournament.slug division.slug %}" class="nav-tab{% if active_tab == 'pair_rounds' %} active{% endif %}">Pair Rounds</a>
 <a href="{% url 'division_edit_results' division.tournament.slug division.slug %}" class="nav-tab{% if active_tab == 'edit_results' %} active{% endif %}">Edit Results</a>
 <a href="{% url 'division_round_pairings' division.tournament.slug division.slug %}" class="nav-tab{% if active_tab == 'round_pairings' %} active{% endif %}">Round Pairings</a>
