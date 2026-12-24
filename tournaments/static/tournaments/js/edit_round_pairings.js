@@ -58,6 +58,10 @@ const blocksTable = new Tabulator("#pairing-blocks-table", {
         {
             title: "Pairing", field: "pairing", minWidth: 170,
             formatter: strategyChoiceFormatter,
+            // The caret looks like a dropdown, so one click opens it. The
+            // grids' default is a double-click, the spreadsheet convention,
+            // and a single click on the caret then only selected the cell.
+            cellClick: (e, cell) => cell.edit(),
             editor: "list", editorParams: { values: pageData.strategyTypes, autocomplete: true, listOnEmpty: true },
         },
         {
